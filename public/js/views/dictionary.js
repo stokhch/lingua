@@ -18,7 +18,7 @@ export function renderDictionary(main) {
       <input id="aw-word" placeholder="Новое слово, например: ${L().sample}" aria-label="Слово (${L().acc})" required autocapitalize="off">
       <input id="aw-tr" placeholder="Перевод" aria-label="Перевод" required>
       <button class="btn" type="submit">${icon('plus')} Добавить</button>
-      ${keysBar()}<p class="hint" id="aw-hint"></p>
+      ${keysBar()}<label class="aw-known"><input type="checkbox" id="aw-known"> Я уже знаю это слово — не учить заново</label><p class="hint" id="aw-hint"></p>
     </form>
     <div class="toolbar">
       <div class="chips" role="tablist">
@@ -26,6 +26,7 @@ export function renderDictionary(main) {
       </div>
       <label class="search">${icon('search')}<input id="q" placeholder="Поиск" value="${esc(query)}" aria-label="Поиск по словарю"></label>
     </div>
+    <p class="muted small known-tip">Слова, которые вы уже знаете, отмечайте кнопкой ${icon('check')}: они сразу станут «изученными» и попадут только в редкие повторения. Целый набор можно отметить на странице <a href="#sets">набора</a> кнопкой «Знаю все».</p>
     <ul class="words" id="list"></ul>
   </section>`;
 
@@ -47,6 +48,7 @@ export function renderDictionary(main) {
         <button class="icon-btn say" title="Произнести" aria-label="Произнести ${esc(w.w)}">${icon('sound')}</button>
         <div class="wt"><b>${esc(w.w)}</b><span>${esc(w.t)}</span>${w.ctx ? `<small>${esc(w.ctx)}</small>` : ''}</div>
         <div class="prog" title="${G.STATUS_LABEL[st]}"><span class="dots">${dots}</span><em>${G.STATUS_LABEL[st]}</em></div>
+        ${w.srs ? '<span></span>' : `<button class="icon-btn know" title="Уже знаю" aria-label="Уже знаю ${esc(w.w)}">${icon('check')}</button>`}
         <button class="icon-btn del" title="Удалить" aria-label="Удалить ${esc(w.w)}">${icon('trash')}</button>
       </li>`;
     }).join('');
@@ -56,6 +58,7 @@ export function renderDictionary(main) {
   list.onclick = e => {
     const li = e.target.closest('[data-w]'); if (!li) return;
     if (e.target.closest('.say')) speak(li.dataset.w, store.state.rate);
+    if (e.target.closest('.know') && G.markKnown(li.dataset.w)) { toast(`«${li.dataset.w}» — отмечено как известное`, 'learned'); renderDictionary(main); return; }
     if (e.target.closest('.del')) { const w = li.dataset.w; const saved = store.state.words[w]; G.removeWord(w); draw(); toastUndo(w, saved, draw); }
   };
   $$('.chip').forEach(b => b.onclick = () => { filter = b.dataset.f; $$('.chip').forEach(x => x.classList.toggle('on', x === b)); draw(); });
@@ -74,8 +77,8 @@ export function renderDictionary(main) {
   };
   $('#add').onsubmit = e => {
     e.preventDefault();
-    const w = $('#aw-word').value, tr = $('#aw-tr').value;
-    if (G.addWord(w, tr, '', 'вручную')) { toast(`«${w.trim()}» добавлено`); e.target.reset(); $('#aw-hint').textContent = ''; renderDictionary(main); $('#aw-word').focus(); }
+    const w = $('#aw-word').value, tr = $('#aw-tr').value, known = $('#aw-known').checked;
+    if (G.addWord(w, tr, '', 'вручную')) { if (known) G.markKnown(w); toast(known ? `«${w.trim()}» добавлено как известное` : `«${w.trim()}» добавлено`); e.target.reset(); $('#aw-hint').textContent = ''; renderDictionary(main); $('#aw-word').focus(); }
     else $('#aw-hint').textContent = G.hasWord(w) ? 'Это слово уже есть в словаре.' : 'Заполните слово и перевод.';
   };
 }
@@ -109,21 +112,26 @@ export function renderSet(main, id) {
   const words = SETS[id];
   const draw = () => {
     const left = words.filter(w => !G.hasWord(w)).length;
+    const unknown = words.filter(w => !store.state.words[w]?.srs).length;
     main.innerHTML = `
     <section class="band">
       <a class="back" href="#sets">${icon('back')} Все наборы</a>
-      <div class="head-row"><h1>${info.title}</h1><div class="row gap">${left < words.length ? focusButton('set:' + id) : ''}<button class="btn" id="add-all" ${left ? '' : 'disabled'}>${icon('plus')} ${left ? `Добавить все (${left})` : 'Все слова в словаре'}</button></div></div>
+      <div class="head-row"><h1>${info.title}</h1><div class="row gap">${left < words.length ? focusButton('set:' + id) : ''}<button class="btn ghost" id="know-all" ${unknown ? '' : 'disabled'} title="Добавить слова набора как уже известные">${icon('check')} ${unknown ? `Знаю все (${unknown})` : 'Все известны'}</button><button class="btn" id="add-all" ${left ? '' : 'disabled'}>${icon('plus')} ${left ? `Добавить все (${left})` : 'Все слова в словаре'}</button></div></div>
+      <p class="muted small">Знакомые слова отмечайте кнопкой ${icon('check')} «Знаю»: они попадут в словарь уже изученными, и тренировки сразу перейдут к новым словам.</p>
       <ul class="set-words">${words.map(w => `<li data-w="${esc(w)}" class="${G.hasWord(w) ? 'have' : ''}">
         <button class="icon-btn say" aria-label="Произнести">${icon('sound')}</button>
         <div><b>${esc(w)}</b><span>${esc(DICT.get(w))}</span></div>
+        ${store.state.words[w]?.srs ? '<span class="known-mark">знаю</span>' : '<button class="btn small ghost know" title="Уже знаю это слово">Знаю</button>'}
         <button class="icon-btn add" aria-label="${G.hasWord(w) ? 'Уже в словаре' : 'Добавить'}">${icon(G.hasWord(w) ? 'check' : 'plus')}</button></li>`).join('')}</ul>
     </section>`;
     bindFocusButton(main);
+    $('#know-all').onclick = () => { let n = 0; for (const w of words) if (G.markKnown(w, DICT.get(w), '', info.title)) n++; toast(`Отмечено как известные: ${n} ${plural(n, 'слово', 'слова', 'слов')}`, 'learned'); draw(); };
     $('#add-all').onclick = () => { let n = 0; for (const w of words) if (G.addWord(w, DICT.get(w), '', info.title)) n++; toast(`Добавлено ${n} ${plural(n, 'слово', 'слова', 'слов')}`); draw(); };
     $('.set-words').onclick = e => {
       const li = e.target.closest('[data-w]'); if (!li) return;
       const w = li.dataset.w;
       if (e.target.closest('.say')) speak(w, store.state.rate);
+      if (e.target.closest('.know') && G.markKnown(w, DICT.get(w), '', info.title)) { draw(); return; }
       if (e.target.closest('.add') && !G.hasWord(w)) { G.addWord(w, DICT.get(w), '', info.title); li.classList.add('have'); li.querySelector('.add').innerHTML = icon('check'); }
     };
   };

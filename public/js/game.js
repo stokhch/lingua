@@ -3,7 +3,7 @@ import { store } from './store.js';
 import { newCard, review, isDue } from './srs.js';
 import { toast } from './ui.js';
 import { lower, L } from './lang.js';
-import { TRAININGS, wordStatus, dayKey, emptyDay, pruneDays } from './stats.js';
+import { TRAININGS, wordStatus, asKnown, dayKey, emptyDay, pruneDays } from './stats.js';
 import { chunkWords } from './trail.js';
 import { bump } from './dayplan.js';
 import { fanfare } from './sfx.js';
@@ -24,6 +24,18 @@ export function addWord(word, translation, ctx = '', src = '') {
   if (!key || !translation.trim()) return false;
   if (S().words[key]) return false;
   S().words[key] = { w: key, t: translation.trim(), ctx: ctx.slice(0, 240), src, added: Date.now(), trained: {}, srs: null };
+  store.save();
+  checkBadges();
+  return true;
+}
+// Отметить слово как уже известное. Если слова нет в словаре, но есть перевод — сначала добавить.
+// Возвращает true, если слово стало «изученным» (было новым или изучалось).
+export function markKnown(word, translation = '', ctx = '', src = '') {
+  const key = lower(String(word).trim());
+  if (!S().words[key] && !addWord(key, translation, ctx, src)) return false;
+  const w = S().words[key];
+  if (w.srs) return false;
+  S().words[key] = asKnown(w);
   store.save();
   checkBadges();
   return true;

@@ -4,7 +4,7 @@
 //  • days    — подробный дневник { 'YYYY-MM-DD': { x: { en: xp }, t, a, c, r } }:
 //              опыт по языкам, тренировки, ответы, верные ответы, повторения карточек;
 //  • words   — у каждого слова есть added и learnedAt, из них строим историю слов.
-import { isDue } from './srs.js';
+import { isDue, review, newCard } from './srs.js';
 
 export const TRAININGS = ['wt', 'tw', 'au', 'co']; // слово-перевод, перевод-слово, аудирование, конструктор
 const DAY = 86400000;
@@ -22,6 +22,14 @@ export function wordStatus(w, now = Date.now()) {
   if (w.srs) return isDue(w.srs, now) ? 'due' : 'learned';
   const n = TRAININGS.filter(k => w.trained?.[k]).length;
   return n === 0 ? 'new' : 'learning';
+}
+
+// «Уже знаю»: слово сразу считается изученным и уходит на интервальные повторения
+// (первая проверка — через несколько дней, как после ответа «Легко»). learnedAt не ставим,
+// чтобы отмеченные слова не засчитывались в план дня и в историю «выучено за день».
+export function asKnown(w, now = Date.now()) {
+  if (w.srs) return w;
+  return { ...w, trained: Object.fromEntries(TRAININGS.map(k => [k, true])), srs: review(newCard(now), 3, now), known: now };
 }
 
 export function wordCounts(words, now = Date.now()) {
