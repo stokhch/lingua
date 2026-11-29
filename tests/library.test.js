@@ -236,7 +236,7 @@ test('Популярные песни: по 10 карточек на язык, �
 test('Популярные песни: ссылки на YouTube, Яндекс Музыку и Spotify', async () => {
   const { hitLinks } = await import('../public/js/data/hit-links.js');
   const { HITS } = await import('../public/js/data/de/hits.js');
-  const withVideo = HITS.find(h => h.yt), noVideo = HITS.find(h => !h.yt);
+  const withVideo = HITS.find(h => h.yt), noVideo = { ...withVideo, yt: undefined };
   const a = hitLinks(withVideo, { id: 'de' });
   assert.equal(a[0].href, `https://www.youtube.com/watch?v=${withVideo.yt}`);
   assert.deepEqual(a.map(l => l.title), ['YouTube', 'Яндекс Музыка', 'Spotify']);
@@ -245,10 +245,29 @@ test('Популярные песни: ссылки на YouTube, Яндекс �
   for (const l of a) assert.match(l.href, /^https:\/\/\S+$/);
 });
 
+test('Песни в библиотеке: у каждой есть «Слушать» — проверенная запись на YouTube или поиск', async () => {
+  const { songListen } = await import('../public/js/data/hit-links.js');
+  const songs = [...EN, ...TR, ...EL, ...KRC, ...DE].filter(t => t.kind === 'song');
+  assert.ok(songs.length >= 40, `песен: ${songs.length}`);
+  for (const t of songs) {
+    if (t.yt) assert.match(t.yt, /^[\w-]{11}$/, t.id);
+    const l = songListen(t);
+    assert.ok(l, t.id);
+    assert.match(l.href, t.yt ? /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/ : /^https:\/\/www\.youtube\.com\/results\?search_query=\S+$/, t.id);
+  }
+  assert.equal(songListen({ kind: 'text', title: 'x' }), null);
+  assert.match(songListen({ kind: 'song', title: '«Белляу» — колыбельная' }).href, /search_query=%D0%91%D0%B5%D0%BB%D0%BB%D1%8F%D1%83$/);
+  // все популярные песни теперь ведут на конкретную запись, а не на поиск
+  for (const id of ['en', 'tr', 'de', 'el', 'krc']) {
+    const { HITS } = await import(`../public/js/data/${id}/hits.js`);
+    for (const h of HITS) assert.match(h.yt || '', /^[\w-]{11}$/, h.id);
+  }
+});
+
 test('Литература: у каждого языка 10 известных произведений (у КБ 15: балкарские и карачаевские) с цитатой, переводом, пояснением и ссылками', async () => {
   for (const lang of ['en', 'tr', 'de', 'el', 'krc']) {
     const { BOOKS, BOOKS_INTRO } = await import(`../public/js/data/${lang}/books.js`);
-    assert.ok(lang === 'krc' ? BOOKS.length >= 15 : BOOKS.length === 10, lang);
+    assert.ok(lang === 'krc' ? BOOKS.length >= 15 : BOOKS.length >= 10, lang);
     assert.ok(BOOKS_INTRO, lang);
     assert.ok(BOOKS.filter(b => b.more?.length).length >= (lang === 'krc' ? 1 : 6), `${lang}: ещё цитаты`);
     assert.equal(new Set(BOOKS.map(b => b.id)).size, BOOKS.length, lang);

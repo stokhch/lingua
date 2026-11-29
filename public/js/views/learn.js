@@ -10,6 +10,7 @@ import { KINDS, SHELVES, youtubeId } from '../materials.js';
 import { openMaterialEditor, deleteMaterial } from './materials.js';
 import { allTexts, sightTexts } from './library.js';
 import { textArt } from '../text-art.js';
+import { songListen } from '../data/hit-links.js';
 import * as D from '../grammar-drill.js';
 import { grammarCards, grammarState } from './grammar-train.js';
 
@@ -26,7 +27,8 @@ export function renderReader(main, id) {
   const { lemma } = L();
   const t = allTexts().find(x => x.id === id) || sightTexts().find(x => x.id === id); if (!t) { location.hash = 'texts'; return; }
   if (!store.state.readTexts[t.id] && !store.state.openedTexts?.[t.id]) { (store.state.openedTexts ||= {})[t.id] = Date.now(); store.save(); }
-  const vid = youtubeId(t.video);
+  const vid = youtubeId(t.video) || (t.yt && /^[\w-]{11}$/.test(t.yt) ? t.yt : '');
+  const listen = songListen(t);
   const src = /^https?:[/][/]/.test(t.source || '') ? t.source : '';
   const wordRe = splitRe();
   const paras = t.body.split(/\n\s*\n/);
@@ -44,6 +46,7 @@ export function renderReader(main, id) {
       ${textArt(t)}
       <h1>${esc(t.title)}</h1>
       ${t.note ? `<p class="text-note">${esc(t.note)}${t.link ? ` <a href="${esc(t.link.href)}" target="_blank" rel="noopener">${esc(t.link.label)}</a>` : ''}</p>` : ''}
+      ${listen ? `<p class="text-note listen"><b>Слушать:</b> <a href="${esc(listen.href)}" target="_blank" rel="noopener">${icon('sound')} ${esc(listen.label)} ↗</a></p>` : ''}
       ${t.summary ? `<p class="text-note"><b>О чём ${t.kind === 'song' ? 'песня' : t.kind === 'poem' ? 'стихотворение' : 'текст'}:</b> ${esc(t.summary)}</p>` : ''}
       ${t.translation ? `<details class="text-note"><summary><b>Перевод</b></summary><p style="white-space:pre-line;margin:8px 0 0">${esc(t.translation)}</p></details>` : ''}
       ${t.explain?.length ? `<details class="text-note"><summary><b>Пояснения</b> · ${t.explain.length}</summary><ul style="margin:8px 0 0;padding-left:18px">${t.explain.map(([w, e]) => `<li><b>${esc(w)}</b> — ${esc(e)}</li>`).join('')}</ul></details>` : ''}
