@@ -1,6 +1,6 @@
 // Литература на английском: 10 самых известных произведений с цитатой, переводом и пояснениями.
 // Ссылки проверены в ноябре 2026. Переводы цитат — наши, если не указан переводчик.
-export const BOOKS_INTRO = 'Десять книг, которые знает весь англоязычный мир. Цитаты из них стали поговорками — их узнают в фильмах, песнях и новостях.';
+export const BOOKS_INTRO = 'Классика, которую знает весь англоязычный мир, и современные бестселлеры — от «Хоббита» до «Гарри Поттера». Цитаты из них стали поговорками: их узнают в фильмах, песнях и новостях. Современные книги защищены авторским правом, поэтому из них — только короткие цитаты, а целиком их стоит взять в библиотеке.';
 
 export const BOOKS = [
   { id: 'hamlet', genre: 'Пьеса', title: 'Hamlet', ru: 'Гамлет', author: 'Уильям Шекспир', year: '≈1600',
@@ -82,5 +82,66 @@ export const BOOKS = [
     words: [['watch', 'следить, наблюдать'], ['thoughtcrime', 'мыслепреступление']],
     more: [{ q: "It was a bright cold day in April, and the clocks were striking thirteen.", ru: "Был яркий холодный апрельский день, и часы били тринадцать.", note: "Первая фраза романа: обычное начало, но тринадцать ударов сразу говорят — с этим миром что-то не так. Strike — «бить» (о часах)." }, { q: "WAR IS PEACE. FREEDOM IS SLAVERY. IGNORANCE IS STRENGTH.", ru: "Война — это мир. Свобода — это рабство. Незнание — сила.", note: "Лозунги Партии — пример «двоемыслия» (doublethink): верить в две противоположные вещи сразу." }, { q: "Who controls the past controls the future: who controls the present controls the past.", ru: "Кто управляет прошлым, тот управляет будущим; кто управляет настоящим, тот управляет прошлым.", note: "Партийный лозунг (часть 1, глава 3). Who … — «тот, кто…»: в книжном стиле who может начинать подлежащее без he." }, { q: "If you want a picture of the future, imagine a boot stamping on a human face—for ever.", ru: "Если хотите увидеть образ будущего, представьте сапог, топчущий лицо человека, — вечно.", note: "Слова О’Брайена на допросе (часть 3). Stamping — причастие: «топчущий»; imagine + существительное + -ing — «представить, как кто-то делает»." }, { q: "He loved Big Brother.", ru: "Он любил Старшего Брата.", note: "Последняя фраза романа: Уинстона сломали. Простое прошедшее время (Past Simple) звучит как окончательный приговор." }],
     read: { title: "Читать оригинал (Project Gutenberg Australia)", href: "https://gutenberg.net.au/ebooks01/0100021.txt" },
-    links: [{ title: 'Википедия: Джордж Оруэлл', href: 'https://ru.wikipedia.org/wiki/Оруэлл,_Джордж' }, { title: 'Wikipedia (англ.)', href: 'https://en.wikipedia.org/wiki/Nineteen_Eighty-Four' }] }
+    links: [{ title: 'Википедия: Джордж Оруэлл', href: 'https://ru.wikipedia.org/wiki/Оруэлл,_Джордж' }, { title: 'Wikipedia (англ.)', href: 'https://en.wikipedia.org/wiki/Nineteen_Eighty-Four' }] },
+  // ---------- современные бестселлеры (под авторским правом: только короткие цитаты) ----------
+  { id: 'harry-potter', genre: 'Фэнтези', title: 'Harry Potter and the Philosopher’s Stone', ru: 'Гарри Поттер и философский камень', author: 'Джоан Роулинг', year: '1997',
+    desc: 'Мальчик-сирота узнаёт в свой одиннадцатый день рождения, что он волшебник, и едет учиться в школу чародейства Хогвартс. Самая продаваемая книжная серия в истории; хорошее чтение для уровня B1.',
+    quote: 'Yer a wizard, Harry.', quoteRu: 'Ты волшебник, Гарри.',
+    note: 'Хагрид сообщает Гарри главную новость его жизни. Yer — так в книге передан простонародный выговор Хагрида вместо you’re (you are).',
+    words: [['wizard', 'волшебник'], ['witch', 'ведьма, волшебница'], ['spell', 'заклинание']],
+    more: [
+      { q: 'Mr and Mrs Dursley, of number four, Privet Drive, were proud to say that they were perfectly normal, thank you very much.', ru: 'Мистер и миссис Дурсль, проживавшие в доме номер четыре по Тисовой улице, всегда с гордостью заявляли, что они, слава богу, абсолютно нормальные люди.', note: 'Первая фраза серии. Thank you very much здесь не благодарность, а ирония: «и нечего тут». Proud to say — «с гордостью говорить».' },
+      { q: 'It’s Levi-O-sa, not Levi-o-SA!', ru: 'Левиоса, а не Левиоса́!', note: 'Гермиона поправляет Рона на уроке заклинаний: ударение в заклинании Wingardium Leviosa падает на «О». Отсюда шутки про правильное произношение.' },
+      { q: 'It does not do to dwell on dreams and forget to live.', ru: 'Не стоит жить мечтами и забывать о жизни.', note: 'Дамблдор о зеркале Еиналеж. It does not do to… — книжное «не годится, не следует»; dwell on — «зацикливаться на».' },
+      { q: 'It takes a great deal of bravery to stand up to our enemies, but just as much to stand up to our friends.', ru: 'Нужно много храбрости, чтобы противостоять врагам, но не меньше — чтобы противостоять друзьям.', note: 'Дамблдор награждает Невилла. It takes … to — «требуется … чтобы»; stand up to — «давать отпор»; just as much — «столько же».' }],
+    read: { title: 'Взять в библиотеке (Open Library)', href: 'https://openlibrary.org/search?q=Harry+Potter+and+the+Philosopher%27s+Stone' },
+    links: [{ title: 'Википедия', href: 'https://ru.wikipedia.org/wiki/Гарри_Поттер_и_философский_камень' }, { title: 'Wikipedia (англ.)', href: 'https://en.wikipedia.org/wiki/Harry_Potter_and_the_Philosopher%27s_Stone' }] },
+  { id: 'hobbit', genre: 'Фэнтези', title: 'The Hobbit, or There and Back Again', ru: 'Хоббит, или Туда и обратно', author: 'Дж. Р. Р. Толкин', year: '1937',
+    desc: 'Домосед-хоббит Бильбо Бэггинс отправляется с волшебником Гэндальфом и тринадцатью гномами отвоёвывать сокровища у дракона Смауга. Начало всего мира Средиземья.',
+    quote: 'In a hole in the ground there lived a hobbit.', quoteRu: 'В норе под землёй жил-был хоббит.',
+    note: 'Первая фраза книги: Толкин, по его словам, написал её на чистом листе экзаменационной работы. Инверсия there lived a hobbit — сказочный зачин вроде «жил-был».',
+    words: [['hole', 'нора, дыра'], ['ground', 'земля'], ['adventure', 'приключение']],
+    more: [
+      { q: 'Not a nasty, dirty, wet hole, filled with the ends of worms and an oozy smell…', ru: 'Не в мерзкой грязной сырой норе, где полно червей и пахнет плесенью…', note: 'Продолжение первой фразы: Толкин сразу объясняет, что хоббичья нора — это уют. Nasty — «мерзкий», oozy — «сочащийся, илистый».' },
+      { q: '“Good Morning!” said Bilbo, and he meant it.', ru: '«Доброе утро!» — сказал Бильбо, и сказал от души.', note: 'Начало разговора с Гэндальфом. Mean it — «говорить всерьёз, искренне»; дальше Гэндальф придирается к тому, что может значить простое Good morning.' },
+      { q: 'There is nothing like looking, if you want to find something.', ru: 'Если хочешь что-то найти, нет ничего лучше, чем искать.', note: 'Шутливая мудрость Толкина. There is nothing like … — «нет ничего лучше, чем…»; после like — форма на -ing.' },
+      { q: 'If more of us valued food and cheer and song above hoarded gold, it would be a merrier world.', ru: 'Если бы больше из нас ценили еду, веселье и песни выше накопленного золота, мир был бы веселее.', note: 'Слова умирающего Торина. Второй тип условного предложения: if + Past Simple, would + глагол — о нереальном в настоящем. Hoard — «копить, прятать».' }],
+    read: { title: 'Взять в библиотеке (Open Library)', href: 'https://openlibrary.org/search?q=The+Hobbit+Tolkien' },
+    links: [{ title: 'Википедия', href: 'https://ru.wikipedia.org/wiki/Хоббит,_или_Туда_и_обратно' }, { title: 'Wikipedia (англ.)', href: 'https://en.wikipedia.org/wiki/The_Hobbit' }] },
+  { id: 'lotr', genre: 'Фэнтези', title: 'The Lord of the Rings', ru: 'Властелин колец', author: 'Дж. Р. Р. Толкин', year: '1954–1955',
+    desc: 'Хоббит Фродо должен уничтожить Кольцо Всевластья в огне Роковой горы, пока его не вернул себе Тёмный Властелин Саурон. Главная книга жанра фэнтези.',
+    quote: 'One Ring to rule them all, One Ring to find them, / One Ring to bring them all and in the darkness bind them.', quoteRu: 'Одно Кольцо, чтоб править всеми, найти их, собрать и в темноте сковать.',
+    note: 'Надпись на Кольце. Инфинитив цели: to rule — «чтобы править». Rule, find, bring, bind — короткие глаголы, которые рифмуются: find — bind.',
+    words: [['ring', 'кольцо'], ['rule', 'править'], ['bind', 'связывать, сковывать']],
+    more: [
+      { q: 'All that is gold does not glitter, / Not all those who wander are lost.', ru: 'Не всё то золото, что блестит; не всякий, кто странствует, потерян.', note: 'Стихи об Арагорне. Толкин переворачивает пословицу all that glitters is not gold («не всё то золото, что блестит»). Wander — «бродить, странствовать».' },
+      { q: 'All we have to decide is what to do with the time that is given us.', ru: 'Нам остаётся решить лишь одно: что делать с отпущенным нам временем.', note: 'Гэндальф утешает Фродо. All we have to do is … — «всё, что нам нужно, — это…»; is given us — пассив, книжный вариант is given to us.' },
+      { q: 'Fly, you fools!', ru: 'Бегите, глупцы!', note: 'Последние слова Гэндальфа перед падением в Морийскую бездну. Fly здесь — старое «бежать, спасаться» (как в flee), а не «летать».' },
+      { q: '“I wish it need not have happened in my time,” said Frodo. “So do I,” said Gandalf, “and so do all who live to see such times.”', ru: '«Лучше бы это случилось не при мне», — сказал Фродо. «Мне бы тоже этого хотелось, — сказал Гэндальф, — как и всем, кому выпало жить в такие времена».', note: 'I wish + прошедшее (need not have happened) — сожаление о том, что уже есть. So do I — «я тоже»: so + вспомогательный глагол + подлежащее.' }],
+    read: { title: 'Взять в библиотеке (Open Library)', href: 'https://openlibrary.org/search?q=The+Lord+of+the+Rings+Tolkien' },
+    links: [{ title: 'Википедия', href: 'https://ru.wikipedia.org/wiki/Властелин_колец' }, { title: 'Wikipedia (англ.)', href: 'https://en.wikipedia.org/wiki/The_Lord_of_the_Rings' }] },
+  { id: 'hunger-games', genre: 'Антиутопия', title: 'The Hunger Games', ru: 'Голодные игры', author: 'Сьюзен Коллинз', year: '2008',
+    desc: 'В стране Панем каждый год двадцать четыре подростка сражаются насмерть в телешоу. Китнисс Эвердин идёт на Игры добровольцем вместо младшей сестры. Простой современный язык — чтение для B1.',
+    quote: 'May the odds be ever in your favor.', quoteRu: 'И пусть удача всегда будет на вашей стороне.',
+    note: 'Официальное пожелание участникам Игр, звучит издевательски. May … be — пожелание в сослагательном наклонении; the odds — «шансы», in your favor — «в вашу пользу».',
+    words: [['odds', 'шансы'], ['tribute', 'трибут, участник Игр; дань'], ['volunteer', 'доброволец; вызваться']],
+    more: [
+      { q: 'When I wake up, the other side of the bed is cold.', ru: 'Когда я просыпаюсь, другая половина кровати холодная.', note: 'Первая фраза романа: сестра Прим ушла к маме. Вся книга написана в настоящем времени (Present Simple), поэтому читается как репортаж.' },
+      { q: 'I volunteer! I volunteer as tribute!', ru: 'Я пойду! Я пойду добровольцем!', note: 'Китнисс занимает место сестры. Volunteer — и существительное «доброволец», и глагол «вызваться»; as — «в качестве».' },
+      { q: 'Happy Hunger Games!', ru: 'Счастливых Голодных игр!', note: 'Фальшиво-праздничное приветствие из Капитолия. Построено как Happy New Year! или Happy Birthday!' },
+      { q: 'District Twelve. Where you can starve to death in safety.', ru: 'Дистрикт Двенадцать. Где можно в безопасности умереть с голоду.', note: 'Горькая шутка Китнисс о родном районе. Starve to death — «умереть от голода»; in safety — «в безопасности».' }],
+    read: { title: 'Взять в библиотеке (Open Library)', href: 'https://openlibrary.org/search?q=The+Hunger+Games+Suzanne+Collins' },
+    links: [{ title: 'Википедия', href: 'https://ru.wikipedia.org/wiki/Голодные_игры' }, { title: 'Wikipedia (англ.)', href: 'https://en.wikipedia.org/wiki/The_Hunger_Games_(novel)' }] },
+  { id: 'matilda', genre: 'Детская', title: 'Matilda', ru: 'Матильда', author: 'Роальд Даль', year: '1988',
+    desc: 'Гениальная девочка, которую не замечают грубые родители, читает всю библиотеку, открывает в себе силу двигать предметы взглядом и даёт отпор жестокой директрисе мисс Транчбул. Отличное первое чтение на английском (A2–B1).',
+    quote: 'Never do anything by halves if you want to get away with it.', quoteRu: 'Если хочешь, чтобы сошло с рук, ничего не делай наполовину.',
+    note: 'Совет Матильды: шалость должна быть такой дерзкой, чтобы в неё никто не поверил. By halves — «наполовину»; get away with — «остаться безнаказанным».',
+    words: [['by halves', 'наполовину'], ['get away with', 'остаться безнаказанным'], ['library', 'библиотека']],
+    more: [
+      { q: 'I’m right and you’re wrong, I’m big and you’re small, and there’s nothing you can do about it.', ru: 'Я прав, а ты нет; я большой, а ты маленькая, и ты ничего не можешь с этим поделать.', note: 'Отец Матильды, мистер Уормвуд. Противопоставление right — wrong, big — small; there’s nothing you can do about it — «с этим ничего не поделаешь».' },
+      { q: 'So Matilda’s strong young mind continued to grow, nurtured by the voices of all those authors who had sent their books out into the world like ships onto the sea.', ru: 'И сильный юный ум Матильды продолжал расти, питаясь голосами всех тех писателей, что отправили свои книги в мир, как корабли в море.', note: 'О том, как Матильда читает всю библиотеку. Nurtured — «вскормленный» (причастие от nurture); like ships onto the sea — сравнение через like.' },
+      { q: 'The Trunchbull', ru: 'Транчбул', note: 'Так все зовут страшную директрису: фамилия с артиклем the звучит как прозвище. В фамилии слышатся trunk («ствол, туловище») и bull («бык»).' },
+      { q: 'Miss Honey', ru: 'Мисс Хани', note: 'Учительница Матильды. Honey — «мёд» и ласковое обращение «милая, дорогая»: Даль даёт героям говорящие имена.' }],
+    read: { title: 'Взять в библиотеке (Open Library)', href: 'https://openlibrary.org/search?q=Matilda+Roald+Dahl' },
+    links: [{ title: 'Википедия', href: 'https://ru.wikipedia.org/wiki/Матильда_(роман)' }, { title: 'Wikipedia (англ.)', href: 'https://en.wikipedia.org/wiki/Matilda_(novel)' }] }
 ];
