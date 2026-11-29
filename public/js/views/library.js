@@ -135,7 +135,7 @@ function statsFor(list) {
 
 function card(t, st) {
   const status = textStatus(t.id), words = st.n;
-  return `<a class="text-card lv-${t.level}${status === 'done' ? ' done' : ''}" href="#read-${t.id}"${status === 'done' ? ' title="Прочитано — можно перечитать"' : ''}>${textArt(t, 'thumb')}<span class="lv">${t.level}</span><b>${esc(t.title)}</b><span>${t.kind !== 'text' ? `${KINDS[t.kind] || ''} · ` : ''}${esc(t.topic || 'Без темы')} · ${words} слов · ~${Math.max(1, Math.round(words / 120))} мин</span><span class="fresh">${st.fresh ? `новых для вас слов: ${st.fresh}` : 'все слова уже в словаре'}</span>${status === 'done' ? `<em>${icon('check')} прочитано</em>` : status === 'reading' ? '<em class="reading">читаю</em>' : t.level === myLevel() ? '<em class="for-you">ваш уровень</em>' : ''}${t.own ? '<i class="own-tag">моё</i>' : ''}<p>${esc(t.body.slice(0, 110))}…</p></a>`;
+  return `<a class="text-card lv-${t.level}${status === 'done' ? ' done' : ''}" href="#read-${t.id}"${status === 'done' ? ' title="Прочитано — можно перечитать"' : ''}>${textArt(t, 'thumb')}<span class="lv">${t.level}</span><b>${esc(t.title)}</b>${t.titleRu ? `<small class="title-ru">${esc(t.titleRu)}</small>` : ''}<span>${t.kind !== 'text' ? `${KINDS[t.kind] || ''} · ` : ''}${esc(t.topic || 'Без темы')} · ${words} слов · ~${Math.max(1, Math.round(words / 120))} мин</span><span class="fresh">${st.fresh ? `новых для вас слов: ${st.fresh}` : 'все слова уже в словаре'}</span>${status === 'done' ? `<em>${icon('check')} прочитано</em>` : status === 'reading' ? '<em class="reading">читаю</em>' : t.level === myLevel() ? '<em class="for-you">ваш уровень</em>' : ''}${t.own ? '<i class="own-tag">моё</i>' : ''}<p>${esc(t.body.slice(0, 110))}…</p></a>`;
 }
 
 // Порядок на полке по умолчанию: сначала не прочитанные, ближе к уровню ученика, затем проще
@@ -156,7 +156,7 @@ export function renderTexts(main) {
     const query = queries[L().id] || '';
     const q = query.trim().toLowerCase();
     const shelves = SHELVES.map(sh => ({ ...sh, items: all.filter(t => t.shelf === sh.id) })).filter(sh => sh.items.length || sh.id === 'own');
-    const found = q ? all.filter(t => [t.title, t.topic, t.body].some(x => String(x || '').toLowerCase().includes(q))) : null;
+    const found = q ? all.filter(t => [t.title, t.titleRu, t.topic, t.body].some(x => String(x || '').toLowerCase().includes(q))) : null;
     const stats = statsFor(found || shelves.flatMap(rowOf));
     const done = all.filter(t => textStatus(t.id) === 'done').length;
     main.innerHTML = `

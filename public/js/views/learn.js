@@ -45,11 +45,12 @@ export function renderReader(main, id) {
       <div class="meta"><span class="lv">${t.level}</span> ${t.kind && t.kind !== 'text' ? `${KINDS[t.kind]} · ` : ''}${esc(t.topic || '')}${t.own ? ` · <button class="link" id="edit-mat">изменить</button> · <button class="link danger" id="del-mat">удалить</button>` : ''}</div>
       ${textArt(t)}
       <h1>${esc(t.title)}</h1>
+      ${t.titleRu ? `<p class="title-ru">${esc(t.titleRu)}</p>` : ''}
       ${t.note ? `<p class="text-note">${esc(t.note)}${t.link ? ` <a href="${esc(t.link.href)}" target="_blank" rel="noopener">${esc(t.link.label)}</a>` : ''}</p>` : ''}
       ${listen ? `<p class="text-note listen"><b>Слушать:</b> <a href="${esc(listen.href)}" target="_blank" rel="noopener">${icon('sound')} ${esc(listen.label)} ↗</a></p>` : ''}
       ${t.summary ? `<p class="text-note"><b>О чём ${t.kind === 'song' ? 'песня' : t.kind === 'poem' ? 'стихотворение' : 'текст'}:</b> ${esc(t.summary)}</p>` : ''}
       ${t.translation ? `<details class="text-note"><summary><b>Перевод</b></summary><p style="white-space:pre-line;margin:8px 0 0">${esc(t.translation)}</p></details>` : ''}
-      ${t.explain?.length ? `<details class="text-note"><summary><b>Пояснения</b> · ${t.explain.length}</summary><ul style="margin:8px 0 0;padding-left:18px">${t.explain.map(([w, e]) => `<li><b>${esc(w)}</b> — ${esc(e)}</li>`).join('')}</ul></details>` : ''}
+      ${t.explain?.length ? `<details class="text-note"${t.explainOpen ? ' open' : ''}><summary><b>Пояснения</b> · ${t.explain.length}</summary><ul style="margin:8px 0 0;padding-left:18px">${t.explain.map(([w, e]) => `<li><b>${esc(w)}</b> — ${esc(e)}</li>`).join('')}</ul></details>` : ''}
       ${t.sight && t.words?.length ? `<details class="text-note"><summary><b>Слова</b> · ${t.words.length}</summary><ul style="margin:8px 0 0;padding-left:18px">${t.words.map(([w, e]) => `<li><b>${esc(w)}</b> — ${esc(e)}</li>`).join('')}</ul></details>` : ''}
       ${t.sight ? `<p class="text-note"><b>Подробнее:</b> ${t.links.map(l => `<a href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.title)}</a>`).join(' · ')}</p>` : ''}
       ${!t.sight && t.links?.length ? `<p class="text-note"><b>Полный текст и запись:</b> ${t.links.map(l => `<a href="${esc(l.href)}" target="_blank" rel="noopener nofollow">${esc(l.label)}</a>`).join(' · ')}</p>` : ''}
