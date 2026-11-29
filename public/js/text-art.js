@@ -3,6 +3,7 @@
 import { TR_TALES_ART } from './tr-tales-art.js';
 import { EL_MYTHS_ART } from './el-myths-art.js';
 import { SIGHTS_ART } from './sights-art.js';
+import { EL_THESS_ART } from './el-thessaloniki-art.js';
 const W = 640, H = 280;
 
 // ---------- общие детали ----------
@@ -1041,6 +1042,8 @@ const ART = {
 Object.assign(ART, TR_TALES_ART);
 // Рисунки к мифам Древней Греции — в отдельном модуле
 Object.assign(ART, EL_MYTHS_ART);
+// Рисунки к теме «Салоники»
+Object.assign(ART, EL_THESS_ART);
 // Рисунки к карточкам достопримечательностей (ключ = id карточки)
 Object.assign(ART, SIGHTS_ART);
 
