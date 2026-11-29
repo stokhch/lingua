@@ -43,7 +43,7 @@ const P = {
 };
 export const icon = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[name] || ''}</svg>`;
 
-// Маскот проекта — ёжик Пим (оригинальный рисунок).
+// Маскот проекта — ёжик Кирпи (оригинальный рисунок).
 // mood: happy | calm | sing (поёт: глаза зажмурены, рот открыт) | sleepy | hungry (умоляющие глаза и пустая миска) | sad (давно не кормили) | eating (жуёт яблоко)
 const INK = '#2a1d14';
 export function mascot(mood = 'calm', size = 160) {
@@ -62,7 +62,7 @@ export function mascot(mood = 'calm', size = 160) {
     : mood === 'sing' ? `<ellipse class="sing-mouth" cx="90" cy="111" rx="6" ry="7" fill="${INK}"/><ellipse cx="90" cy="115" rx="3.6" ry="2.4" fill="#ff8a7a"/><ellipse cx="64" cy="104" rx="10" ry="7" fill="#ffb3a1" opacity=".85"/><ellipse cx="116" cy="104" rx="10" ry="7" fill="#ffb3a1" opacity=".85"/>`
     : mood === 'eating' ? `<ellipse class="chew" cx="90" cy="110" rx="7" ry="4" fill="${INK}"/><ellipse cx="64" cy="104" rx="10" ry="7" fill="#ffb3a1" opacity=".85"/><ellipse cx="116" cy="104" rx="10" ry="7" fill="#ffb3a1" opacity=".85"/>`
     : `<path d="M84 108q6 4 12 0" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
-  // что Пим держит в лапках: книгу, пустую миску или яблоко
+  // что Кирпи держит в лапках: книгу, пустую миску или яблоко
   const prop = mood === 'hungry' || mood === 'sad'
     ? `<g class="bowl"><path d="M112 124h44q-2 18-22 18t-22-18z" fill="#c98a4b" stroke="#7a4a2a" stroke-width="2.5" stroke-linejoin="round"/><path d="M114 124h40" stroke="#7a4a2a" stroke-width="2.5" stroke-linecap="round"/><path d="M120 131q14 6 28 0" stroke="#e3ad73" stroke-width="2" fill="none" stroke-linecap="round"/></g>`
     : mood === 'eating'
@@ -78,7 +78,7 @@ export function mascot(mood = 'calm', size = 160) {
     const ax = 90 + Math.cos(a - 0.1) * 55, ay = 100 + Math.sin(a - 0.1) * 55, bx = 90 + Math.cos(a + 0.1) * 55, by = 100 + Math.sin(a + 0.1) * 55;
     return `<path d="M${ax.toFixed(1)} ${ay.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}L${bx.toFixed(1)} ${by.toFixed(1)}Z" fill="#6b3f22"/>`;
   }).join('');
-  return `<svg class="mascot ${mood}" width="${size}" height="${size}" viewBox="0 0 180 180" role="img" aria-label="Ёжик Пим">
+  return `<svg class="mascot ${mood}" width="${size}" height="${size}" viewBox="0 0 180 180" role="img" aria-label="Ёжик Кирпи">
   <ellipse cx="90" cy="168" rx="58" ry="8" fill="rgba(0,0,0,.12)"/>
   ${spikes}
   <ellipse cx="90" cy="112" rx="56" ry="50" fill="#8f5a35"/>

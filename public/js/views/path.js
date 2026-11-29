@@ -33,7 +33,7 @@ export function renderPath(main) {
     main.innerHTML = `
     <section class="band path-head">
       <div class="sec-head"><h1>Тропа <span class="muted small-h">· ${esc(lang.name)}</span></h1>${viewToggle('path')}</div>
-      <p class="lead">Весь курс — одна сказочная дорожка через джунгли. Проходите шаги: учите порции слов, читайте тексты, проходите уроки. В конце каждой главы ждёт сундук с яблоками для Пима.</p>
+      <p class="lead">Весь курс — одна сказочная дорожка через джунгли. Проходите шаги: учите порции слов, читайте тексты, проходите уроки. В конце каждой главы ждёт сундук с яблоками для Кирпи.</p>
       <div class="path-stats">
         <div><b>${tr.done}<small>/${tr.total}</small></b><span>шагов пройдено</span><i class="bar"><i style="width:${tr.total ? (tr.done / tr.total) * 100 : 0}%"></i></i></div>
         <div><b>${tr.chestsOpened}<small>/${tr.chests}</small></b><span>сундуков открыто${tr.chestsReady ? ` · <em>${tr.chestsReady} ждёт!</em>` : ''}</span></div>
@@ -137,7 +137,7 @@ export function renderPath(main) {
     store.save();
     setTimeout(() => {
       G.addXp(CHEST_XP, 'сундук открыт');
-      modal(`<div class="chest-modal">${chestSvg('open', 150)}<h2>Сундук открыт!</h2><p>Внутри корзина яблок: <b>+${CHEST_XP} XP</b>. Пим уже уплетает их за обе щеки.</p><button class="btn" data-close>Дальше по тропе</button></div>`);
+      modal(`<div class="chest-modal">${chestSvg('open', 150)}<h2>Сундук открыт!</h2><p>Внутри корзина яблок: <b>+${CHEST_XP} XP</b>. Кирпи уже уплетает их за обе щеки.</p><button class="btn" data-close>Дальше по тропе</button></div>`);
     }, 650);
   }
 

@@ -194,7 +194,7 @@ function route() {
   window.scrollTo(0, 0);
 }
 
-// Тап по ёжику на главной: Пим зажмуривается и поёт песенку, вокруг взлетают ноты.
+// Тап по ёжику на главной: Кирпи зажмуривается и поёт песенку, вокруг взлетают ноты.
 // Пока поёт — повторные нажатия не перебивают. При выключенном звуке только танцует.
 function pimSings(pic, mood) {
   if (!pic) return;
@@ -204,7 +204,7 @@ function pimSings(pic, mood) {
     busy = true;
     const svg = pic.querySelector('.mascot');
     const len = sing();
-    if (!soundOn()) toast('Звук выключен в профиле — Пим поёт беззвучно');
+    if (!soundOn()) toast('Звук выключен в профиле — Кирпи поёт беззвучно');
     if (svg) svg.outerHTML = mascot('sing', 150);
     pic.classList.add('singing');
     const notes = [];
@@ -241,15 +241,15 @@ function renderHome(main) {
   main.innerHTML = `
   <section class="hero">
     ${lianas(11)}${fernBush(170, 2)}${fernBush(150, 9, 'right')}
-    <div class="hero-pic pim-${pim.state}" role="button" tabindex="0" title="Нажмите — Пим споёт песенку" aria-label="Ёжик Пим: нажмите, чтобы он спел песенку">
+    <div class="hero-pic pim-${pim.state}" role="button" tabindex="0" title="Нажмите — Кирпи споёт песенку" aria-label="Ёжик Кирпи: нажмите, чтобы он спел песенку">
       <svg class="ring" viewBox="0 0 180 180" aria-hidden="true"><circle cx="90" cy="90" r="${R}" class="ring-bg"/><circle cx="90" cy="90" r="${R}" class="ring-fg" stroke-dasharray="${CIRC}" stroke-dashoffset="${CIRC * (1 - goalPct / 100)}"/></svg>
       ${mascot(mood, 150)}${pim.state === 'hungry' || pim.state === 'starving' ? '<span class="rumble" aria-hidden="true">урр…</span>' : ''}
     </div>
     <div class="hero-text">
       <h1>${tx > 0 || pim.state === 'starving' ? pim.title : 'Привет, ' + esc(s.name) + '!'}</h1>
       <p class="lang-line">Учим ${L().acc} · ${myLevel() ? `<a href="#test" title="Тест на уровень">уровень ${myLevel()}</a> · ` : ''}<button class="link" id="home-lang">сменить язык</button></p>${L().beta ? `<p class="beta-note">${L().beta}. Озвучки для этого языка в браузерах нет.</p>` : ''}
-      <a class="feed" href="#progress" title="Сытость Пима — подробнее на странице «Прогресс»"><span class="apples">${appleRow(pim)}</span><span>${pim.apples} из ${APPLES} яблок</span></a>
-      <div class="hero-bubble st-${pim.state}"><p>${esc(plea(pim, new Date(), 'home'))}</p>${tx < s.goal ? `<div class="row gap"><a class="btn feed-btn" href="${feedHref()}">${icon('heart')} Покормить Пима</a><span>до полной миски — <b>${pim.left} XP</b></span></div>` : ''}</div>
+      <a class="feed" href="#progress" title="Сытость Кирпи — подробнее на странице «Прогресс»"><span class="apples">${appleRow(pim)}</span><span>${pim.apples} из ${APPLES} яблок</span></a>
+      <div class="hero-bubble st-${pim.state}"><p>${esc(plea(pim, new Date(), 'home'))}</p>${tx < s.goal ? `<div class="row gap"><a class="btn feed-btn" href="${feedHref()}">${icon('heart')} Покормить Кирпи</a><span>до полной миски — <b>${pim.left} XP</b></span></div>` : ''}</div>
       <div class="stat-row">
         <div class="stat"><b>${G.currentStreak()}</b><span>${plural(G.currentStreak(), 'день', 'дня', 'дней')} подряд</span></div>
         <div class="stat"><b>${lv.level}</b><span>уровень</span><i class="bar"><i style="width:${lv.pct}%"></i></i></div>
