@@ -167,7 +167,9 @@ export function makeLemma(index, vocal, nouns = new Map()) {
   return function lemma(raw) {
     const w = lower(raw).replace(/^[^ء-ي]+|[^ء-يً-ٰٟ]+$/g, '');
     if (!w) return '';
-    if (vocal.has(w)) return vocal.get(w);
+    // огласованное слово различает омографы (دِين — религия, دَيْن — долг): пробуем его и без падежной гласной и союза وَ/فَ
+    const noCase = x => x.replace(/[\u064B-\u0650]$/, '');
+    for (const v of [w, noCase(w), w.replace(/^[وف]\u064E/, ''), noCase(w.replace(/^[وف]\u064E/, ''))]) if (vocal.has(v)) return vocal.get(v);
     const p = plain(w);
     if (index.has(p)) return index.get(p);
     let best = '', cost = Infinity; // приставка настоящего времени (verb) в «стоимость» не входит
