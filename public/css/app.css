@@ -1130,3 +1130,5 @@ a.pill{text-decoration:none;color:inherit}.top a.pill:hover{background:rgba(255,
 .rtl-lang input:not([type=checkbox]):not([type=radio]),.rtl-lang textarea{unicode-bidi:plaintext}
 .rtl-lang .xkeys{direction:rtl}
 .rtl-lang .tile,.rtl-lang .slot{font-size:1.25em}
+.badge .got-at{font-size:12px;font-weight:700;color:#8a6a00;margin-top:4px}
+.rest .rest-left{margin:6px 0 18px}.rest .rest-left b{font-size:44px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--brand)}

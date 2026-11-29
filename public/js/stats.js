@@ -152,3 +152,13 @@ export function langSummary(state, lang, now = new Date()) {
     xp30: sumDays(state.days, 30, now).x[lang.id] || 0
   };
 }
+
+// Когда получено достижение: «29 ноября 2026, 14:05». В state.badges хранится время получения (мс);
+// у очень старых записей времени может не быть — тогда пишем «раньше».
+export function badgeTime(at, now = new Date()) {
+  if (!Number.isFinite(at) || at <= 0) return 'получено раньше';
+  const d = new Date(at), sameYear = d.getFullYear() === now.getFullYear();
+  const date = d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', ...(sameYear ? {} : { year: 'numeric' }) });
+  const time = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  return `${date}, ${time}`;
+}
