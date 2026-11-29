@@ -64,3 +64,14 @@ test('Английский: тексты о современных технол�
     assert.deepEqual(miss, [], t.id);
   }
 });
+
+test('Английский: красивейшие города США и Англии — 10 текстов разных уровней, все слова переводятся', () => {
+  const cities = TEXTS.filter(t => t.id.startsWith('en-l-city-'));
+  assert.equal(cities.length, 10);
+  assert.ok(new Set(cities.map(t => t.level)).size >= 5);
+  for (const t of cities) {
+    assert.equal(shelfOf(t), 'culture', t.id);
+    const miss = t.body.match(/[A-Za-z’'-]+/g).filter(w => !lookup(w).translation);
+    assert.deepEqual(miss, [], t.id);
+  }
+});
