@@ -2,6 +2,7 @@
 // У материала поле art: 'ключ' → рисунок шапкой над текстом и полоской на карточке в библиотеке.
 import { TR_TALES_ART } from './tr-tales-art.js';
 import { EL_MYTHS_ART } from './el-myths-art.js';
+import { SIGHTS_ART } from './sights-art.js';
 const W = 640, H = 280;
 
 // ---------- общие детали ----------
@@ -1040,13 +1041,15 @@ const ART = {
 Object.assign(ART, TR_TALES_ART);
 // Рисунки к мифам Древней Греции — в отдельном модуле
 Object.assign(ART, EL_MYTHS_ART);
+// Рисунки к карточкам достопримечательностей (ключ = id карточки)
+Object.assign(ART, SIGHTS_ART);
 
 export const hasArt = t => !!(t && ART[t.art]);
-// Рисунок материала: 'banner' — шапка в читалке, 'thumb' — полоска на карточке
+// Рисунок материала: 'banner' — шапка в читалке, 'thumb' — полоска на карточке, 'card' — картинка во всю ширину карточки
 export function textArt(t, mode = 'banner') {
   const a = t && ART[t.art]; if (!a) return '';
-  // у каждого рисунка свои id градиентов: в thumb добавляем суффикс, чтобы карточки не конфликтовали с шапкой
-  const svg = mode === 'thumb' ? a.draw().replace(/id="(\w+)"/g, 'id="$1t"').replace(/url\(#(\w+)\)/g, 'url(#$1t)') : a.draw();
+  // у каждого рисунка свои id градиентов: в thumb и card добавляем суффикс, чтобы карточки не конфликтовали с шапкой
+  const svg = mode !== 'banner' ? a.draw().replace(/id="(\w+)"/g, 'id="$1t"').replace(/url\(#(\w+)\)/g, 'url(#$1t)') : a.draw();
   return `<figure class="text-art ${mode}"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${a.label}">${svg}</svg></figure>`;
 }
 export const ART_KEYS = Object.keys(ART);

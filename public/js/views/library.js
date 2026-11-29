@@ -108,8 +108,9 @@ const booksHtml = lang => `
 // Достопримечательности: самые известные места края, где говорят на языке. Карточка — короткий рассказ, слова и ссылки,
 // а сам текст (10+ предложений) открывается в читалке с переводом по клику, переводом целиком и пояснениями.
 // В читалку тексты попадают через sightTexts(): у них своя «полка» landmarks, на полках библиотеки они не показываются.
-export const sightTexts = () => (L().LANDMARKS || []).map(s => ({ ...s, topic: s.region, shelf: 'landmarks', kind: 'text', sight: true, gloss: Object.fromEntries((s.words || []).map(([w, t]) => [L().lower(w), t])) }));
+export const sightTexts = () => (L().LANDMARKS || []).map(s => ({ ...s, topic: s.region, shelf: 'landmarks', kind: 'text', sight: true, art: s.id, gloss: Object.fromEntries((s.words || []).map(([w, t]) => [L().lower(w), t])) }));
 const sightCard = (s, lang) => `<article class="book-card sight-card lv-${s.level}" id="sight-${esc(s.id)}">
+      ${textArt({ art: s.id }, 'card')}
       <span class="book-meta"><span class="book-genre">${esc(s.region)}</span><span class="lv">${esc(s.level)}</span></span>
       <b lang="${lang}">${esc(s.title)}</b>${s.ru && s.ru !== s.title ? `<span class="book-ru">${esc(s.ru)}</span>` : ''}
       <p>${esc(s.desc)}</p>

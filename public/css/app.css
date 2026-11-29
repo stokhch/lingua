@@ -1075,6 +1075,8 @@ a.pill{text-decoration:none;color:inherit}.top a.pill:hover{background:rgba(255,
 .book-words{margin:0;display:flex;flex-wrap:wrap;gap:6px}.book-words div{display:flex;gap:4px;padding:2px 8px;border-radius:999px;background:var(--bg2);font-size:13px}.book-words dt{font-weight:800}.book-words dd{margin:0}
 .book-links{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:4px;font-size:13px;font-weight:800}.book-links a{color:var(--brand-ink);overflow-wrap:anywhere}
 .book-words dt::after{content:' —'}
+/* Достопримечательности: рисунок места во всю ширину карточки */
+.text-art.card{aspect-ratio:640/280;margin:-16px -16px 6px;border:0;border-bottom:2px solid var(--line);border-radius:calc(var(--r) - 6px) calc(var(--r) - 6px) 0 0;box-shadow:none}
 /* ---------- Пим поёт (тап по ёжику на главной) ---------- */
 .hero-pic[role=button]{cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:50%}
 .hero-pic[role=button]:focus-visible{outline:3px solid var(--sun);outline-offset:4px}
