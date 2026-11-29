@@ -28,7 +28,7 @@ export function mySetsHtml() {
   return `<div class="head-row"><h2>Мои наборы</h2><button class="btn ghost small" id="new-set">${icon('plus')} Создать набор</button></div>
     ${list.length ? `<div class="sets my-sets">${list.map(s => {
       const have = s.words.filter(w => G.hasWord(w));
-      const learned = have.filter(w => S().words[w]?.srs).length;
+      const learned = have.filter(w => S().words[w]?.srs || S().words[w]?.known).length;
       return `<a class="set-card mine" href="#myset-${s.id}"><b>${esc(s.title)}</b><span>${have.length} ${plural(have.length, 'слово', 'слова', 'слов')}</span><i class="bar"><i style="width:${have.length ? Math.round((learned / have.length) * 100) : 0}%"></i></i><em>изучено ${learned} из ${have.length}</em></a>`;
     }).join('')}</div>` : '<p class="muted">Своих наборов пока нет. Создайте набор и добавьте в него слова из словаря.</p>'}
     ${L().id === 'en' ? `<a class="action verbs-link" href="#verbs">${icon('grammar')}<div><b>Неправильные глаголы</b><span>Справочник из 112 глаголов с озвучкой и тренировка трёх форм</span></div></a>` : ''}
@@ -53,14 +53,15 @@ export function bindFocusButton(root = document) {
 // Переключатель на странице «Тренировки»
 export function focusBar() {
   const f = G.focusInfo();
-  const own = Object.values(sets()).filter(s => s.words.some(w => G.hasWord(w)));
-  const builtin = Object.entries(L().SET_INFO).map(([id, s]) => [id, s, (L().SETS[id] || []).filter(w => G.hasWord(w)).length]).filter(x => x[2]);
+  const study = w => G.hasWord(w) && !G.isKnown(w); // слова «знаю» в тренировки не входят
+  const own = Object.values(sets()).filter(s => s.words.some(study));
+  const builtin = Object.entries(L().SET_INFO).map(([id, s]) => [id, s, (L().SETS[id] || []).filter(study).length]).filter(x => x[2]);
   return `<div class="focus-bar ${f ? 'on' : ''}">
     <label>${icon('sets')}<span>Тренировать:</span>
     <select id="focus" aria-label="Какие слова тренировать">
-      <option value="">все слова словаря (${G.allWords().length})</option>
+      <option value="">все слова словаря (${G.studyWords().length})</option>
       ${f?.id.startsWith('trail:') ? `<option value="${esc(f.id)}" selected>${esc(f.title)} (${f.keys.size})</option>` : ''}
-      ${own.length ? `<optgroup label="Мои наборы">${own.map(s => `<option value="my:${s.id}" ${f?.id === 'my:' + s.id ? 'selected' : ''}>${esc(s.title)} (${s.words.filter(w => G.hasWord(w)).length})</option>`).join('')}</optgroup>` : ''}
+      ${own.length ? `<optgroup label="Мои наборы">${own.map(s => `<option value="my:${s.id}" ${f?.id === 'my:' + s.id ? 'selected' : ''}>${esc(s.title)} (${s.words.filter(study).length})</option>`).join('')}</optgroup>` : ''}
       ${builtin.length ? `<optgroup label="Готовые наборы">${builtin.map(([id, s, n]) => `<option value="set:${id}" ${f?.id === 'set:' + id ? 'selected' : ''}>${esc(s.title)} (${n})</option>`).join('')}</optgroup>` : ''}
     </select></label>
     ${f ? `<button class="link" id="focus-off">показать все слова</button>` : ''}
