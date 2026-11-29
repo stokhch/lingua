@@ -1,5 +1,5 @@
-// Пим на сайте: реплики в пузырях, реакции на кормление, напоминание, когда миска пуста.
-// Правила, чтобы Пим был милым, а не назойливым:
+// Кирпи на сайте: реплики в пузырях, реакции на кормление, напоминание, когда миска пуста.
+// Правила, чтобы Кирпи был милым, а не назойливым:
 //  • напоминание появляется не сразу, не на главной и не во время тренировки, и его можно отложить на 3 часа;
 //  • радуется он коротко (2–3 секунды) и только когда действительно съел яблоко;
 //  • в течение дня реплики не меняются от перезагрузки страницы.
@@ -23,15 +23,15 @@ export function feedHref() {
   return c.due ? '#train-cards' : c.total >= 4 ? '#train' : '#sets';
 }
 
-// Пим с пузырём-репликой. actions — HTML кнопок под текстом.
+// Кирпи с пузырём-репликой. actions — HTML кнопок под текстом.
 export function say(text, { mood = 'calm', size = 92, cls = '', actions = '' } = {}) {
   return `<div class="pim-say ${cls}"><div class="pim-av">${mascot(mood, size)}</div><div class="bubble"><p>${text}</p>${actions}</div></div>`;
 }
 
-// Пим просит есть (или благодарит, если сыт). salt — чтобы разные места говорили разное.
+// Кирпи просит есть (или благодарит, если сыт). salt — чтобы разные места говорили разное.
 export function pleaBlock(salt, opts = {}) {
   const s = sat();
-  const btn = hungry(s) ? `<a class="btn small feed-btn" href="${feedHref()}">Покормить Пима</a>` : '';
+  const btn = hungry(s) ? `<a class="btn small feed-btn" href="${feedHref()}">Покормить Кирпи</a>` : '';
   return say(esc(plea(s, new Date(), salt)), { mood: s.mood, cls: `st-${s.state} ${opts.cls || ''}`, size: opts.size, actions: opts.noButton ? '' : btn });
 }
 
@@ -46,7 +46,7 @@ export function resultBlock() {
   return say(`${esc(r.text)}<span class="apples">${appleRow(s)}</span>`, { mood: r.mood, cls: 'result' + (r.full ? ' full' : '') });
 }
 
-// ---------- кормление: всплывающий Пим ----------
+// ---------- кормление: всплывающий Кирпи ----------
 let lastApples = null, lastDay = null, popTimer;
 function watchFeeding() {
   if (!store.state) return;
@@ -76,7 +76,7 @@ function celebrate() {
   const el = document.createElement('div');
   el.className = 'pim-party'; el.setAttribute('role', 'status');
   const rain = reduced() ? '' : Array.from({ length: 14 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 5) * 0.18}s;--r:${(i * 53) % 360}deg">${apple(1, 34)}</i>`).join('');
-  el.innerHTML = `<div class="rain">${rain}</div><div class="card">${mascot('eating', 130)}<h2>Спасибо! Я сыт!</h2><p>Миска полная — дневная цель выполнена. Пим счастлив и ждёт тебя завтра.</p><button class="btn" type="button">Пожалуйста, Пим!</button></div>`;
+  el.innerHTML = `<div class="rain">${rain}</div><div class="card">${mascot('eating', 130)}<h2>Спасибо! Я сыт!</h2><p>Миска полная — дневная цель выполнена. Кирпи счастлив и ждёт тебя завтра.</p><button class="btn" type="button">Пожалуйста, Кирпи!</button></div>`;
   const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 350); };
   el.addEventListener('click', close);
   document.body.append(el);
@@ -97,7 +97,7 @@ export function onRoute(view, param) {
   nudgeTimer = setTimeout(() => {
     const el = document.createElement('aside');
     el.className = `pim-nudge st-${s.state}`;
-    el.setAttribute('aria-label', 'Ёжик Пим просит есть');
+    el.setAttribute('aria-label', 'Ёжик Кирпи просит есть');
     el.innerHTML = `<button class="x" type="button" aria-label="Скрыть" data-later>×</button>
       <div class="pim-av">${mascot(s.mood, 76)}<span class="rumble" aria-hidden="true">урр…</span></div>
       <div class="bubble"><p>${esc(plea(s, new Date(), 'nudge'))}</p><span class="apples">${appleRow(s)}</span>

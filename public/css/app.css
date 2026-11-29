@@ -1,7 +1,7 @@
 /*
 VOICE: дружелюбный проводник по джунглям — бодро, тепло, коротко.
 IDEA: тропа через тропический лес: лианы свисают сверху, папоротники у края, золото — награда.
-PICTURE: ёжик Пим под качающимися лианами, кольцо дневной цели — золотое.
+PICTURE: ёжик Кирпи под качающимися лианами, кольцо дневной цели — золотое.
 COLOUR and TYPE: глубокий зелёный листвы (главный), золото (опыт и награды), коралл (огонь стрика); Nunito 800/900.
 LAYOUT: тёмно-зелёная шапка-полог, герой-поляна с лианами и папоротниками, ниже — карточки на светлом пергаменте.
 */
@@ -522,7 +522,7 @@ a.pill{text-decoration:none;color:inherit}.top a.pill:hover{background:rgba(255,
 .xp-chart.prog.n7 .col i{max-width:56px}
 @media (max-width:1320px) and (min-width:1081px){.nav a{padding:10px 8px;gap:4px}}
 
-/* ---------- сытость ёжика Пима ---------- */
+/* ---------- сытость ёжика Кирпи ---------- */
 .apple .ap-shape{fill:color-mix(in srgb,var(--line) 50%,transparent);stroke:var(--line);stroke-width:1.5}
 .apple .ap-fill{fill:#e5483a}.apple .ap-stem{fill:none;stroke:#6b3f22;stroke-width:2;stroke-linecap:round}.apple .ap-leaf{fill:#3aa055}
 .apple .ap-shine{fill:none;stroke:rgba(255,255,255,.65);stroke-width:2;stroke-linecap:round}
@@ -669,7 +669,7 @@ a.pill{text-decoration:none;color:inherit}.top a.pill:hover{background:rgba(255,
 .postcard figcaption{position:absolute;left:10px;bottom:10px;padding:3px 12px;border-radius:99px;background:rgba(15,42,25,.75);color:#ffe08a;font-weight:900;font-size:14px}
 @media (max-width:760px){.postcard{gap:8px;margin-bottom:18px}.postcard figure{height:190px;border-width:2px;border-radius:14px}.postcard figcaption{font-size:12px;left:6px;bottom:6px}}
 
-/* ---------- Пим: реплики, просьбы покормить, реакции ---------- */
+/* ---------- Кирпи: реплики, просьбы покормить, реакции ---------- */
 .mascot.hungry{transform-origin:50% 90%;animation:plead 2.8s ease-in-out infinite}
 .mascot.sad{transform-origin:50% 95%;animation:droop 4s ease-in-out infinite}
 .mascot.eating{animation:munch .5s ease-in-out infinite alternate}.mascot .chew{transform-box:fill-box;transform-origin:center;animation:chew .25s ease-in-out infinite alternate}
@@ -732,7 +732,7 @@ a.pill{text-decoration:none;color:inherit}.top a.pill:hover{background:rgba(255,
 @media (prefers-reduced-motion:reduce){.mascot.hungry,.mascot.sad,.mascot.eating,.mascot .chew,.mascot .bowl,.mascot .tear,.rumble{animation:none!important}.rumble{opacity:1}.pim-party .rain{display:none}}
 .pim-say .bubble .apples,.pim-nudge .bubble .apples{display:flex;gap:2px}
 
-/* ---------- Пим в тренировках «Слово — перевод» и «Перевод — слово» ---------- */
+/* ---------- Кирпи в тренировках «Слово — перевод» и «Перевод — слово» ---------- */
 .trainer{position:relative}
 .trainer-pim{display:flex;align-items:flex-end;justify-content:center;gap:4px;height:96px;margin-top:10px;pointer-events:none}
 .trainer-pim .tp-body{transform-origin:50% 100%}
@@ -1077,7 +1077,7 @@ a.pill{text-decoration:none;color:inherit}.top a.pill:hover{background:rgba(255,
 .book-words dt::after{content:' —'}
 /* Достопримечательности: рисунок места во всю ширину карточки */
 .text-art.card{aspect-ratio:640/280;margin:-16px -16px 6px;border:0;border-bottom:2px solid var(--line);border-radius:calc(var(--r) - 6px) calc(var(--r) - 6px) 0 0;box-shadow:none}
-/* ---------- Пим поёт (тап по ёжику на главной) ---------- */
+/* ---------- Кирпи поёт (тап по ёжику на главной) ---------- */
 .hero-pic[role=button]{cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:50%}
 .hero-pic[role=button]:focus-visible{outline:3px solid var(--sun);outline-offset:4px}
 .mascot.sing{transform-origin:50% 92%;animation:sway .6s ease-in-out infinite alternate}

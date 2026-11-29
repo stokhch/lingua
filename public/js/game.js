@@ -108,7 +108,7 @@ export function addXp(n, why = '', sound = why ? 'done' : 'none') {
   x[lang] = (x[lang] || 0) + n;
   if (why) toast(`+${n} XP · ${why}`, 'xp');
   const goal = before < s.goal && s.xpLog[d] >= s.goal, up = levelInfo().level > lvl;
-  if (goal) toast('Дневная цель выполнена — Пим сыт и доволен!', 'goal');
+  if (goal) toast('Дневная цель выполнена — Кирпи сыт и доволен!', 'goal');
   if (up) toast(`Новый уровень: ${levelInfo().level}!`, 'level');
   fanfare(goal || up ? 'big' : sound);
   store.save();

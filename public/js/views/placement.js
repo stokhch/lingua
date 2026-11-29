@@ -27,7 +27,7 @@ export function renderPlacement(main) {
       ${mascot('happy', 120)}
       <div>
         <h1>Тест на уровень</h1>
-        <p class="lead">${L().name}. Пим покажет слова, а вы выберите перевод. Если слово незнакомо, честно нажмите «Не знаю»: так результат будет точнее. Тест подстраивается под ответы и занимает 2–4 минуты.</p>
+        <p class="lead">${L().name}. Кирпи покажет слова, а вы выберите перевод. Если слово незнакомо, честно нажмите «Не знаю»: так результат будет точнее. Тест подстраивается под ответы и занимает 2–4 минуты.</p>
         ${cur ? `<p>Ваш прошлый результат: <b>${levelLabel(cur.level)}</b> (${new Date(cur.at).toLocaleDateString('ru-RU')}).</p>` : ''}
         <div class="row gap"><button class="btn big" id="start">${cur ? 'Пройти заново' : 'Начать тест'}</button>${cur ? '<button class="btn ghost" id="goal">Изменить цель и темп</button>' : ''}</div>
       </div>

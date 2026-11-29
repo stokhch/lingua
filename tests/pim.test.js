@@ -6,7 +6,7 @@ import { dayKey } from '../public/js/stats.js';
 const now = new Date('2026-11-26T15:00:00');
 const key = o => dayKey(new Date(now.getTime() + o * 86400000));
 
-test('Новый ученик: Пим просто голоден, а не «очень голоден»', () => {
+test('Новый ученик: Кирпи просто голоден, а не «очень голоден»', () => {
   const s = satiety({}, 50, now);
   assert.equal(s.state, 'hungry');
   assert.equal(s.apples, 0);
@@ -23,7 +23,7 @@ test('Сытость растёт с опытом: яблоки и состоя�
   assert.equal(satiety({ [key(0)]: 15 }, 50, now).part.toFixed(1), '0.5');
 });
 
-test('Несколько дней без занятий — Пим очень голоден', () => {
+test('Несколько дней без занятий — Кирпи очень голоден', () => {
   const s = satiety({ [key(-4)]: 60 }, 50, now);
   assert.equal(s.state, 'starving');
   assert.equal(s.missed, 3);
@@ -40,7 +40,7 @@ test('Сытые дни подряд: сегодняшний голодный д
 
 import { plea, reaction } from '../public/js/pim.js';
 
-test('Реплики Пима: просьба зависит от сытости, вечером настойчивее', () => {
+test('Реплики Кирпи: просьба зависит от сытости, вечером настойчивее', () => {
   const morning = new Date('2026-11-26T09:00:00'), evening = new Date('2026-11-26T21:00:00');
   const hungry = satiety({}, 50, morning);
   assert.ok(plea(hungry, morning).length > 10);

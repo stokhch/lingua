@@ -1,4 +1,4 @@
-// «План на день» на главной: задания на сегодня, отметки о выполнении и награда опытом (Пим сыт).
+// «План на день» на главной: задания на сегодня, отметки о выполнении и награда опытом (Кирпи сыт).
 import { store } from '../store.js';
 import { esc, icon } from '../ui.js';
 import * as G from '../game.js';
@@ -36,7 +36,7 @@ export function dayPlanHtml() {
   if (!items.length) return '';
   const done = items.filter(t => t.ok).length, all = done === items.length;
   return `<section class="band day-plan${all ? ' complete' : ''}" id="day-plan">
-    <div class="plan-head">${icon('check')}<div><h2>План на день</h2><p class="muted">${all ? `Всё выполнено — бонус +${PLAN_XP} XP получен, Пим доволен. Завтра будет новый план.` : `Выполнено ${done} из ${items.length}. За каждое задание +${TASK_XP} XP, за весь план ещё +${PLAN_XP} XP — Пиму на яблоки.`}</p></div>
+    <div class="plan-head">${icon('check')}<div><h2>План на день</h2><p class="muted">${all ? `Всё выполнено — бонус +${PLAN_XP} XP получен, Кирпи доволен. Завтра будет новый план.` : `Выполнено ${done} из ${items.length}. За каждое задание +${TASK_XP} XP, за весь план ещё +${PLAN_XP} XP — Кирпи на яблоки.`}</p></div>
       <span class="plan-count" aria-label="Выполнено ${done} из ${items.length}"><b>${done}</b>/${items.length}</span></div>
     <i class="bar plan-bar"><i style="width:${Math.round((done / items.length) * 100)}%"></i></i>
     <ol class="plan-list">${items.map(t => `<li class="${t.ok ? 'ok' : ''}">
