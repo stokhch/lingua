@@ -58,3 +58,15 @@ test('Немецкий B2–C1: грамматика до C1, ответ ест�
     for (const ex of l.exercises) if (ex.type === 'choice') assert.ok(ex.options.includes(ex.a) && new Set(ex.options).size === ex.options.length, `${l.id}: ${ex.q}`);
   }
 });
+
+test('Немецкий: тексты о 10 самых красивых городах Германии A2–B2, все слова переводятся по клику', () => {
+  const cities = TEXTS.filter(t => t.id.startsWith('de-l-city-'));
+  assert.equal(cities.length, 10);
+  for (const lv of ['A2', 'B1', 'B2']) assert.ok(cities.some(t => t.level === lv), lv);
+  for (const t of cities) {
+    assert.equal(shelfOf(t), 'culture', t.id);
+    const miss = t.body.match(TOKEN).filter(w => !NAMES.has(w) && !lookup(w).translation && w.split('-').some(p => p && !lookup(p).translation));
+    assert.deepEqual(miss, [], t.id);
+  }
+  for (const [form, base] of Object.entries({ Schloss: 'schloss', Franken: 'franken', stürzte: 'einstürzen', Kaufleute: 'kaufmann' })) assert.equal(lookup(form).word, base, form);
+});
