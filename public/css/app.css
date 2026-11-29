@@ -985,6 +985,7 @@ a.pill{text-decoration:none;color:inherit}.top a.pill:hover{background:rgba(255,
 .convs div,.contacts div,.kudos-news div{display:grid;min-width:0}
 .convs div span,.contacts div span,.kudos-news div span{color:var(--muted);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kudos-news div time{color:var(--muted);font-size:13px}
+.kudos-news li.done{opacity:.55;filter:grayscale(1)}.kudos-news .cong-done{display:flex;align-items:center;gap:4px;color:var(--muted);font-size:13px;white-space:nowrap}
 .convs a.unread b{color:var(--brand-ink)}.convs a.unread div span{color:var(--ink);font-weight:700}
 .convs a.blocked{opacity:.6}
 .convs .when{display:grid;justify-items:end;gap:4px;color:var(--muted);font-size:13px;white-space:nowrap}

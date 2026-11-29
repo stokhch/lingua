@@ -111,7 +111,7 @@ export function renderMessages(main, code) {
       <div class="toolbar"><h1>Сообщения</h1><span class="row gap"><a class="btn ghost small" href="#friends">${icon('heart')} Друзья</a>${d.admin ? `<a class="btn ghost small" href="#reports">Жалобы</a>` : ''}</span></div>
       <p class="lead">Пишите друзьям и одноклассникам, поздравляйте с достижениями и дарите картинки.</p>
       ${d.muted ? `<p class="note bad">Отправка сообщений у вас временно отключена после жалоб других учеников. Читать переписки можно, а отправку вернёт модератор.</p>` : ''}
-      ${news.length ? `<h2 class="sets-h">${icon('trophy')} Поздравьте</h2><ul class="kudos-news">${news.map(n => `<li><div><b>${esc(n.name)}</b><span>получил(а) достижение «${esc(n.title)}»</span><time>${badgeTime(n.at)}</time></div><button class="btn small" data-cong="${esc(n.code)}" data-badge="${esc(n.badge)}" data-name="${esc(n.name)}">Поздравить</button></li>`).join('')}</ul>` : ''}
+      ${news.length ? `<h2 class="sets-h">${icon('trophy')} Поздравьте</h2><ul class="kudos-news">${news.map(n => `<li${n.done ? ' class="done"' : ''}><div><b>${esc(n.name)}</b><span>получил(а) достижение «${esc(n.title)}»</span><time>${badgeTime(n.at)}</time></div>${n.done ? `<span class="cong-done">${icon('check')} Вы поздравили</span>` : `<button class="btn small" data-cong="${esc(n.code)}" data-badge="${esc(n.badge)}" data-name="${esc(n.name)}">Поздравить</button>`}</li>`).join('')}</ul>` : ''}
       <h2 class="sets-h">Переписки</h2>
       ${d.convs.length ? `<ul class="convs">${d.convs.map(c => `<li><a href="#messages-${esc(c.with.code)}" class="${c.unread ? 'unread' : ''}${c.blocked ? ' blocked' : ''}">
           <span class="ava">${esc(c.with.name.slice(0, 1).toUpperCase())}</span>
