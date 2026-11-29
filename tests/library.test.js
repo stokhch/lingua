@@ -265,7 +265,7 @@ test('Песни в библиотеке: у каждой есть «Слуша�
 });
 
 test('Литература: у каждого языка 10 известных произведений (у КБ 15: балкарские и карачаевские) с цитатой, переводом, пояснением и ссылками', async () => {
-  for (const lang of ['en', 'tr', 'de', 'el', 'krc']) {
+  for (const lang of ['en', 'tr', 'de', 'el', 'krc', 'ar']) {
     const { BOOKS, BOOKS_INTRO } = await import(`../public/js/data/${lang}/books.js`);
     assert.ok(lang === 'krc' ? BOOKS.length >= 15 : BOOKS.length >= 10, lang);
     assert.ok(BOOKS_INTRO, lang);
@@ -280,7 +280,7 @@ test('Литература: у каждого языка 10 известных �
       for (const l of b.links) { assert.ok(l.title, b.id); assert.match(l.href, /^https:\/\/\S+$/, b.id); }
       // минимум 5 фраз из произведения (главная цитата + «ещё цитаты») и ссылка, где прочитать.
       // Исключения — только там, где проверенного оригинального текста в открытом доступе не нашлось.
-      const short = lang === 'krc' || b.id === 'seferis' || b.id === 'axion-esti';
+      const short = lang === 'krc' || b.id === 'seferis' || b.id === 'axion-esti' || ['ar-jahiz', 'ar-hayy'].includes(b.id);
       if (!short) {
         assert.ok(1 + (b.more?.length || 0) >= 5, `${lang}/${b.id}: фраз ${1 + (b.more?.length || 0)}`);
         assert.ok(b.read?.title && /^https:\/\/\S+$/.test(b.read.href), `${lang}/${b.id}: где прочитать`);
