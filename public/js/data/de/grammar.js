@@ -1,5 +1,6 @@
 // Грамматика немецкого: теория по-русски + упражнения. Тексты написаны для Лингвы.
 // Тип упражнения: choice (выбрать вариант) или input (вписать ответ; допустимы варианты через "/").
+import { ADV_COURSES } from './grammar-advanced.js';
 export const COURSES = [
   {
     id: 'de-start', title: 'Старт: читаем, здороваемся, считаем', level: 'A0',
@@ -581,7 +582,9 @@ export const COURSES = [
         ]
       }
     ]
-  }
+  },
+  // B2–C1 (grammar-advanced.js)
+  ...ADV_COURSES
 ];
 
 export const ALL_LESSONS = COURSES.flatMap(c => c.lessons.map(l => ({ ...l, course: c.id })));
