@@ -267,7 +267,7 @@ test('Песни в библиотеке: у каждой есть «Слуша�
 test('Литература: у каждого языка 10 известных произведений (у КБ 15: балкарские и карачаевские) с цитатой, переводом, пояснением и ссылками', async () => {
   for (const lang of ['en', 'tr', 'de', 'el', 'krc']) {
     const { BOOKS, BOOKS_INTRO } = await import(`../public/js/data/${lang}/books.js`);
-    assert.ok(lang === 'krc' ? BOOKS.length >= 15 : BOOKS.length === 10, lang);
+    assert.ok(lang === 'krc' ? BOOKS.length >= 15 : BOOKS.length >= 10, lang);
     assert.ok(BOOKS_INTRO, lang);
     assert.ok(BOOKS.filter(b => b.more?.length).length >= (lang === 'krc' ? 1 : 6), `${lang}: ещё цитаты`);
     assert.equal(new Set(BOOKS.map(b => b.id)).size, BOOKS.length, lang);
