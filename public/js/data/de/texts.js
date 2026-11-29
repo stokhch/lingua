@@ -1,5 +1,6 @@
 // Тексты на немецком для чтения с переводом по клику. Все тексты написаны специально для Лингвы.
 import { TEXTS as SONGS } from './songs.js';
+import { LIBRARY } from './library/index.js';
 
 const BASE = [
   {
@@ -324,5 +325,5 @@ So erzählt fast jeder Ortsname eine kleine Geschichte. Man muss nur genau hinh�
   }
 ];
 
-// Песни и стихи (полка «Песни и стихи») — после основных текстов
-export const TEXTS = [...BASE, ...SONGS];
+// Песни и стихи (полка «Песни и стихи») — после основных текстов, затем библиотека по полкам (library/)
+export const TEXTS = [...BASE, ...SONGS, ...LIBRARY];

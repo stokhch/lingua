@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { lookup, DICT, SETS, SET_INFO } from '../public/js/data/de/dictionary.js';
+import { TEXTS } from '../public/js/data/de/texts.js';
+import { COURSES, ALL_LESSONS } from '../public/js/data/de/grammar.js';
+import { ADV_RAW } from '../public/js/data/de/advanced-sets.js';
+import { shelfOf, SHELVES } from '../public/js/materials.js';
+
+// Слова — как в lang.js (tokenRe немецкого): кириллица в пословицах (перевод) не кликается и не проверяется
+const TOKEN = /[A-Za-zÄÖÜäöüßé’'-]+/g;
+// Имена людей в текстах библиотеки — их в словаре нет
+const NAMES = new Set(['Mila', 'Anna', 'Jonas', 'Novak', 'Sara', 'Schulz', 'Julia', 'Weber', 'Tim', 'Lena', 'Anja', 'Grimm', 'Paul', 'Thomas']);
+const lib = TEXTS.filter(t => t.id.startsWith('de-l-'));
+
+test('Немецкая библиотека: материалы от A0 до C1 на всех полках', () => {
+  assert.ok(lib.length >= 35, `всего ${lib.length}`);
+  assert.equal(new Set(TEXTS.map(t => t.id)).size, TEXTS.length);
+  const ids = new Set(SHELVES.map(s => s.id));
+  for (const t of lib) {
+    assert.ok(t.title && t.body && ['A0', 'A1', 'A2', 'B1', 'B2', 'C1'].includes(t.level), t.id);
+    assert.ok(ids.has(shelfOf(t)) && t.shelf === shelfOf(t), t.id);
+  }
+  for (const lv of ['A0', 'A1', 'A2', 'B1', 'B2', 'C1']) assert.ok(TEXTS.filter(t => t.level === lv).length >= 6, lv);
+  for (const lv of ['B2', 'C1']) assert.ok(lib.filter(t => t.level === lv).length >= 6, lv);
+  const used = new Set(lib.map(shelfOf));
+  for (const sh of ['reading', 'dialogs', 'phrasebook', 'tales', 'wisdom', 'culture']) assert.ok(used.has(sh), sh);
+});
+
+test('Немецкая библиотека: каждое слово переводится по клику', () => {
+  for (const t of lib) {
+    const miss = t.body.match(TOKEN).filter(w => !NAMES.has(w) && !lookup(w).translation && w.split('-').some(p => p && !lookup(p).translation));
+    assert.deepEqual(miss, [], t.id);
+  }
+  // трудные формы находят словарную форму
+  const cases = { spann: 'spinnen', gesponnen: 'spinnen', riss: 'reißen', galt: 'gelten', übernimmt: 'übernehmen', abgeholzt: 'abholzen', Fingern: 'finger', Boten: 'bote', lösten: 'auflösen', Wiederhören: 'auf wiederhören' };
+  for (const [form, base] of Object.entries(cases)) assert.equal(lookup(form).word, base, form);
+});
+
+test('Немецкий B2–C1: продвинутые наборы слов с переводом', () => {
+  const ids = Object.keys(ADV_RAW);
+  assert.ok(ids.length >= 6);
+  const words = new Set();
+  for (const id of ids) {
+    assert.ok(SET_INFO[id]?.title.startsWith('B2–C1'), id);
+    assert.ok(SETS[id].length >= 38, id);
+    for (const w of SETS[id]) { assert.ok(DICT.get(w), `${id}: ${w}`); assert.equal(w, w.toLowerCase(), w); assert.ok(!w.includes(' '), w); words.add(w); }
+  }
+  assert.ok(words.size >= 220, `всего ${words.size}`);
+});
+
+test('Немецкий B2–C1: грамматика до C1, ответ есть среди вариантов', () => {
+  for (const lv of ['A0', 'A1', 'A2', 'B1', 'B2', 'C1']) assert.ok(COURSES.some(c => c.level === lv), lv);
+  assert.equal(new Set(ALL_LESSONS.map(l => l.id)).size, ALL_LESSONS.length);
+  const adv = ALL_LESSONS.filter(l => /^de-(b2|c1)-/.test(l.id));
+  assert.ok(adv.length >= 10);
+  for (const l of adv) {
+    assert.ok(l.theory && l.exercises.length >= 6, l.id);
+    for (const ex of l.exercises) if (ex.type === 'choice') assert.ok(ex.options.includes(ex.a) && new Set(ex.options).size === ex.options.length, `${l.id}: ${ex.q}`);
+  }
+});

@@ -5,7 +5,8 @@ import { TEXTS } from '../public/js/data/de/texts.js';
 import { PHRASES } from '../public/js/data/de/phrases.js';
 import { ALL_LESSONS, COURSES } from '../public/js/data/de/grammar.js';
 
-const TOKEN = /[\p{L}’'-]+/gu;
+// Слова — как в lang.js (tokenRe немецкого): кириллица в пословицах (перевод) не кликается и не проверяется
+const TOKEN = /[A-Za-zÄÖÜäöüßé’'-]+/g;
 // Имена людей и клички в текстах — их в словаре нет
 const NAMES = new Set(['Paul', 'Anna', 'Thomas', 'Maria', 'Bello', 'Weber', 'Lena', 'Jonas', 'Sara', 'Schulz', 'Mila', 'Tim', 'Julia', 'Novak', 'Anja',
   'Striezelmarkt', 'Hänsel', 'Gretel', 'Jacob', 'Wilhelm', 'Grimm', 'B']); // «B» — из «Niveau B eins»
@@ -32,8 +33,9 @@ test('Немецкий: у существительных в переводе у
 test('Немецкий: все слова в текстах и фразах (кроме имён) переводятся по клику', () => {
   const missing = new Set();
   for (const body of [...TEXTS.map(t => t.body), ...PHRASES.map(p => p.en)]) for (const tok of body.match(TOKEN)) {
-    if (NAMES.has(tok)) continue;
-    if (!lookup(tok).translation) missing.add(tok);
+    if (NAMES.has(tok) || !/\p{L}/u.test(tok)) continue;
+    // составные через дефис (West-Berlin) переводятся по частям
+    if (!lookup(tok).translation && tok.split('-').some(p => p && !NAMES.has(p) && !lookup(p).translation)) missing.add(tok);
   }
   assert.deepEqual([...missing], []);
 });

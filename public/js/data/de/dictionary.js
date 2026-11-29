@@ -5,7 +5,9 @@
 // (3-е лицо, прошедшее, причастие), чтобы перевод по клику находил «fährt», «ging», «gegessen».
 // Ключ блока = тематический набор.
 import { MORE_RAW, MORE_INFO } from './more-sets.js';
+import { ADV_RAW, ADV_INFO } from './advanced-sets.js';
 import { SONG_SETS, WORDS as SONG_WORDS } from './songs.js';
+import { LIBRARY_WORDS, LIBRARY_FORMS } from './library/index.js';
 
 const RAW = {
 start: `hallo|привет, здравствуйте
@@ -886,6 +888,9 @@ export const lower = s => String(s).toLowerCase();
 // Дополнительные тематические наборы (more-sets.js) — после основных
 Object.assign(RAW, MORE_RAW);
 Object.assign(SET_INFO, MORE_INFO);
+// Продвинутые наборы B2–C1 (advanced-sets.js)
+Object.assign(RAW, ADV_RAW);
+Object.assign(SET_INFO, ADV_INFO);
 // Наборы слов из песен и стихов (songs.js) — после тематических
 for (const [id, s] of Object.entries(SONG_SETS)) {
   RAW[id] = s.words;
@@ -914,6 +919,8 @@ for (const [set, block] of Object.entries(RAW)) {
 }
 // Слова из рассказов о песнях — только в словарь
 for (const line of SONG_WORDS.split('\n')) addLine(line);
+// Слова из библиотеки (library/) — тоже только в словарь
+for (const line of LIBRARY_WORDS) addLine(line);
 
 // ---------- поиск начальной формы ----------
 // Немецкие слова меняют окончания: Kinder → Kind, großen → groß, arbeitet → arbeiten,
@@ -934,6 +941,8 @@ Object.assign(FORMS, {
   'wird': 'werden', 'wirst': 'werden', 'ist': 'sein', 'bin': 'sein', 'bist': 'sein', 'sind': 'sein', 'seid': 'sein',
   'gefällt': 'gefallen', 'mag': 'mögen', 'möchte': 'mögen', 'kann': 'können', 'muss': 'müssen', 'will': 'wollen', 'darf': 'dürfen'
 });
+
+Object.assign(FORMS, LIBRARY_FORMS);
 
 const deUml = s => s.replace(/[äöü]/g, c => ({ ä: 'a', ö: 'o', ü: 'u' })[c]);
 // Окончания глагола (сначала ищем глагол) и окончания существительных и прилагательных (сначала само слово)
