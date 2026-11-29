@@ -68,7 +68,9 @@ test('Иллюстрации к материалам: у каждого art ес
     assert.ok(!/NaN|undefined/.test(svg), t.art);
     assert.ok(!/id="(\w+)"/.test(textArt(t, 'thumb').replace(/id="\w+t"/g, '')), 'id в полоске с суффиксом');
   }
-  for (const k of ART_KEYS) assert.ok(used.some(t => t.art === k), `рисунок ${k} не используется`);
+  const sights = [];
+  for (const lang of ['en', 'tr', 'de', 'el', 'krc']) sights.push(...(await import(`../public/js/data/${lang}/landmarks.js`)).LANDMARKS);
+  for (const k of ART_KEYS) assert.ok(used.some(t => t.art === k) || sights.some(s => s.id === k), `рисунок ${k} не используется`);
   assert.equal(textArt({ art: 'нет-такого' }), '');
 });
 
@@ -286,6 +288,15 @@ test('Достопримечательности: у каждого языка 1
       for (const [w] of s.words) assert.ok(lower(s.body).includes(lower(w)), `${s.id}: «${w}» нет в тексте`);
       assert.ok(s.links?.length >= 2, `${s.id}: ссылки`);
       for (const l of s.links) { assert.ok(l.title, s.id); assert.match(l.href, /^https:\/\/\S+$/, s.id); }
+    }
+    // у каждой карточки свой рисунок (ключ — id карточки): во всю ширину карточки и шапкой в читалке
+    const { textArt, hasArt } = await import('../public/js/text-art.js');
+    for (const s of LANDMARKS) {
+      assert.ok(hasArt({ art: s.id }), `${s.id}: нет рисунка`);
+      const card = textArt({ art: s.id }, 'card');
+      assert.match(card, /^<figure class="text-art card"><svg [^>]*>[\s\S]*<\/svg><\/figure>$/, s.id);
+      assert.ok(!/NaN|undefined|Infinity/.test(card + textArt({ art: s.id })), `${s.id}: битые числа в SVG`);
+      assert.ok(!/id="(\w+)"/.test(card.replace(/id="\w+t"/g, '')), `${s.id}: id в карточке с суффиксом`);
     }
     if (lang === 'krc') assert.ok(LANDMARKS.every(s => s.note && /\(\?\)/.test(s.body + JSON.stringify(s.explain))), 'КБ: пометки (?) и примечание');
   }
