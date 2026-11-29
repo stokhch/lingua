@@ -5,7 +5,7 @@
 export const HITS_INTRO = 'Немецкие хиты с 1984 по 2014 год: Австрия и Германия, рок, поп и хип-хоп. Припевы этих песен знает вся Германия — их поют на стадионах и в караоке.';
 
 export const HITS = [
-  { id: 'de-hit-maenner', title: 'Männer', ru: 'Мужчины', artist: 'Herbert Grönemeyer', year: 1984, level: 'B1',
+  { id: 'de-hit-maenner', yt: 'QvUxi7X6lBg', title: 'Männer', ru: 'Мужчины', artist: 'Herbert Grönemeyer', year: 1984, level: 'B1',
     desc: 'Прорыв Грёнемайера с альбома «4630 Bochum». Ироничный список того, какие бывают мужчины — и сильные, и ранимые. Почти каждая строка начинается со слова Männer.',
     phrases: [
       { text: 'Wann ist ein Mann ein Mann?', tr: 'Когда мужчина — настоящий мужчина?', note: 'wann — «когда» (в вопросе). Порядок слов в вопросе: вопросительное слово + глагол + подлежащее.' },
@@ -17,7 +17,7 @@ export const HITS = [
       { text: 'Er war ein Punker und er lebte in der großen Stadt', tr: 'Он был панком и жил в большом городе', note: 'war, lebte — прошедшее время Präteritum (от sein и leben). in der großen Stadt — дательный падеж после in (где?).' },
       { text: 'Rock me, Amadeus', tr: 'Зажги меня, Амадей', note: 'Припев по-английски — Фалько смешивает языки, как многие австрийские поп-музыканты.' }
     ] },
-  { id: 'de-hit-freiheit', title: 'Freiheit', ru: 'Свобода', artist: 'Marius Müller-Westernhagen', year: 1989, level: 'A2',
+  { id: 'de-hit-freiheit', yt: 'agKE1TuUOuM', title: 'Freiheit', ru: 'Свобода', artist: 'Marius Müller-Westernhagen', year: 1989, level: 'A2',
     desc: 'Песня вышла незадолго до падения Берлинской стены, и концертная версия 1990 года стала гимном объединения Германии. Медленная, с ясным произношением.',
     phrases: [
       { text: 'Freiheit, Freiheit ist die einzige, die fehlt', tr: 'Свобода — свобода единственное, чего не хватает', note: 'fehlen — «не хватать, отсутствовать». die Freiheit — женский род, отсюда die einzige.' }
@@ -28,7 +28,7 @@ export const HITS = [
       { text: 'Du hast mich gefragt und ich hab nichts gesagt', tr: 'Ты меня спросил(а), а я ничего не сказал', note: 'Perfekt: hast … gefragt, hab(e) … gesagt — разговорное прошедшее время. В песнях часто hab вместо habe.' },
       { text: 'Willst du bis der Tod euch scheidet…', tr: 'Хочешь ли ты, пока смерть не разлучит вас…', note: 'Формула из свадебной клятвы. bis — «пока не, до тех пор пока».' }
     ] },
-  { id: 'de-hit-kompliment', title: 'Ein Kompliment', ru: 'Комплимент', artist: 'Sportfreunde Stiller', year: 2002, level: 'B1',
+  { id: 'de-hit-kompliment', yt: 'C4uXGzFZjqw', title: 'Ein Kompliment', ru: 'Комплимент', artist: 'Sportfreunde Stiller', year: 2002, level: 'B1',
     desc: 'Признание в любви от мюнхенской инди-группы с альбома «Die gute Seite». Через несколько лет снова попала в чарты в «Unplugged»-версии и стала классикой свадеб.',
     phrases: [
       { text: 'Wenn man so will, bist du das Ziel einer langen Reise', tr: 'Если угодно, ты — цель долгого путешествия', note: 'wenn man so will — «если можно так сказать». После придаточного с wenn глагол bist стоит перед подлежащим. einer langen Reise — родительный падеж.' }
@@ -53,7 +53,7 @@ export const HITS = [
     phrases: [
       { text: 'An Tagen wie diesen wünscht man sich Unendlichkeit', tr: 'В такие дни, как эти, хочется бесконечности', note: 'an Tagen — «в дни» (an + дательный для дат и дней). sich etwas wünschen — «желать себе чего-то». man — безличное «хочется, желают».' }
     ] },
-  { id: 'de-hit-auf-uns', title: 'Auf uns', ru: 'За нас', artist: 'Andreas Bourani', year: 2014, level: 'A2',
+  { id: 'de-hit-auf-uns', yt: 'pg9k-lAM7M8', title: 'Auf uns', ru: 'За нас', artist: 'Andreas Bourani', year: 2014, level: 'A2',
     desc: 'Песня-тост, ставшая неофициальным гимном победы сборной Германии на чемпионате мира по футболу 2014 года.',
     phrases: [
       { text: 'Ein Hoch auf uns, auf dieses Leben', tr: 'Выпьем за нас, за эту жизнь', note: 'ein Hoch auf … — «ура / тост за …» (auf + винительный падеж): ein Hoch auf dich! — «за тебя!».' }

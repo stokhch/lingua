@@ -5,7 +5,7 @@
 // здесь не приводится — только по ссылкам.
 export const TEXTS = [
   {
-    id: 'en-l-song-twinkle', art: 'song-twinkle', set: 'song_twinkle', level: 'A1', shelf: 'songs', topic: 'Песни', kind: 'song',
+    id: 'en-l-song-twinkle', yt: 'yCjJyiqpAuU', art: 'song-twinkle', set: 'song_twinkle', level: 'A1', shelf: 'songs', topic: 'Песни', kind: 'song',
     title: 'Twinkle, Twinkle, Little Star',
     note: 'Колыбельная на стихи английской поэтессы Джейн Тейлор (1806), поётся на старинную французскую мелодию. В начале — первые две строки (короткая цитата для разбора), дальше — рассказ о песне. Разбор строк: twinkle — мерцать, little star — звёздочка, How I wonder… — как мне интересно…, what you are — что ты такое. Слова собраны в набор «Песня «Twinkle, Twinkle, Little Star»».',
     summary: 'Ребёнок смотрит на ночное небо и удивляется маленькой мерцающей звезде: что же она такое? Звезда висит высоко над миром и сверкает, как алмаз. Когда солнце садится, она зажигает свой огонёк и светит всю ночь, а путник в темноте благодарит её: без этой искорки он не нашёл бы дорогу (пересказ для Лингвы).',
@@ -30,7 +30,7 @@ A child looks at the sky at night. The child sees a little star. The star is hig
 English children sing this song before bed. Almost everyone knows it.`
   },
   {
-    id: 'en-l-song-macdonald', art: 'song-farm', set: 'song_farm', level: 'A1', shelf: 'songs', topic: 'Песни', kind: 'song',
+    id: 'en-l-song-macdonald', yt: '_6HzoUcx3eo', art: 'song-farm', set: 'song_farm', level: 'A1', shelf: 'songs', topic: 'Песни', kind: 'song',
     title: 'Old MacDonald Had a Farm',
     note: 'Народная детская песенка, известная с начала XX века; её предки — английские песни о животных на ферме XVIII века. В начале — первая строка (короткая цитата), дальше — рассказ о песне. Разбор: had a farm — у него была ферма (had — прошедшее от have), E-I-E-I-O — припев без смысла, просто для пения. Слова собраны в набор «Песня «Old MacDonald»».',
     summary: 'У старого Макдональда есть ферма, и на ней живут разные животные: корова, свинья, утка, овца, лошадь. В каждом куплете появляется новое животное, и все поют, как оно «говорит»: корова — moo, свинья — oink, утка — quack. Песенка кумулятивная: звуки копятся, и к концу её поют всё быстрее. По ней дети учат названия животных и английские звукоподражания (пересказ для Лингвы).',
@@ -53,7 +53,7 @@ Every verse has a new animal. The cow says "moo", the pig says "oink", the duck 
 English animals do not "speak" like Russian animals! An English pig says "oink". Children sing the song and say the sounds faster and faster.`
   },
   {
-    id: 'en-l-song-row', art: 'song-row', set: 'song_row', level: 'A1', shelf: 'songs', topic: 'Песни', kind: 'song',
+    id: 'en-l-song-row', yt: '7otAJa3jui8', art: 'song-row', set: 'song_row', level: 'A1', shelf: 'songs', topic: 'Песни', kind: 'song',
     title: 'Row, Row, Row Your Boat',
     note: 'Детская песенка-канон, напечатана в США в 1852 году. В начале — первые две строки (короткая цитата), дальше — рассказ о песне. Разбор: row — грести, your boat — свою лодку, gently — тихо, плавно, down the stream — вниз по течению. Слова собраны в набор «Песня «Row, Row, Row Your Boat»».',
     summary: 'Песенка просит спокойно грести на лодке вниз по ручью — весело, весело, ведь жизнь — это только сон. Её поют каноном: вторая группа начинает, когда первая допела первую строку, и голоса догоняют друг друга, как волны. За простыми словами — старая мысль о том, что жизнь проходит, как сон, поэтому плыть по ней стоит легко и радостно (пересказ для Лингвы).',
@@ -78,7 +78,7 @@ People sing this song as a round. One group starts to sing. Then a second group 
 At the end of the song there is a wise idea: life is only a dream. So do not be sad. Row gently and smile!`
   },
   {
-    id: 'en-l-song-bridge', art: 'song-bridge', set: 'song_bridge', level: 'A2', shelf: 'songs', topic: 'Песни', kind: 'song',
+    id: 'en-l-song-bridge', yt: 'pUu0FWlMpgk', art: 'song-bridge', set: 'song_bridge', level: 'A2', shelf: 'songs', topic: 'Песни', kind: 'song',
     title: 'London Bridge Is Falling Down',
     note: 'Английская народная детская песенка-игра, известная по крайней мере с XVII века. В начале — первая строка и короткий припев (цитата), дальше — рассказ о песне. Разбор: is falling down — падает, рушится (Present Continuous), my fair lady — моя прекрасная леди. Слова собраны в набор «Песня «London Bridge»».',
     summary: 'Лондонский мост рушится, и в песне думают, как его построить заново: из дерева и глины — их смоет вода; из кирпича — он не устоит; из железа и стали — они согнутся; из серебра и золота — их украдут. В конце к мосту ставят сторожа. Под песню дети играют: двое держат руки «мостом», остальные проходят под ним, а на последнем слове «мост» падает и ловит игрока. Настоящий старый мост действительно много раз чинили и перестраивали (пересказ для Лингвы).',
@@ -108,7 +108,7 @@ Children play a game with this song. Two children hold their hands up high. This
 The real London Bridge is very old. People built it again many times.`
   },
   {
-    id: 'en-l-song-bonnie', art: 'song-bonnie', set: 'song_bonnie', level: 'A2', shelf: 'songs', topic: 'Песни', kind: 'song',
+    id: 'en-l-song-bonnie', listen: 'My Bonnie Lies over the Ocean', art: 'song-bonnie', set: 'song_bonnie', level: 'A2', shelf: 'songs', topic: 'Песни', kind: 'song',
     title: 'My Bonnie Lies over the Ocean',
     note: 'Шотландская народная песня, напечатана в 1881 году. В начале — первые две строки (короткая цитата), дальше — рассказ о песне. Разбор: bonnie — шотл. «милый, красивый» (здесь — любимый человек), lies — находится (от lie — лежать, находиться), over the ocean — за океаном. Слова собраны в набор «Песня «My Bonnie»».',
     summary: 'Человек тоскует по любимому, который далеко, за океаном и за морем. Ночью ему снится страшный сон, будто любимый умер. Он просит ветры подуть над океаном и вернуть любимого домой, и в последнем куплете ветры действительно приносят его обратно. Припев «Bring back, bring back» (верни, верни) повторяется много раз, поэтому песню легко петь хором. Часто говорят, что «Бонни» — это принц Карл Эдуард Стюарт, уплывший из Шотландии в 1746 году, но доказательств этому нет (пересказ для Лингвы).',
@@ -133,7 +133,7 @@ The singer misses someone very much. The person they love is far away, over the 
 Some people think that "Bonnie" is the Scottish prince Charles. He sailed to France in 1746 and never came back. But nobody knows this for sure.`
   },
   {
-    id: 'en-l-song-jingle', art: 'song-jingle', set: 'song_jingle', level: 'A2', shelf: 'songs', topic: 'Песни', kind: 'song',
+    id: 'en-l-song-jingle', yt: '4YBGRGBj7_w', art: 'song-jingle', set: 'song_jingle', level: 'A2', shelf: 'songs', topic: 'Песни', kind: 'song',
     title: 'Jingle Bells',
     note: 'Песня американского композитора Джеймса Лорда Пьерпонта, опубликована в 1857 году (общественное достояние). В начале — первые две строки (короткая цитата), дальше — рассказ о песне. Разбор: dashing — мчась, through the snow — по снегу, one-horse — запряжённый одной лошадью, open sleigh — открытые сани. Слова собраны в набор «Песня «Jingle Bells»».',
     summary: 'Компания мчится по снежным полям в открытых санях, запряжённых одной лошадью. Звенят колокольчики на сбруе, все смеются и поют — как весело кататься на санях! Во втором куплете рассказчик берёт покататься девушку, мисс Фанни Брайт, но худая лошадь въезжает в сугроб, и сани переворачиваются. Песню написали не к Рождеству, а про зимние катания, но сейчас это одна из главных новогодних и рождественских песен в мире (пересказ для Лингвы).',
@@ -162,7 +162,7 @@ In the second verse a young man takes a girl for a ride. But the horse is thin a
 "Jingle" is the sound of small bells.`
   },
   {
-    id: 'en-l-song-clementine', art: 'song-clementine', set: 'song_clementine', level: 'B1', shelf: 'songs', topic: 'Песни', kind: 'song',
+    id: 'en-l-song-clementine', yt: 'zNHFU5ZjfLU', art: 'song-clementine', set: 'song_clementine', level: 'B1', shelf: 'songs', topic: 'Песни', kind: 'song',
     title: 'Oh My Darling, Clementine',
     note: 'Американская песня времён золотой лихорадки, опубликована в 1884 году (авторство приписывают Перси Монтроузу; общественное достояние). В начале — строки припева (короткая цитата), дальше — рассказ о песне. Разбор: darling — дорогая, милая; припев дальше говорит, что Клементина lost and gone forever — потеряна и ушла навсегда. Слова собраны в набор «Песня «Clementine»».',
     summary: 'В каньоне, у шахты, жил золотоискатель — «сорок девятый», то есть участник золотой лихорадки 1849 года, — и его дочь Клементина. Она была лёгкой, как фея, но носила огромную обувь — вместо туфель ей служили ящики из-под селёдки. Каждое утро она гоняла утят к воде, однажды споткнулась о щепку и упала в бурную реку. Рассказчик не умел плавать — и потерял её. Это пародия на грустные баллады: слова печальные, а мелодия весёлая, и почти каждая деталь нарочно смешна (пересказ для Лингвы).',
@@ -188,7 +188,7 @@ In the song, a gold miner lives in a canyon with his daughter, Clementine. Every
 It sounds like a sad story, but in fact the song is a joke. Clementine's feet are so big that she wears fish boxes instead of shoes! The tune is cheerful, and people usually laugh when they sing it.`
   },
   {
-    id: 'en-l-song-grace', art: 'song-grace', set: 'song_grace', level: 'B1', shelf: 'songs', topic: 'Песни', kind: 'song',
+    id: 'en-l-song-grace', yt: 'GYMLMj-SibU', art: 'song-grace', set: 'song_grace', level: 'B1', shelf: 'songs', topic: 'Песни', kind: 'song',
     title: 'Amazing Grace',
     note: 'Христианский гимн английского священника Джона Ньютона, написан в 1772 году, напечатан в 1779-м (общественное достояние). В начале — первые две строки (короткая цитата), дальше — рассказ о песне. Разбор: amazing — удивительный, grace — благодать, милость; how sweet the sound — как сладок звук; wretch — несчастный, пропащий человек. Слова собраны в набор «Песня «Amazing Grace»».',
     summary: 'Гимн написан от первого лица: человек вспоминает, что был потерян и слеп, а теперь найден и видит. Он благодарит Бога за милость, которая провела его через опасности и труды и доведёт до дома. За словами стоит жизнь автора: в молодости Джон Ньютон был моряком и работорговцем, в 1748 году пережил страшный шторм, постепенно изменил жизнь, стал священником, а позже выступил против работорговли. Сегодня гимн поют и в церквях, и на концертах, и на похоронах — он стал песней о надежде и прощении (пересказ для Лингвы).',
@@ -214,7 +214,7 @@ Newton had an unusual life. When he was young, he was a sailor and worked on shi
 In the song a person says: "I was lost, but now I am found; I was blind, but now I see." It is a song about hope and a second chance.`
   },
   {
-    id: 'en-l-song-scarborough', art: 'song-scarborough', set: 'song_scarborough', level: 'B1', shelf: 'songs', topic: 'Песни', kind: 'song',
+    id: 'en-l-song-scarborough', yt: '-Jj4s9I-53g', art: 'song-scarborough', set: 'song_scarborough', level: 'B1', shelf: 'songs', topic: 'Песни', kind: 'song',
     title: 'Scarborough Fair',
     note: 'Старинная английская народная баллада, её варианты записаны в XVII–XIX веках. В начале — первые две строки народного варианта (короткая цитата), дальше — рассказ о песне. Разбор: fair — ярмарка; parsley, sage, rosemary and thyme — петрушка, шалфей, розмарин и тимьян. Знаменитая запись 1966 года — современная обработка, здесь речь о народной балладе. Слова собраны в набор «Песня «Scarborough Fair»».',
     summary: 'Человек просит путника, идущего на ярмарку в Скарборо, передать привет бывшей любимой. Пусть она сошьёт ему рубашку без швов и без иглы, выстирает её в сухом колодце и высушит на терновнике, который никогда не цвёл, — тогда она снова станет его любовью. В других куплетах девушка отвечает такими же невыполнимыми просьбами: пусть он найдёт акр земли между морем и берегом и вспашет его бараньим рогом. Невозможные задания — старый сюжет народных баллад: так говорят, что любовь ушла навсегда. Строка о травах повторяется в каждом куплете как заклинание (пересказ для Лингвы).',
@@ -239,7 +239,7 @@ In the song a man asks a traveller to take a message to a girl he once loved. He
 Of course, nobody can do these tasks. In this way the song says that the love has ended. The four herbs come back in every verse like magic words.`
   },
   {
-    id: 'en-l-song-greensleeves', art: 'song-greensleeves', set: 'song_greensleeves', level: 'B2', shelf: 'songs', topic: 'Песни', kind: 'song',
+    id: 'en-l-song-greensleeves', yt: 'OH9RjgXIV5I', art: 'song-greensleeves', set: 'song_greensleeves', level: 'B2', shelf: 'songs', topic: 'Песни', kind: 'song',
     title: 'Greensleeves',
     note: 'Английская народная баллада XVI века, впервые зарегистрирована для печати в 1580 году (общественное достояние). В начале — первые две строки (короткая цитата), дальше — рассказ о песне. Разбор: alas — увы; you do me wrong — ты поступаешь со мной несправедливо; to cast me off — отвергнуть меня; discourteously — неучтиво, грубо. Слова собраны в набор «Песня «Greensleeves»».',
     summary: 'Влюблённый жалуется даме по прозвищу Зелёные Рукава: она грубо отвергла его, хотя он любил её давно и преданно. Он перечисляет, что для неё делал: дарил платки, наряды и украшения, кормил и одевал, был готов поставить на кон жизнь и землю. Но она так и не ответила на его любовь. В конце он прощается, желает ей счастья и всё же просит вернуться. Легенда приписывает песню королю Генриху VIII, но историки считают это мифом: мелодия построена по итальянскому образцу, который пришёл в Англию уже после его смерти (пересказ для Лингвы).',
@@ -264,7 +264,7 @@ A lover speaks to a lady whom he calls Greensleeves. For years he has given her 
 Many people believe that King Henry VIII wrote the song for Anne Boleyn. It is a lovely story, but it is almost certainly untrue: the style of the music reached England only after the king's death.`
   },
   {
-    id: 'en-l-song-auld', art: 'song-auld', set: 'song_auld', level: 'B2', shelf: 'songs', topic: 'Песни', kind: 'song',
+    id: 'en-l-song-auld', yt: 'i_eoiRvdp-A', art: 'song-auld', set: 'song_auld', level: 'B2', shelf: 'songs', topic: 'Песни', kind: 'song',
     title: 'Auld Lang Syne',
     note: 'Шотландская песня: Роберт Бёрнс записал и дополнил старинный народный текст в 1788 году (общественное достояние). Она написана на шотландском (скотс), а не на стандартном английском. В начале — первые две строки (короткая цитата), дальше — рассказ о песне. Разбор: auld — old (старый), acquaintance — знакомство, старый знакомый, be forgot — быть забытым (старая форма forgotten), auld lang syne — «давние времена», буквально old long since. Слова собраны в набор «Песня «Auld Lang Syne»».',
     summary: 'Песня задаёт вопрос: разве можно забыть старых друзей и давние времена? Двое друзей вспоминают детство: как бегали по холмам и собирали маргаритки, как плескались в ручье с утра до обеда. С тех пор между ними легли широкие моря, но теперь они снова вместе — подают друг другу руки и пьют «чашу доброты» за былое. В Шотландии и во многих странах песню поют в новогоднюю ночь, взявшись за руки в круг; её поют и на выпускных, и на прощаниях (пересказ для Лингвы).',

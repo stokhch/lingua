@@ -10,7 +10,7 @@ export const HITS = [
     phrases: [
       { text: 'Firuze', tr: 'Бирюза; женское имя', note: 'Слово пришло из персидского. Как и многие названия камней и цветов, стало именем: Firuze, Zümrüt (изумруд), Gül (роза).' }
     ] },
-  { id: 'tr-hit-ele-gune', title: 'Ele Güne Karşı Yapayalnız', ru: 'Совсем один у всех на виду', artist: 'MFÖ', year: 1984, level: 'B1',
+  { id: 'tr-hit-ele-gune', yt: '4DZbURvoDEc', title: 'Ele Güne Karşı Yapayalnız', ru: 'Совсем один у всех на виду', artist: 'MFÖ', year: 1984, level: 'B1',
     desc: 'Хит трио Мазхар — Фуат — Озкан (MFÖ). В 1985 году они представляли Турцию на «Евровидении», а эта песня остаётся одной из самых узнаваемых в турецком роке.',
     phrases: [
       { text: 'ele güne karşı', tr: 'у всех на виду, наперекор людям', note: 'Устойчивое выражение: el — «чужие люди», gün — «день», karşı — «против, напротив». el-e gün-e — дательный падеж.' },
@@ -49,12 +49,12 @@ export const HITS = [
       { text: 'Bir derdim var', tr: 'У меня есть беда (печаль)', note: 'dert — «беда, горе, забота»; derd-im — «моя беда» (t → d перед гласной). var — «есть»: Bir sorum var — «у меня есть вопрос».' },
       { text: 'artık tutamam içimde', tr: 'больше не могу держать это в себе', note: 'artık — «уже, больше (не)». tut-a-ma-m — «не могу держать»: -a-ma- — «не мочь». iç-im-de — «внутри меня».' }
     ] },
-  { id: 'tr-hit-senden-guzel', title: 'Senden Daha Güzel', ru: 'Красивее тебя', artist: 'Duman', year: 2009, level: 'A2',
+  { id: 'tr-hit-senden-guzel', yt: '3bfkyXtuIXk', title: 'Senden Daha Güzel', ru: 'Красивее тебя', artist: 'Duman', year: 2009, level: 'A2',
     desc: 'Баллада рок-группы Duman с альбома «Seni Kendime Sakladım». Простое признание в любви, одна из самых исполняемых под гитару турецких песен.',
     phrases: [
       { text: 'senden daha güzel', tr: 'красивее тебя', note: 'Сравнение: с кем сравнивают — исходный падеж -den (sen-den — «от тебя»), daha — «более». Benden daha uzun — «выше меня».' }
     ] },
-  { id: 'tr-hit-vaziyetler', title: 'Vaziyetler', ru: 'Обстоятельства (дела такие)', artist: 'Sıla', year: 2009, level: 'B1',
+  { id: 'tr-hit-vaziyetler', yt: 'Vg7qlU5_jG4', title: 'Vaziyetler', ru: 'Обстоятельства (дела такие)', artist: 'Sıla', year: 2009, level: 'B1',
     desc: 'Заглавная песня альбома певицы Сылы. Иронично-грустная песня о расставании, сделавшая Сылу одной из главных звёзд турецкой эстрады 2010-х.',
     phrases: [
       { text: 'Vaziyetler', tr: 'Обстоятельства, положение дел', note: 'vaziyet — «положение, ситуация» (из арабского), -ler — множественное число. Ne vaziyet? — «Как обстановка?», разговорное.' }
