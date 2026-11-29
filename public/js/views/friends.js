@@ -117,7 +117,7 @@ function duelCard(d) {
 
 // Вызов: собираем 10 слов из своего словаря (или встроенного) с вариантами ответа, играем сами и отправляем другу
 function startChallenge(main, code, name, back) {
-  const own = G.allWords();
+  const own = G.studyWords();
   const src = own.length >= DUEL_N ? shuffle(own).slice(0, DUEL_N) : shuffle([...L().DICT.entries()]).slice(0, DUEL_N).map(([w, t]) => ({ w, t }));
   const words = src.map(x => {
     const opts = shuffle([x.t, ...distractors(x, 't', 3)]);

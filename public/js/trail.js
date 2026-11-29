@@ -12,7 +12,7 @@ export const CHEST_EVERY = 6;
 export const CHEST_XP = 15;
 const DONE_SHARE = 0.8;
 
-const wordScore = w => !w ? 0 : w.srs ? 1 : Object.keys(w.trained || {}).length ? 0.5 : 0.25;
+const wordScore = w => !w ? 0 : w.srs || w.known ? 1 : Object.keys(w.trained || {}).length ? 0.5 : 0.25;
 
 export function chunkKey(setId, part) { return `${setId}.${part}`; }
 export function chunkWords(lang, key) {
@@ -45,7 +45,7 @@ export function buildTrail(lang, data, opened = {}) {
     const list = lang.SETS[setId], parts = Math.ceil(list.length / CHUNK);
     for (let p = 0; p < parts; p++) {
       const ws = list.slice(p * CHUNK, (p + 1) * CHUNK);
-      const learned = ws.filter(w => words[w]?.srs).length, have = ws.filter(w => words[w]).length;
+      const learned = ws.filter(w => words[w]?.srs || words[w]?.known).length, have = ws.filter(w => words[w]).length;
       const studied = ws.filter(w => words[w]?.srs && !words[w].known).length, need = Math.ceil(ws.length * DONE_SHARE);
       const progress = ws.reduce((a, w) => a + wordScore(words[w]), 0) / ws.length;
       add(chapter, {

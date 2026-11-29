@@ -4,7 +4,7 @@
 //  • days    — подробный дневник { 'YYYY-MM-DD': { x: { en: xp }, t, a, c, r } }:
 //              опыт по языкам, тренировки, ответы, верные ответы, повторения карточек;
 //  • words   — у каждого слова есть added и learnedAt, из них строим историю слов.
-import { isDue, review, newCard } from './srs.js';
+import { isDue } from './srs.js';
 
 export const TRAININGS = ['wt', 'tw', 'au', 'co']; // слово-перевод, перевод-слово, аудирование, конструктор
 const DAY = 86400000;
@@ -19,23 +19,31 @@ const addDays = (d, n) => { const x = noon(d); x.setDate(x.getDate() + n); retur
 
 // ---------- слова ----------
 export function wordStatus(w, now = Date.now()) {
+  if (w.known) return 'known';
   if (w.srs) return isDue(w.srs, now) ? 'due' : 'learned';
   const n = TRAININGS.filter(k => w.trained?.[k]).length;
   return n === 0 ? 'new' : 'learning';
 }
 
-// «Уже знаю»: слово сразу считается изученным и уходит на интервальные повторения
-// (первая проверка — через несколько дней, как после ответа «Легко»). learnedAt не ставим,
-// чтобы отмеченные слова не засчитывались в план дня и в историю «выучено за день».
+// «Уже знаю»: слово получает статус known и совсем уходит из тренировок и повторений.
+// Прежний прогресс (srs, trained) сохраняется в was, чтобы отметку можно было снять без потерь.
+// learnedAt не ставим и XP не даём: отмеченные слова не засчитываются в план дня и в историю.
+// Старый формат (known вместе с srs) тоже считается «знаю».
 export function asKnown(w, now = Date.now()) {
-  if (w.srs) return w;
-  return { ...w, trained: Object.fromEntries(TRAININGS.map(k => [k, true])), srs: review(newCard(now), 3, now), known: now };
+  if (w.known) return w;
+  return { ...w, known: now, srs: null, trained: {}, was: { srs: w.srs || null, trained: w.trained || {} } };
+}
+// Снять отметку «знаю»: слово возвращается туда, где было до отметки (новое — снова в изучение).
+export function unKnown(w) {
+  if (!w.known) return w;
+  const { known, was, ...rest } = w;
+  return { ...rest, srs: was?.srs || null, trained: was?.trained || {} };
 }
 
 export function wordCounts(words, now = Date.now()) {
-  const c = { total: 0, new: 0, learning: 0, learned: 0, due: 0 };
-  for (const w of Object.values(words || {})) { c.total++; c[wordStatus(w, now)]++; }
-  c.known = c.learned + c.due; // изучено — включая те, что пора повторить
+  const c = { total: 0, new: 0, learning: 0, learned: 0, due: 0, marked: 0 };
+  for (const w of Object.values(words || {})) { c.total++; const st = wordStatus(w, now); c[st === 'known' ? 'marked' : st]++; }
+  c.known = c.learned + c.due + c.marked; // изучено — включая те, что пора повторить, и отмеченные «знаю»
   return c;
 }
 

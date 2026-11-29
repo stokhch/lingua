@@ -257,7 +257,7 @@ button.big-word{cursor:pointer}.big-word .ic{width:28px;height:28px;color:var(--
   .settings{grid-template-columns:1fr}
   .auth{grid-template-columns:1fr}.auth-pic{padding:32px 16px}.auth-pic .mascot{width:140px;height:140px}
   .grades{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .word{grid-template-columns:auto minmax(0,1fr) auto}.word .prog{grid-column:2;justify-items:start}.word .del{grid-row:1;grid-column:3}.word .know,.word>span:empty{grid-row:2;grid-column:3}
+  .word{grid-template-columns:auto minmax(0,1fr) auto}.word .prog{grid-column:2;justify-items:start}.word .del{grid-row:1;grid-column:3}.word .know,.word .unknow{grid-row:2;grid-column:3}
   .toasts{top:auto;bottom:84px;left:16px;right:16px;justify-items:center}
   .level{grid-template-columns:1fr}
   .xp-chart{gap:3px}.xp-chart .col span{font-size:11px}
@@ -1108,10 +1108,10 @@ a.pill{text-decoration:none;color:inherit}.top a.pill:hover{background:rgba(255,
 
 /* «Уже знаю» */
 .aw-known{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);cursor:pointer}
-.word .know{color:var(--ok)}.word .know:hover{background:var(--ok-soft)}
+.word .know{color:var(--ok)}.word .unknow:hover{color:var(--bad);background:var(--bad-soft)}.word.known .prog em{color:var(--ok);font-weight:800}.word .know:hover{background:var(--ok-soft)}
 .known-tip{margin:0 0 8px}.known-tip svg,.band p.small svg{width:16px;height:16px;vertical-align:-3px}
 .set-words .know{min-height:32px;padding:0 10px}
-.set-words .known-mark{font-size:13px;color:var(--ok);font-weight:700;padding:0 6px}
+.set-words .known-mark{min-height:32px;padding:0 10px;color:var(--ok);background:var(--ok-soft);border-color:transparent}
 .pop-add .know{margin-left:6px}
 .level-pick{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
 
