@@ -76,8 +76,8 @@ function pickLang() {
   modal(`<h2>Какой язык учим?</h2><p class="muted">У каждого языка свой словарь, тексты и уроки. Опыт, стрик и достижения общие.</p>
     <div class="lang-pick">${Object.values(LANGS).map(l => {
       const n = wordCount(l.id);
-      return `<button class="lang-opt ${l.id === L().id ? 'on' : ''}" data-l="${l.id}"><span class="lang-top">${flagsFor(l.id)}<span class="code">${l.code}</span></span><b>${l.name}</b><span class="muted">${n ? `${n} ${plural(n, 'слово', 'слова', 'слов')} в словаре` : 'словарь пуст'}</span>${l.beta ? `<span class="beta">${l.beta}</span>` : ''}</button>`;
-    }).join('')}</div>`,
+      return `<button class="lang-opt ${l.id === L().id ? 'on' : ''}" data-l="${l.id}"><span class="lang-top">${flagsFor(l.id)}<span class="code">${l.code}</span></span><b>${l.name}</b><span class="muted">${n ? `${n} ${plural(n, 'слово', 'слова', 'слов')}` : 'словарь пуст'}</span>${l.beta ? `<span class="beta" title="${l.beta}">бета</span>` : ''}</button>`;
+    }).join('')}</div>${Object.values(LANGS).some(l => l.beta) ? `<p class="muted lang-note">Бета — материалы требуют проверки носителем языка.</p>` : ''}`,
   (el, close) => { el.querySelector('.lang-pick').onclick = e => {
     const b = e.target.closest('[data-l]'); if (!b) return;
     close();
