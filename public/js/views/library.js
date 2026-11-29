@@ -164,7 +164,7 @@ export function renderTexts(main) {
       <div class="toolbar"><h1>Тексты и материалы</h1><button class="btn" id="add-mat">${icon('plus')} Свой материал</button></div>
       <p class="lead">${L().name}: ${all.length} ${plural(all.length, 'материал', 'материала', 'материалов')} на ${shelves.filter(s => s.items.length).length} ${plural(shelves.filter(s => s.items.length).length, 'полке', 'полках', 'полках')}, прочитано ${done}. Нажимайте на незнакомые слова — появится перевод, а слово можно сразу отправить в словарь вместе с предложением. На других сайтах слова поможет собирать <a href="#extension">расширение для браузера</a>.</p>
       <label class="search lib-search">${icon('search')}<input id="lib-q" placeholder="Поиск по названию, теме и тексту" value="${esc(query)}" aria-label="Поиск по материалам"></label>
-      <nav class="shelf-chips" aria-label="Полки">${shelves.map(sh => `<a class="chip" href="#shelf-${sh.id}">${icon(sh.icon)}${esc(sh.title)} <i>${sh.items.length}</i></a>`).join('')}<a class="chip" href="#shelf-all">Все материалы <i>${all.length}</i></a>${L().HITS ? `<button class="chip" id="to-hits">Популярные песни <i>${L().HITS.length}</i></button>` : ''}${L().BOOKS ? `<button class="chip" id="to-books">Литература <i>${L().BOOKS.length}</i></button>` : ''}${L().LANDMARKS ? `<button class="chip" id="to-sights">Достопримечательности <i>${L().LANDMARKS.length}</i></button>` : ''}${L().VIDEOS ? `<button class="chip" id="to-videos">Видеоматериалы <i>${L().VIDEOS.length}</i></button>` : ''}</nav>
+      <nav class="shelf-chips" aria-label="Полки">${shelves.map(sh => `<a class="chip" href="#shelf-${sh.id}">${icon(sh.icon)}${esc(sh.title)} <i>${sh.items.length}</i></a>`).join('')}<a class="chip" href="#shelf-all">Все материалы <i>${all.length}</i></a>${L().HITS ? `<button class="chip" id="to-hits">Популярные песни <i>${L().HITS.length}</i></button>` : ''}${L().BOOKS ? `<button class="chip" id="to-books">Литература <i>${L().BOOKS.length}</i></button>` : ''}${L().LANDMARKS ? `<button class="chip" id="to-sights">Достопримечательности <i>${L().LANDMARKS.length}</i></button>` : ''}${L().VIDEOS ? `<button class="chip" id="to-videos">Видеоматериалы <i>${L().VIDEOS.length}</i></button>` : ''}${L().RESOURCES ? `<button class="chip" id="to-resources">Полезные ресурсы <i>${L().RESOURCES.length}</i></button>` : ''}</nav>
     </section>
     ${found ? `<section class="band"><h2>Найдено: ${found.length}</h2><div class="texts">${byRelevance(found).map(t => card(t, stats.get(t.id))).join('') || '<div class="empty"><p>Ничего не найдено.</p></div>'}</div></section>`
       : shelves.map(sh => {
@@ -178,9 +178,10 @@ export function renderTexts(main) {
     ${!found && L().HITS ? hitsHtml(L()) : ''}
     ${!found && L().BOOKS ? booksHtml(L()) : ''}
     ${!found && L().LANDMARKS ? sightsHtml(L()) : ''}
-    ${L().RESOURCES ? resourcesHtml(L()) : ''}
-    ${!found && L().VIDEOS ? videosHtml(L()) : ''}`;
+    ${!found && L().VIDEOS ? videosHtml(L()) : ''}
+    ${L().RESOURCES ? resourcesHtml(L()) : ''}`;
     $('#add-mat').onclick = addMaterial;
+    $('#to-resources') && ($('#to-resources').onclick = () => $('#resources')?.scrollIntoView({ behavior: 'smooth' }));
     $('#to-videos') && ($('#to-videos').onclick = () => $('#videos')?.scrollIntoView({ behavior: 'smooth' }));
     $('#to-books') && ($('#to-books').onclick = () => $('#books')?.scrollIntoView({ behavior: 'smooth' }));
     $('#to-sights') && ($('#to-sights').onclick = () => $('#sights')?.scrollIntoView({ behavior: 'smooth' }));
