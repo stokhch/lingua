@@ -379,12 +379,16 @@ body{background-color:var(--bg);
 .pill.lang:hover{filter:brightness(1.15)}
 .lang-line{margin:0 0 6px;font-weight:700;color:var(--muted)}
 .lang-line .link{font-weight:800}
-.lang-pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:16px}
-.lang-opt{display:grid;gap:2px;justify-items:start;text-align:left;padding:16px;border-radius:var(--r);border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+.lang-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(128px,calc(50% - 4px)),1fr));gap:8px;margin-top:4px}
+@media (max-width:480px){.modal:has(.lang-pick){padding:18px 16px}}
+.modal:has(.lang-pick){width:min(560px,100%);max-height:calc(100dvh - 32px);overflow:auto}
+.lang-note{font-size:12px}
+.lang-opt{display:grid;gap:0;align-content:start;justify-items:start;text-align:left;padding:10px 12px;border-radius:var(--r);border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
 .lang-opt:hover{border-color:var(--gold)}
 .lang-opt.on{border-color:var(--brand);background:var(--brand-soft)}
-.lang-opt .code{font-weight:900;font-size:13px;letter-spacing:.08em;padding:2px 8px;border-radius:99px;background:var(--bg2);color:var(--gold-ink)}
-.lang-opt b{font-size:19px}
+.lang-opt .code{font-weight:900;font-size:11px;letter-spacing:.08em;padding:1px 6px;border-radius:99px;background:var(--bg2);color:var(--gold-ink)}
+.lang-opt b{font-size:16px;line-height:1.2;hyphens:auto;overflow-wrap:anywhere}
+.lang-opt>.muted{font-size:12px}
 .xkeys{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0}
 .xkeys button{min-width:40px;min-height:40px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:800 18px LingvaArabic,Nunito,sans-serif;cursor:pointer}
 .xkeys button:hover{border-color:var(--gold)}
@@ -431,7 +435,7 @@ body{background-color:var(--bg);
 
 /* Языки без голоса синтеза речи (карачаево-балкарский): прячем кнопки озвучки */
 .no-tts .icon-btn.say,.no-tts .say-p,.no-tts .play.say,.no-tts .say svg{display:none}
-.lang-opt .beta{font-size:12px;font-weight:700;color:var(--gold-ink)}
+.lang-opt .beta{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--gold-ink)}
 .beta-note{margin:0 0 8px;font-size:14px;font-weight:700;color:#fff6d6;text-shadow:0 1px 3px rgba(5,25,12,.9)}
 
 /* ---------- страница «Прогресс» ---------- */
@@ -633,9 +637,9 @@ a.pill{text-decoration:none;color:inherit}.top a.pill:hover{background:rgba(255,
 .ext-page code{background:var(--bg2);padding:1px 6px;border-radius:6px;font-size:14px}
 @media (max-width:640px){.ext-pop{left:20px}}
 /* флаги в карточках выбора языка */
-.lang-opt .lang-top{display:flex;align-items:center;gap:10px;margin-bottom:4px}
-.lang-opt .flags{display:inline-flex;gap:6px}
-.lang-opt .flag{width:auto;height:24px;border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,.15);display:block}
+.lang-opt .lang-top{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.lang-opt .flags{display:inline-flex;gap:4px}
+.lang-opt .flag{width:auto;height:18px;border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,.15);display:block}
 
 /* итоговые тесты и сертификат */
 .exam-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
