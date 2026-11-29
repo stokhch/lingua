@@ -397,10 +397,10 @@ function renderProfile(main, param = '') {
     modal(`<h2>Экспорт словаря</h2><p class="muted">Формат «слово;перевод». Скопируйте текст — его можно импортировать обратно или в другую программу с карточками.</p><textarea readonly rows="10">${esc(csv)}</textarea><div class="row gap"><button class="btn" id="copy">Скопировать</button><button class="btn ghost" data-close>Закрыть</button></div>`,
       (el) => { $('#copy', el).onclick = async () => { try { await navigator.clipboard.writeText(csv); toast('Скопировано'); } catch { $('textarea', el).select(); } }; });
   };
-  $('#import').onclick = () => modal(`<h2>Импорт слов</h2><p class="muted">Слова попадут в словарь языка «${L().name}». По одному слову в строке: <code>word;перевод</code> (разделитель — точка с запятой или табуляция).</p><textarea rows="10" id="imp" placeholder="${L().sampleTr}"></textarea><div class="row gap"><button class="btn" id="do-imp">Импортировать</button><button class="btn ghost" data-close>Отмена</button></div>`,
+  $('#import').onclick = () => modal(`<h2>Импорт слов</h2><p class="muted">Слова попадут в словарь языка «${L().name}». По одному слову в строке: <code>word;перевод</code> (разделитель — точка с запятой или табуляция).</p><textarea rows="10" id="imp" placeholder="${L().sampleTr}"></textarea><label class="aw-known"><input type="checkbox" id="imp-known"> Я уже знаю эти слова — добавить сразу изученными</label><div class="row gap"><button class="btn" id="do-imp">Импортировать</button><button class="btn ghost" data-close>Отмена</button></div>`,
     (el, close) => { $('#do-imp', el).onclick = () => {
-      let n = 0;
-      for (const line of $('#imp', el).value.split('\n')) { const [w, t] = line.split(/[;\t]/); if (w && t && G.addWord(w, t, '', 'импорт')) n++; }
+      let n = 0; const known = $('#imp-known', el).checked;
+      for (const line of $('#imp', el).value.split('\n')) { const [w, t] = line.split(/[;\t]/); if (w && t && G.addWord(w, t, '', 'импорт')) { if (known) G.markKnown(w); n++; } }
       toast(`Добавлено ${n} ${plural(n, 'слово', 'слова', 'слов')}`); close();
     }; });
   $('#reset').onclick = () => modal(`<h2>Сбросить прогресс?</h2><p>Словарь, опыт, стрик и достижения будут удалены. Отменить это нельзя.</p><div class="row gap"><button class="btn danger" id="yes">Да, сбросить</button><button class="btn ghost" data-close>Отмена</button></div>`,

@@ -100,9 +100,9 @@ export function renderReader(main, id) {
     $('.pop-head b', pop).textContent = res.word;
     $('.pop-body', pop).classList.remove('muted');
     $('.pop-body', pop).innerHTML = have
-      ? `<p class="tr">${esc(have.t)}</p><p class="muted">${icon('check')} Уже в словаре · ${G.STATUS_LABEL[G.wordStatus(have)]}</p>`
+      ? `<p class="tr">${esc(have.t)}</p><p class="muted">${icon('check')} Уже в словаре · ${G.STATUS_LABEL[G.wordStatus(have)]}</p>${have.srs ? '' : '<button type="button" class="btn small ghost know-have">Я это уже знаю</button>'}`
       : `${res.translation ? `<p class="tr">${esc(res.translation)}</p>` : '<p class="muted">Перевода нет во встроенном словаре — впишите свой:</p>'}
-         <form class="pop-add"><input name="t" value="${esc(res.translation)}" aria-label="Перевод" ${res.translation ? 'hidden' : 'required'}><button class="btn small">${icon('plus')} В словарь</button>${res.translation ? '<button type="button" class="link edit">изменить</button>' : ''}</form>
+         <form class="pop-add"><input name="t" value="${esc(res.translation)}" aria-label="Перевод" ${res.translation ? 'hidden' : 'required'}><button class="btn small">${icon('plus')} В словарь</button><button type="button" class="btn small ghost know" title="Добавить в словарь сразу изученным">Уже знаю</button>${res.translation ? '<button type="button" class="link edit">изменить</button>' : ''}</form>
          ${res.source === 'online' ? '<p class="muted small">Машинный перевод</p>' : ''}`;
     const rl = ruleLink(raw);
     if (rl) $('.pop-body', pop).insertAdjacentHTML('beforeend', rl);
@@ -119,7 +119,9 @@ export function renderReader(main, id) {
     };
     place();
     const form = $('.pop-add', pop);
+    $('.know-have', pop) && ($('.know-have', pop).onclick = () => { if (G.markKnown(res.word)) { toast(`«${res.word}» — отмечено как известное`, 'learned'); paint(); closePop(); } });
     if (form) {
+      $('.know', form).onclick = () => { if (!form.t.value.trim()) { form.t.hidden = false; form.t.focus(); return; } if (G.markKnown(res.word, form.t.value, ctx, t.title)) { toast(`«${res.word}» добавлено как известное`, 'learned'); paint(); closePop(); } };
       $('.edit', form) && ($('.edit', form).onclick = () => { form.t.hidden = false; form.t.focus(); });
       form.onsubmit = ev => {
         ev.preventDefault();

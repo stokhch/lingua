@@ -32,8 +32,18 @@ export function renderPlacement(main) {
         <div class="row gap"><button class="btn big" id="start">${cur ? 'Пройти заново' : 'Начать тест'}</button>${cur ? '<button class="btn ghost" id="goal">Изменить цель и темп</button>' : ''}</div>
       </div>
     </div>
+    <h2>Или выберите уровень сами</h2>
+    <p class="muted">Если вы и так знаете свой уровень, начните с него без теста: Лингва подберёт тексты, уроки и наборы слов этого уровня.</p>
+    <div class="level-pick" id="lv-pick">${['A0', ...bank.levels].map(lv => `<button class="chip ${cur?.level === lv ? 'on' : ''}" data-lv="${lv}" title="${esc(LEVEL_NAMES[lv] || '')}">${lv} · ${esc(LEVEL_NAMES[lv] || '')}</button>`).join('')}</div>
   </section>`;
   $('#start').onclick = () => runTest(main, bank);
+  $('#lv-pick').onclick = e => {
+    const b = e.target.closest('[data-lv]'); if (!b) return;
+    const s = store.state;
+    s.placement = { ...(s.placement || {}), [L().id]: { level: b.dataset.lv, at: Date.now(), manual: true } };
+    store.save();
+    showResult(main, b.dataset.lv, null);
+  };
   $('#goal') && ($('#goal').onclick = () => showResult(main, cur.level, null));
 }
 
@@ -128,7 +138,7 @@ function showResult(main, level, score) {
     <div class="placement-result">
       ${mascot('happy', 130)}
       <div>
-        <p class="muted">${score ? `Верных ответов: ${score.right} из ${score.asked}` : 'Ваш уровень'}</p>
+        <p class="muted">${score ? `Верных ответов: ${score.right} из ${score.asked}` : s.placement?.[L().id]?.manual ? 'Уровень выбран вручную' : 'Ваш уровень'}</p>
         <h1><span class="lv big">${level}</span> ${esc(LEVEL_NAMES[level] || '')}</h1>
         <p class="lead">${advice}</p>
       </div>
@@ -139,6 +149,7 @@ function showResult(main, level, score) {
     <div class="pick-grid four" id="paces">${PACES.map(p => `<button class="pick ${goal === p.goal ? 'on' : ''}" data-g="${p.goal}"><b>${p.title}</b><span>${p.desc} · ${p.goal} XP</span></button>`).join('')}</div>
     <h2>С чего начать</h2>
     <div class="grid-3 recs" id="recs"></div>
+    ${levelRank(level) >= 2 ? `<p class="muted known-tip" style="margin-top:14px">Простые слова вы уже знаете? Откройте <a href="#sets">наборы слов</a> и нажмите «Знаю все» в базовых наборах: слова попадут в словарь изученными, тропа и тренировки сразу перейдут к новым.</p>` : ''}
     <div class="row gap" style="margin-top:20px"><a class="btn big" href="#home" id="save">Готово</a><a class="btn ghost" href="#test">Пройти тест ещё раз</a></div>
   </section>`;
 

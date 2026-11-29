@@ -95,7 +95,7 @@ label{display:grid;gap:6px;font-weight:700}
 .chip i{font-style:normal;color:var(--muted);margin-left:2px}.chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}.chip.on i{color:inherit;opacity:.7}
 .search{position:relative;display:block;width:min(100%,280px)}.search .ic{position:absolute;left:12px;top:12px;color:var(--muted)}.search input{padding-left:42px}
 .words{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
-.word{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.word{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}
 .wt b{font-size:18px;margin-right:10px}.wt span{color:var(--muted)}.wt small{display:block;color:var(--muted);font-style:italic;font-size:13px;margin-top:2px}
 .prog{display:grid;justify-items:end;gap:2px}.prog em{font-style:normal;font-size:12px;color:var(--muted)}
 .dots{display:flex;gap:4px}.dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}.dots i.on{background:#18a564}
@@ -108,7 +108,7 @@ label{display:grid;gap:6px;font-weight:700}
 .set-card:hover{transform:translateY(-2px);border-color:var(--brand)}
 .set-card b{font-size:19px}.set-card span{color:var(--muted);font-size:14px}.set-card em{font-style:normal;font-size:13px;color:var(--muted)}
 .set-words{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
-.set-words li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px;padding:6px;border-radius:12px;background:var(--bg2)}
+.set-words li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:6px;padding:6px;border-radius:12px;background:var(--bg2)}
 .set-words b{display:block}.set-words span{color:var(--muted);font-size:14px}
 .set-words .add{background:var(--brand);color:#fff}.set-words li.have .add{background:var(--ok-soft);color:var(--ok)}
 .back{display:inline-flex;align-items:center;gap:4px;margin-bottom:12px;text-decoration:none;font-weight:800;color:var(--muted)}
@@ -257,7 +257,7 @@ button.big-word{cursor:pointer}.big-word .ic{width:28px;height:28px;color:var(--
   .settings{grid-template-columns:1fr}
   .auth{grid-template-columns:1fr}.auth-pic{padding:32px 16px}.auth-pic .mascot{width:140px;height:140px}
   .grades{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .word{grid-template-columns:auto minmax(0,1fr) auto}.word .prog{grid-column:2;justify-items:start}.word .del{grid-row:1;grid-column:3}
+  .word{grid-template-columns:auto minmax(0,1fr) auto}.word .prog{grid-column:2;justify-items:start}.word .del{grid-row:1;grid-column:3}.word .know,.word>span:empty{grid-row:2;grid-column:3}
   .toasts{top:auto;bottom:84px;left:16px;right:16px;justify-items:center}
   .level{grid-template-columns:1fr}
   .xp-chart{gap:3px}.xp-chart .col span{font-size:11px}
@@ -1104,3 +1104,12 @@ a.pill{text-decoration:none;color:inherit}.top a.pill:hover{background:rgba(255,
 .book-more{margin-top:4px}.book-more summary{cursor:pointer;font-size:14px;font-weight:800;color:var(--brand-ink)}.book-more summary i{font-style:normal;opacity:.7}
 .book-more blockquote{margin:8px 0 0;padding:10px 12px;border-left:4px solid var(--gold);border-radius:6px;background:var(--bg2);display:grid;gap:4px}
 .book-more q{font-weight:700;font-style:italic;quotes:none}.book-more span{font-size:14px;opacity:.85}.book-more small{font-size:13px;opacity:.75}
+
+/* «Уже знаю» */
+.aw-known{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);cursor:pointer}
+.word .know{color:var(--ok)}.word .know:hover{background:var(--ok-soft)}
+.known-tip{margin:0 0 8px}.known-tip svg,.band p.small svg{width:16px;height:16px;vertical-align:-3px}
+.set-words .know{min-height:32px;padding:0 10px}
+.set-words .known-mark{font-size:13px;color:var(--ok);font-weight:700;padding:0 6px}
+.pop-add .know{margin-left:6px}
+.level-pick{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
