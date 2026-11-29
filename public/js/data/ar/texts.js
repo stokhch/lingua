@@ -3,7 +3,9 @@
 // Тексты A0–A2 даны с огласовками (так учат читать), тексты B1 — без огласовок, как в газетах и книгах.
 // Читаются справа налево: читалка показывает их в направлении RTL. У каждого текста есть перевод (translation).
 
-export const TEXTS = [
+import { CULTURE } from './culture.js';
+
+const BASE = [
   {
     id: 'ar-marhaba', level: 'A0', topic: 'Знакомство', title: 'مَرْحَبًا!', titleRu: 'Привет!',
     body: `— مَرْحَبًا! أَنَا أَحْمَد. مَا اسْمُكِ؟
@@ -442,3 +444,5 @@ export const TEXTS = [
     ]
   }
 ];
+
+export const TEXTS = [...BASE, ...CULTURE];

@@ -30,6 +30,7 @@ import * as enBooks from './data/en/books.js';
 import * as trBooks from './data/tr/books.js';
 import * as deBooks from './data/de/books.js';
 import * as elBooks from './data/el/books.js';
+import * as arBooks from './data/ar/books.js';
 import * as enSights from './data/en/landmarks.js';
 import * as trSights from './data/tr/landmarks.js';
 import * as deSights from './data/de/landmarks.js';
@@ -131,7 +132,8 @@ export const LANGS = {
     sample: 'رِحْلَة', sampleTr: 'تُفَّاحَة;яблоко', firstSet: 'start',
     lower: arDict.lower, plain: arDict.bare, translit: arDict.translit, coForm: arDict.bare, same: (a, b) => arDict.bare(a) === arDict.bare(b),
     DICT: arDict.DICT, SETS: arDict.SETS, SET_INFO: arDict.SET_INFO, lemma: arDict.lemma, lookup: arDict.lookup,
-    TEXTS: arTexts, COURSES: arCourses, ALL_LESSONS: arLessons, PHRASES: arPhrases
+    TEXTS: arTexts, COURSES: arCourses, ALL_LESSONS: arLessons, PHRASES: arPhrases,
+    ...books(arBooks)
   },
   // Карачаево-балкарский: кириллица, своего голоса синтеза речи нет — читает казахский голос (близкий тюркский язык)
   // по переводу в казахскую кириллицу (къ → қ, ё → ө…); если казахского нет — турецкий (ttsFallback). Онлайн-переводчик его не знает.

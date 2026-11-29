@@ -90,3 +90,19 @@ test('Арабский: озвучка делит длинный текст по
   const parts = ttsChunks('مَا اسْمُكَ؟ ' + 'أَنَا مِنْ رُوسِيَا وَأَتَعَلَّمُ العَرَبِيَّةَ؟ '.repeat(6), 60);
   assert.ok(parts.length > 1 && parts.every(p => p.length <= 60 && /؟$/.test(p)), parts.join(' | '));
 });
+
+test('Арабский: литература и тексты о науке — цитаты с переводом, русские заголовки', async () => {
+  const { BOOKS } = await import('../public/js/data/ar/books.js');
+  const { CULTURE } = await import('../public/js/data/ar/culture.js');
+  assert.ok(BOOKS.length >= 10);
+  assert.equal(new Set(BOOKS.map(b => b.id)).size, BOOKS.length);
+  for (const b of BOOKS) {
+    assert.ok(b.title && b.ru && b.author && b.desc && b.quote && b.quoteRu && b.note && b.links.length, b.id);
+    assert.ok(HARAKAT.test(b.quote), `цитата без огласовок: ${b.id}`);
+  }
+  assert.ok(CULTURE.length >= 10);
+  for (const t of CULTURE) {
+    assert.ok(t.titleRu && t.translation && t.explain?.length, t.id);
+    assert.ok(TEXTS.includes(t), `текст не попал в библиотеку: ${t.id}`);
+  }
+});
