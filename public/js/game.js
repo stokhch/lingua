@@ -3,12 +3,12 @@ import { store } from './store.js';
 import { newCard, review, isDue } from './srs.js';
 import { toast } from './ui.js';
 import { lower, L } from './lang.js';
-import { TRAININGS, wordStatus, asKnown, unKnown, dayKey, emptyDay, pruneDays } from './stats.js';
+import { TRAININGS, wordStatus, asKnown, unKnown, dayKey, emptyDay, pruneDays, badgeTime } from './stats.js';
 import { chunkWords } from './trail.js';
 import { bump } from './dayplan.js';
 import { fanfare } from './sfx.js';
 
-export { TRAININGS, wordStatus };
+export { TRAININGS, wordStatus, badgeTime };
 const S = () => store.state;
 
 export const today = dayKey;

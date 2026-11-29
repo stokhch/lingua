@@ -1,0 +1,43 @@
+// Перерыв: после часа занятий — 10 минут отдыха. Чистые функции без DOM — их можно проверять в Node.
+// Состояние { study, last, until }:
+//   study — сколько миллисекунд уже позанимались подряд;
+//   last  — когда в последний раз засчитали минуту занятий;
+//   until — до какого момента идёт перерыв (0 — перерыва нет).
+// Время засчитывается, только пока ученик действительно занимается: открыт урок или тренировка,
+// вкладка на экране и недавно было нажатие или ввод. Если 10 минут не занимались — это и есть перерыв,
+// счётчик начинается заново.
+
+export const STUDY_LIMIT = 60 * 60000; // час занятий
+export const BREAK_MS = 10 * 60000;    // 10 минут перерыва
+export const IDLE_MS = 2 * 60000;      // без нажатий дольше 2 минут — не занимаемся, время не идёт
+export const TICK_MS = 15000;          // шаг учёта времени
+// Разделы, которые считаются занятиями и закрываются на время перерыва
+export const STUDY_VIEWS = new Set(['train', 'gtrain', 'lesson', 'read', 'exam', 'test']);
+
+export const emptyRest = () => ({ study: 0, last: 0, until: 0 });
+
+export function normRest(r) {
+  const n = k => (Number.isFinite(r?.[k]) && r[k] > 0 ? r[k] : 0);
+  return { study: n('study'), last: n('last'), until: n('until') };
+}
+
+export const onBreak = (r, now = Date.now()) => r.until > now;
+export const breakLeft = (r, now = Date.now()) => Math.max(0, r.until - now);
+
+// Засчитать шаг занятий длиной dt (если ученик занимается). Возвращает новое состояние;
+// started = true, если именно сейчас час набрался и начался перерыв.
+export function tick(r, { now = Date.now(), active = false, dt = TICK_MS } = {}) {
+  r = normRest(r);
+  if (onBreak(r, now)) return { ...r, started: false };
+  // Перерыв закончился или ученик сам отдыхал 10 минут — начинаем отсчёт заново
+  if (r.until || (r.last && now - r.last >= BREAK_MS)) r = { study: 0, last: r.last, until: 0 };
+  if (!active) return { ...r, started: false };
+  const study = r.study + Math.max(0, Math.min(dt, TICK_MS * 2));
+  if (study >= STUDY_LIMIT) return { study: 0, last: now, until: now + BREAK_MS, started: true };
+  return { study, last: now, until: 0, started: false };
+}
+
+export function mmss(ms) {
+  const s = Math.ceil(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}

@@ -32,6 +32,7 @@ import { dayPlanHtml } from './views/dayplan.js';
 import { renderPlacement, placementBanner, myLevel, hasPlacement } from './views/placement.js';
 import { BOARDS, standing, nudgeText, reminderFor } from './rating.js';
 import { reqButton, bindReqButtons } from './friendreq.js';
+import { tick as restTick, onBreak, breakLeft, normRest, mmss, STUDY_VIEWS, IDLE_MS, TICK_MS, BREAK_MS } from './rest.js';
 import { initInstall, installCard, fillInstallCard, installSettings, bindInstallSettings } from './install.js';
 
 const NAV = [
@@ -161,7 +162,9 @@ function route() {
   const main = $('#view');
   $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === view || (['set', 'myset', 'verbs'].includes(view) && a.dataset.nav === 'sets') || (['read', 'shelf'].includes(view) && a.dataset.nav === 'texts') || (['lesson', 'exam', 'gtrain'].includes(view) && a.dataset.nav === 'grammar') || (view === 'path' && a.dataset.nav === 'progress')));
   offlineShown = isOffline() && (ONLINE_ONLY.has(view) || raw === 'profile-leaders');
+  curView = view;
   if (offlineShown) { renderOffline(main); main.focus({ preventScroll: true }); return; }
+  if (STUDY_VIEWS.has(view) && onBreak(readRest())) { cleanup = renderBreak(main); main.focus({ preventScroll: true }); window.scrollTo(0, 0); return; }
   const views = {
     home: () => renderHome(main),
     dictionary: () => renderDictionary(main),
@@ -194,6 +197,39 @@ function route() {
   onRoute(views[view] ? view : 'home', param);
   main.focus({ preventScroll: true });
   window.scrollTo(0, 0);
+}
+
+// ---------- перерыв: после часа занятий — 10 минут отдыха ----------
+const LS_REST = 'lingva-rest';
+let curView = 'home', restInput = Date.now();
+const readRest = () => { try { return normRest(JSON.parse(lsGet(LS_REST) || '{}')); } catch { return normRest(null); } };
+
+function renderBreak(main) {
+  main.innerHTML = `<section class="band narrow"><div class="empty rest">${mascot('calm', 120)}<h1>Пора отдохнуть</h1>
+    <p>Вы занимались целый час. Сделайте перерыв на 10 минут: встаньте, разомнитесь, посмотрите вдаль, выпейте воды. Уроки и тренировки откроются, когда закончится отсчёт.</p>
+    <p class="rest-left" role="timer" aria-live="off"><b id="rest-left">${mmss(breakLeft(readRest()))}</b></p>
+    <div class="row gap"><a class="btn ghost" href="#home">На главную</a><a class="btn ghost" href="#dictionary">Словарь</a></div></div></section>`;
+  const t = setInterval(() => {
+    const left = breakLeft(readRest()), el = $('#rest-left');
+    if (el) el.textContent = mmss(left);
+    if (left <= 0) { clearInterval(t); toast('Перерыв окончен — можно продолжать!', 'goal'); route(); }
+  }, 1000);
+  return () => clearInterval(t);
+}
+
+function watchStudyTime() {
+  ['pointerdown', 'keydown', 'input'].forEach(e => window.addEventListener(e, () => { restInput = Date.now(); }, { passive: true, capture: true }));
+  setInterval(() => {
+    const now = Date.now();
+    const active = STUDY_VIEWS.has(curView) && document.visibilityState !== 'hidden' && now - restInput < IDLE_MS;
+    const r = restTick(readRest(), { now, active });
+    const { started, ...save } = r;
+    lsSet(LS_REST, JSON.stringify(save));
+    if (started) {
+      toast(`Час занятий позади — перерыв ${BREAK_MS / 60000} минут`, 'level');
+      if (STUDY_VIEWS.has(curView)) route();
+    }
+  }, TICK_MS);
 }
 
 // Тап по ёжику на главной: Кирпи зажмуривается и поёт песенку, вокруг взлетают ноты.
@@ -356,7 +392,7 @@ function renderProfile(main, param = '') {
   </section>
   <section class="band">
     <h2>Достижения</h2>
-    <div class="badges">${G.BADGES.map(b => `<div class="badge ${s.badges[b.id] ? 'got' : ''}">${icon('trophy')}<b>${b.title}</b><span>${b.desc}</span></div>`).join('')}</div>
+    <div class="badges">${G.BADGES.map(b => `<div class="badge ${s.badges[b.id] ? 'got' : ''}">${icon('trophy')}<b>${b.title}</b><span>${b.desc}</span>${s.badges[b.id] ? `<time class="got-at">${G.badgeTime(s.badges[b.id])}</time>` : ''}</div>`).join('')}</div>
   </section>
   ${installSettings()}
   <section class="band"><a class="action friends-link" href="#friends">${icon('heart')}<div><b>Друзья и дуэли</b><span>Добавляйте друзей по коду или запросом, сравнивайте опыт за неделю и вызывайте на дуэль по словам</span></div></a><a class="action friends-link" href="#messages">${icon('mail')}<div><b>Сообщения</b><span>Переписка с друзьями и одноклассниками, поздравления с достижениями и подарки-картинки</span></div></a><a class="action friends-link" href="#students">${icon('chart')}<div><b>Все ученики</b><span>Уровни, опыт, стрики и языки всех учеников Лингвы${s.hideFromAll ? ' · вы сейчас скрыты' : ''}</span></div></a><a class="action friends-link" href="#classes">${icon('user')}<div><b>Классы</b><span>Вступайте в класс по коду учителя и соревнуйтесь с одноклассниками. Учителю — панель с прогрессом учеников</span></div></a><a class="action friends-link" href="#extension">${icon('globe')}<div><b>Расширение для браузера</b><span>Перевод по двойному клику на любом сайте и сохранение слов в словарь</span></div></a></section>
@@ -469,6 +505,7 @@ function start() {
   shell();
   G.checkBadges();
   initPim(); initSfx();
+  watchStudyTime();
   window.onhashchange = route;
   resumeJoin(); // приглашение в класс, открытое до входа
   route();
