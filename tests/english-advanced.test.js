@@ -52,3 +52,15 @@ test('Английский B2–C1: фразы для конструктора �
     for (const w of p.en.match(/[A-Za-z’'-]+/g)) assert.ok(lookup(w).translation, `${p.en}: ${w}`);
   }
 });
+
+test('Английский: тексты о современных технологиях A1–C1, все слова переводятся по клику', () => {
+  const tech = TEXTS.filter(t => t.id.startsWith('en-l-tech-'));
+  assert.ok(tech.length >= 12);
+  for (const lv of ['A1', 'A2', 'B1', 'B2', 'C1']) assert.ok(tech.some(t => t.level === lv), lv);
+  assert.ok(tech.some(t => shelfOf(t) === 'dialogs') && tech.some(t => shelfOf(t) === 'reading'));
+  for (const t of tech) {
+    if (shelfOf(t) === 'reading') assert.equal(t.topic, 'Технологии', t.id);
+    const miss = t.body.match(/[A-Za-z’'-]+/g).filter(w => !lookup(w).translation && w.split('-').some(p => p && !lookup(p).translation));
+    assert.deepEqual(miss, [], t.id);
+  }
+});
