@@ -259,6 +259,14 @@ test('Литература: у каждого языка 10 известных �
       assert.ok(b.links?.length >= 2, b.id);
       for (const m of b.more || []) assert.ok(m.q && m.ru && m.note?.length > 20, `${lang}/${b.id}: more`);
       for (const l of b.links) { assert.ok(l.title, b.id); assert.match(l.href, /^https:\/\/\S+$/, b.id); }
+      // минимум 5 фраз из произведения (главная цитата + «ещё цитаты») и ссылка, где прочитать.
+      // Исключения — только там, где проверенного оригинального текста в открытом доступе не нашлось.
+      const short = lang === 'krc' || b.id === 'seferis' || b.id === 'axion-esti';
+      if (!short) {
+        assert.ok(1 + (b.more?.length || 0) >= 5, `${lang}/${b.id}: фраз ${1 + (b.more?.length || 0)}`);
+        assert.ok(b.read?.title && /^https:\/\/\S+$/.test(b.read.href), `${lang}/${b.id}: где прочитать`);
+      }
+      if (b.read) assert.match(b.read.href, /^https:\/\/\S+$/, b.id);
     }
   }
 });
