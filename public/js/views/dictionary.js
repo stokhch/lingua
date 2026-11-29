@@ -22,11 +22,11 @@ export function renderDictionary(main) {
     </form>
     <div class="toolbar">
       <div class="chips" role="tablist">
-        ${[['all', 'Все', c.total], ['new', 'Новые', c.new], ['learning', 'Изучаются', c.learning], ['learned', 'Изучены', c.learned], ['due', 'Повторить', c.due]].map(([k, t, n]) => `<button class="chip ${filter === k ? 'on' : ''}" data-f="${k}">${t} <i>${n}</i></button>`).join('')}
+        ${[['all', 'Все', c.total], ['new', 'Новые', c.new], ['learning', 'Изучаются', c.learning], ['learned', 'Изучены', c.learned], ['due', 'Повторить', c.due], ['known', 'Знаю', c.known]].map(([k, t, n]) => `<button class="chip ${filter === k ? 'on' : ''}" data-f="${k}">${t} <i>${n}</i></button>`).join('')}
       </div>
       <label class="search">${icon('search')}<input id="q" placeholder="Поиск" value="${esc(query)}" aria-label="Поиск по словарю"></label>
     </div>
-    <p class="muted small known-tip">Слова, которые вы уже знаете, отмечайте кнопкой ${icon('check')}: они сразу станут «изученными» и попадут только в редкие повторения. Целый набор можно отметить на странице <a href="#sets">набора</a> кнопкой «Знаю все».</p>
+    <p class="muted small known-tip">Слова, которые вы уже знаете, отмечайте кнопкой ${icon('check')}: они уйдут из тренировок и повторений. Передумали — нажмите ${icon('x')} у слова со статусом «Знаю», и оно вернётся в изучение. Целый набор можно отметить на странице <a href="#sets">набора</a> кнопкой «Знаю все» и так же снять отметку.</p>
     <ul class="words" id="list"></ul>
   </section>`;
 
@@ -48,7 +48,7 @@ export function renderDictionary(main) {
         <button class="icon-btn say" title="Произнести" aria-label="Произнести ${esc(w.w)}">${icon('sound')}</button>
         <div class="wt"><b>${esc(w.w)}</b>${translitHtml(w.w)}<span>${esc(w.t)}</span>${w.ctx ? `<small>${esc(w.ctx)}</small>` : ''}</div>
         <div class="prog" title="${G.STATUS_LABEL[st]}"><span class="dots">${dots}</span><em>${G.STATUS_LABEL[st]}</em></div>
-        ${w.srs ? '<span></span>' : `<button class="icon-btn know" title="Уже знаю" aria-label="Уже знаю ${esc(w.w)}">${icon('check')}</button>`}
+        ${w.known ? `<button class="icon-btn unknow" title="Вернуть в изучение" aria-label="Вернуть в изучение ${esc(w.w)}">${icon('x')}</button>` : `<button class="icon-btn know" title="Уже знаю — убрать из тренировок" aria-label="Уже знаю ${esc(w.w)}">${icon('check')}</button>`}
         <button class="icon-btn del" title="Удалить" aria-label="Удалить ${esc(w.w)}">${icon('trash')}</button>
       </li>`;
     }).join('');
@@ -58,7 +58,8 @@ export function renderDictionary(main) {
   list.onclick = e => {
     const li = e.target.closest('[data-w]'); if (!li) return;
     if (e.target.closest('.say')) speak(li.dataset.w, store.state.rate);
-    if (e.target.closest('.know') && G.markKnown(li.dataset.w)) { toast(`«${li.dataset.w}» — отмечено как известное`, 'learned'); renderDictionary(main); return; }
+    if (e.target.closest('.know') && G.markKnown(li.dataset.w)) { toast(`«${li.dataset.w}» — знаю, убрано из тренировок`, 'learned'); renderDictionary(main); return; }
+    if (e.target.closest('.unknow') && G.unmarkKnown(li.dataset.w)) { toast(`«${li.dataset.w}» снова в тренировках`); renderDictionary(main); return; }
     if (e.target.closest('.del')) { const w = li.dataset.w; const saved = store.state.words[w]; G.removeWord(w); draw(); toastUndo(w, saved, draw); }
   };
   $$('.chip').forEach(b => b.onclick = () => { filter = b.dataset.f; $$('.chip').forEach(x => x.classList.toggle('on', x === b)); draw(); });
@@ -112,26 +113,28 @@ export function renderSet(main, id) {
   const words = SETS[id];
   const draw = () => {
     const left = words.filter(w => !G.hasWord(w)).length;
-    const unknown = words.filter(w => !store.state.words[w]?.srs).length;
+    const unknown = words.filter(w => !G.isKnown(w)).length, knownN = words.length - unknown;
     main.innerHTML = `
     <section class="band">
       <a class="back" href="#sets">${icon('back')} Все наборы</a>
-      <div class="head-row"><h1>${info.title}</h1><div class="row gap">${left < words.length ? focusButton('set:' + id) : ''}<button class="btn ghost" id="know-all" ${unknown ? '' : 'disabled'} title="Добавить слова набора как уже известные">${icon('check')} ${unknown ? `Знаю все (${unknown})` : 'Все известны'}</button><button class="btn" id="add-all" ${left ? '' : 'disabled'}>${icon('plus')} ${left ? `Добавить все (${left})` : 'Все слова в словаре'}</button></div></div>
-      <p class="muted small">Знакомые слова отмечайте кнопкой ${icon('check')} «Знаю»: они попадут в словарь уже изученными, и тренировки сразу перейдут к новым словам.</p>
+      <div class="head-row"><h1>${info.title}</h1><div class="row gap">${left < words.length ? focusButton('set:' + id) : ''}${unknown ? `<button class="btn ghost" id="know-all" title="Отметить все слова набора как известные и убрать их из тренировок">${icon('check')} Знаю все (${unknown})</button>` : ''}${knownN ? `<button class="btn ghost" id="unknow-all" title="Снять отметку «знаю» и вернуть слова набора в тренировки">${icon('x')} Снять «знаю» (${knownN})</button>` : ''}<button class="btn" id="add-all" ${left ? '' : 'disabled'}>${icon('plus')} ${left ? `Добавить все (${left})` : 'Все слова в словаре'}</button></div></div>
+      <p class="muted small">Знакомые слова отмечайте кнопкой «Знаю»: они уйдут из тренировок и повторений. Нажмите на «знаю ×», чтобы снять отметку и вернуть слово в изучение.</p>
       <ul class="set-words">${words.map(w => `<li data-w="${esc(w)}" class="${G.hasWord(w) ? 'have' : ''}">
         <button class="icon-btn say" aria-label="Произнести">${icon('sound')}</button>
         <div><b>${esc(w)}</b>${translitHtml(w)}<span>${esc(DICT.get(w))}</span></div>
-        ${store.state.words[w]?.srs ? '<span class="known-mark">знаю</span>' : '<button class="btn small ghost know" title="Уже знаю это слово">Знаю</button>'}
+        ${G.isKnown(w) ? '<button class="btn small ghost known-mark unknow" title="Снять отметку и вернуть в тренировки">знаю ×</button>' : '<button class="btn small ghost know" title="Уже знаю это слово — убрать из тренировок">Знаю</button>'}
         <button class="icon-btn add" aria-label="${G.hasWord(w) ? 'Уже в словаре' : 'Добавить'}">${icon(G.hasWord(w) ? 'check' : 'plus')}</button></li>`).join('')}</ul>
     </section>`;
     bindFocusButton(main);
-    $('#know-all').onclick = () => { let n = 0; for (const w of words) if (G.markKnown(w, DICT.get(w), '', info.title)) n++; toast(`Отмечено как известные: ${n} ${plural(n, 'слово', 'слова', 'слов')}`, 'learned'); draw(); };
+    $('#know-all') && ($('#know-all').onclick = () => { let n = 0; for (const w of words) if (G.markKnown(w, DICT.get(w), '', info.title)) n++; toast(`Отмечено «знаю»: ${n} ${plural(n, 'слово', 'слова', 'слов')}`, 'learned'); draw(); });
+    $('#unknow-all') && ($('#unknow-all').onclick = () => { let n = 0; for (const w of words) if (G.unmarkKnown(w)) n++; toast(`Снова в тренировках: ${n} ${plural(n, 'слово', 'слова', 'слов')}`); draw(); });
     $('#add-all').onclick = () => { let n = 0; for (const w of words) if (G.addWord(w, DICT.get(w), '', info.title)) n++; toast(`Добавлено ${n} ${plural(n, 'слово', 'слова', 'слов')}`); draw(); };
     $('.set-words').onclick = e => {
       const li = e.target.closest('[data-w]'); if (!li) return;
       const w = li.dataset.w;
       if (e.target.closest('.say')) speak(w, store.state.rate);
       if (e.target.closest('.know') && G.markKnown(w, DICT.get(w), '', info.title)) { draw(); return; }
+      if (e.target.closest('.unknow') && G.unmarkKnown(w)) { draw(); return; }
       if (e.target.closest('.add') && !G.hasWord(w)) { G.addWord(w, DICT.get(w), '', info.title); li.classList.add('have'); li.querySelector('.add').innerHTML = icon('check'); }
     };
   };

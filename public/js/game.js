@@ -3,7 +3,7 @@ import { store } from './store.js';
 import { newCard, review, isDue } from './srs.js';
 import { toast } from './ui.js';
 import { lower, L } from './lang.js';
-import { TRAININGS, wordStatus, asKnown, dayKey, emptyDay, pruneDays, badgeTime } from './stats.js';
+import { TRAININGS, wordStatus, asKnown, unKnown, dayKey, emptyDay, pruneDays, badgeTime } from './stats.js';
 import { chunkWords } from './trail.js';
 import { bump } from './dayplan.js';
 import { fanfare } from './sfx.js';
@@ -15,7 +15,7 @@ export const today = dayKey;
 const yesterday = () => today(new Date(Date.now() - 86400000));
 
 // ---------- слова ----------
-export const STATUS_LABEL = { new: 'Новое', learning: 'Изучается', learned: 'Изучено', due: 'Пора повторить' };
+export const STATUS_LABEL = { new: 'Новое', learning: 'Изучается', learned: 'Изучено', due: 'Пора повторить', known: 'Знаю' };
 
 export function hasWord(w) { return !!S().words[lower(w)]; }
 
@@ -34,12 +34,20 @@ export function markKnown(word, translation = '', ctx = '', src = '') {
   const key = lower(String(word).trim());
   if (!S().words[key] && !addWord(key, translation, ctx, src)) return false;
   const w = S().words[key];
-  if (w.srs) return false;
+  if (w.known) return false;
   S().words[key] = asKnown(w);
   store.save();
-  checkBadges();
   return true;
 }
+// Снять отметку «знаю»: слово возвращается в тренировки с прежним прогрессом.
+export function unmarkKnown(word) {
+  const key = lower(String(word).trim()), w = S().words[key];
+  if (!w?.known) return false;
+  S().words[key] = unKnown(w);
+  store.save();
+  return true;
+}
+export const isKnown = word => !!S().words[lower(String(word).trim())]?.known;
 export function removeWord(word) { delete S().words[word]; store.save(); }
 export function updateWord(word, patch) { Object.assign(S().words[word], patch); store.save(); }
 export const allWords = () => Object.values(S().words);
@@ -57,7 +65,9 @@ export function focusInfo() {
 export function setFocus(f) {
   const s = S(); s.focus = { ...(s.focus || {}), [s.lang || 'en']: f || null }; store.save();
 }
-export const trainWords = () => { const f = focusInfo(); return f ? allWords().filter(w => f.keys.has(w.w)) : allWords(); };
+// Слова для тренировок и повторений: без отмеченных «знаю»
+export const studyWords = () => allWords().filter(w => !w.known);
+export const trainWords = () => { const f = focusInfo(); return f ? studyWords().filter(w => f.keys.has(w.w)) : studyWords(); };
 
 export function wordsFor(training) {
   return trainWords().filter(w => !w.srs && !w.trained?.[training]).sort((a, b) => a.added - b.added);
@@ -86,7 +96,7 @@ export function gradeCard(word, grade) {
 }
 
 export function counts() {
-  const c = { total: 0, new: 0, learning: 0, learned: 0, due: 0 };
+  const c = { total: 0, new: 0, learning: 0, learned: 0, due: 0, known: 0 };
   for (const w of allWords()) { c.total++; c[wordStatus(w)]++; }
   return c;
 }

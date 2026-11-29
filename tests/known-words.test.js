@@ -1,30 +1,40 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { asKnown, wordStatus, wordCounts, TRAININGS } from '../public/js/stats.js';
+import { asKnown, unKnown, wordStatus, wordCounts, TRAININGS } from '../public/js/stats.js';
+import { buildTrail, CHEST_XP } from '../public/js/trail.js';
 
-const DAY = 86400000;
-
-test('«Уже знаю»: новое слово сразу становится изученным, без отметки learnedAt', () => {
+test('«Уже знаю»: слово уходит из тренировок и повторений, без learnedAt', () => {
   const now = 1_700_000_000_000;
-  const w = { w: 'cat', t: 'кошка', added: now, trained: {}, srs: null };
+  const w = { w: 'cat', t: 'кошка', added: now, trained: { wt: true }, srs: null };
   const k = asKnown(w, now);
-  assert.equal(wordStatus(k, now), 'learned');
-  assert.ok(TRAININGS.every(t => k.trained[t]));
+  assert.equal(wordStatus(k, now), 'known');
+  assert.equal(k.srs, null, 'нет карточки — не придёт на повторение');
+  assert.deepEqual(k.trained, {}, 'не попадёт в тренировки новых слов');
   assert.equal(k.known, now);
-  assert.equal(k.learnedAt, undefined, 'отмеченные слова не считаются выученными за день');
-  assert.ok(k.srs.due - now >= 3 * DAY, 'первое повторение — не раньше чем через несколько дней');
-  assert.equal(wordCounts({ cat: k }, now).known, 1);
-  assert.equal(wordStatus(k, k.srs.due + 1), 'due', 'потом слово приходит на повторение');
+  assert.equal(k.learnedAt, undefined);
+  const c = wordCounts({ cat: k }, now);
+  assert.equal(c.marked, 1);
+  assert.equal(c.known, 1);
+  assert.equal(wordStatus(k, now + 10 ** 12), 'known', 'и через годы не станет «пора повторить»');
 });
 
-test('«Уже знаю» не трогает слово, которое уже на повторениях', () => {
+test('Отметку «знаю» можно снять: прогресс возвращается как был', () => {
   const srs = { due: 5, ivl: 30, ef: 2.5, reps: 4, lapses: 0, last: 1 };
-  const w = { w: 'dog', t: 'собака', trained: {}, srs };
-  assert.equal(asKnown(w), w);
+  const learned = { w: 'dog', t: 'собака', trained: Object.fromEntries(TRAININGS.map(k => [k, true])), srs };
+  const back = unKnown(asKnown(learned));
+  assert.deepEqual(back, learned);
+  const fresh = { w: 'fox', t: 'лиса', trained: {}, srs: null };
+  const b2 = unKnown(asKnown(fresh));
+  assert.equal(wordStatus(b2), 'new');
+  assert.equal(b2.known, undefined);
+  assert.equal(b2.was, undefined);
+  // старый формат: known вместе с srs — тоже «знаю», снятие отправляет слово в изучение
+  const old = { w: 'owl', t: 'сова', trained: { wt: true, tw: true, au: true, co: true }, srs, known: 1 };
+  assert.equal(wordStatus(old), 'known');
+  assert.equal(wordStatus(unKnown(old)), 'new');
 });
 
-test('«Уже знаю» не даёт XP: сундук после пропущенных шагов пуст', async () => {
-  const { buildTrail, CHEST_XP } = await import('../public/js/trail.js');
+test('«Уже знаю» не даёт XP: сундук после пропущенных шагов пуст', () => {
   const lang = { id: 'xx', SETS: { b: ['b1', 'b2', 'b3', 'b4', 'b5'] }, SET_INFO: { b: { title: 'Бета' } }, TEXTS: [], ALL_LESSONS: [] };
   const known = Object.fromEntries(lang.SETS.b.map(w => [w, asKnown({ w, t: w, trained: {}, srs: null })]));
   const k = buildTrail(lang, { words: known }).chapters[0].items;
