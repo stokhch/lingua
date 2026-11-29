@@ -6,7 +6,7 @@
 // здесь не приводится — только по ссылкам.
 export const TEXTS = [
   {
-    id: 'de-song-tannenbaum', art: 'de-tannenbaum', set: 'song_de_tannenbaum', level: 'A1', shelf: 'songs', topic: 'Песни', kind: 'song',
+    id: 'de-song-tannenbaum', yt: '27JleM39TPY', art: 'de-tannenbaum', set: 'song_de_tannenbaum', level: 'A1', shelf: 'songs', topic: 'Песни', kind: 'song',
     title: 'O Tannenbaum',
     note: 'Рождественская песня; текст Эрнста Аншютца (1824) на старинную народную мелодию — давно общественное достояние, первый куплет приведён полностью. Разбор: der Tannenbaum — ёлка (букв. «пихтовое дерево»), treu — верный, die Blätter — листья (здесь — хвоя), du grünst — ты зеленеешь, zur Sommerzeit — летом, wenn es schneit — когда идёт снег.',
     summary: 'Песня обращается к ёлке и хвалит её за верность: она зелёная не только летом, но и зимой, когда идёт снег. В других куплетах ёлка радует людей на Рождество и учит их надежде и постоянству. Обычай ставить дома наряженную ёлку пришёл из Германии: в XIX веке он распространился по всей Европе, а потом и по миру — вместе с этой песней (пересказ для Лингвы).',
@@ -40,7 +40,7 @@ Der Tannenbaum ist immer grün. Im Sommer ist er grün, und im Winter ist er auc
 Die Deutschen singen das Lied zu Weihnachten. Der Weihnachtsbaum ist eine deutsche Tradition. Heute kennt ihn die ganze Welt.`
   },
   {
-    id: 'de-song-voegel', art: 'de-voegel', set: 'song_de_voegel', level: 'A1', shelf: 'songs', topic: 'Песни', kind: 'song',
+    id: 'de-song-voegel', yt: 'VnrtKbZhiqw', art: 'de-voegel', set: 'song_de_voegel', level: 'A1', shelf: 'songs', topic: 'Песни', kind: 'song',
     title: 'Alle Vögel sind schon da',
     note: 'Весенняя детская песня на стихи Августа Генриха Гофмана фон Фаллерслебена (1835) — давно общественное достояние, первый куплет приведён полностью. Разбор: alle Vögel — все птицы, sind schon da — уже здесь, welch ein Singen — какое пение, pfeifen — свистеть, zwitschern — щебетать, tirilieren — заливаться трелями, der Frühling — весна, einmarschieren — входить маршем, mit Sang und Schalle — с песнями и звоном.',
     summary: 'Все птицы уже вернулись — и как они поют, свистят, щебечут и заливаются! Весна входит в город, как оркестр на параде. В других куплетах дрозд, зяблик, скворец и вся птичья компания желают людям счастливого года, а дети должны стать такими же весёлыми, как птицы. Автор слов, Гофман фон Фаллерслебен, написал и «Песнь немцев», которая сегодня стала гимном Германии (пересказ для Лингвы).',
@@ -73,7 +73,7 @@ Der Winter ist vorbei. Die Vögel sind aus den warmen Ländern zurückgekommen. 
 Im Lied gibt es viele Vögel: die Amsel, den Fink und den Star. Alle wünschen den Menschen ein gutes Jahr. Kinder in Deutschland singen das Lied im Kindergarten und in der Schule.`
   },
   {
-    id: 'de-song-stillenacht', art: 'de-stillenacht', set: 'song_de_stillenacht', level: 'A2', shelf: 'songs', topic: 'Песни', kind: 'song',
+    id: 'de-song-stillenacht', yt: 'vKvKMgR8H7k', art: 'de-stillenacht', set: 'song_de_stillenacht', level: 'A2', shelf: 'songs', topic: 'Песни', kind: 'song',
     title: 'Stille Nacht, heilige Nacht',
     note: 'Рождественская песня: слова Йозефа Мора (1816), музыка Франца Ксавера Грубера, впервые исполнена в сочельник 1818 года в Оберндорфе под Зальцбургом. Давно общественное достояние, первый куплет приведён полностью. Разбор: still — тихий, heilig — святой, einsam — одиноко, wacht — бодрствует, traut — милый, родной, hochheilig — пресвятой, das Paar — пара (Мария и Иосиф), hold — прелестный, der Knabe — мальчик, im lockigen Haar — с кудрявыми волосами, himmlisch — небесный, die Ruh(e) — покой.',
     summary: 'Тихая святая ночь: всё спит, не спят только Мария и Иосиф у колыбели прелестного кудрявого младенца — спи в небесном покое. Песню впервые спели в сочельник 1818 года в маленькой церкви в Оберндорфе: говорят, орган сломался, и Грубер сочинил мелодию для гитары. Потом её разнесли по Европе бродячие певцы из Тироля. Сегодня «Тихую ночь» поют на трёхстах языках, а в 2011 году ЮНЕСКО внесло её в список нематериального культурного наследия Австрии (пересказ для Лингвы).',
@@ -111,7 +111,7 @@ Das Lied erzählt von der Nacht, in der Jesus geboren ist. Alles ist still, alle
 Heute singt man dieses Lied zu Weihnachten auf der ganzen Welt, in mehr als dreihundert Sprachen.`
   },
   {
-    id: 'de-song-luftballons', art: 'de-luftballons', set: 'song_de_luftballons', level: 'A2', shelf: 'songs', topic: 'Песни', kind: 'song',
+    id: 'de-song-luftballons', yt: 'Fpu5a0Bl8eY', art: 'de-luftballons', set: 'song_de_luftballons', level: 'A2', shelf: 'songs', topic: 'Песни', kind: 'song',
     title: '99 Luftballons',
     note: 'Песня группы Nena (1983), слова Карло Каргеса, музыка Уве Фаренкрога-Петерсена. В начале — первые две строки (короткая цитата). Разбор: hast du etwas Zeit für mich — есть у тебя немного времени для меня, dann singe ich ein Lied für dich — тогда я спою для тебя песню. Полный текст — по ссылке.',
     summary: 'Девяносто девять воздушных шариков летят к горизонту. Радары принимают их за НЛО, генералы поднимают истребители, и из-за шариков начинается война. Через девяносто девять лет войны от мира остались одни руины; героиня находит в развалинах шарик, думает о любимом и отпускает его. Песня вышла в Западной Германии в 1983 году, в разгар холодной войны, когда люди боялись ядерной войны. Она поднялась на первые места хит-парадов во многих странах и стала одной из самых известных немецких песен в мире (пересказ для Лингвы).',
@@ -141,7 +141,7 @@ Nach dem Krieg ist die Welt kaputt. Die Sängerin findet einen Luftballon. Sie d
 Damals hatten die Menschen in Deutschland Angst vor einem Krieg zwischen Ost und West. Deshalb war das Lied sehr wichtig. Man hat es in vielen Ländern der Welt gehört.`
   },
   {
-    id: 'de-song-atemlos', art: 'de-atemlos', set: 'song_de_atemlos', level: 'A2', shelf: 'songs', topic: 'Песни', kind: 'song',
+    id: 'de-song-atemlos', yt: 'haECT-SerHk', art: 'de-atemlos', set: 'song_de_atemlos', level: 'A2', shelf: 'songs', topic: 'Песни', kind: 'song',
     title: 'Atemlos durch die Nacht',
     note: 'Шлягер Хелены Фишер (2013), автор песни — Кристина Бах. В начале — две строки припева (короткая цитата). Разбор: atemlos — без дыхания, запыхавшись (der Atem — дыхание, -los — без), durch die Nacht — сквозь ночь, bis ein neuer Tag erwacht — пока не проснётся новый день. Полный текст — по ссылке.',
     summary: 'Влюблённые всю ночь танцуют и мчатся сквозь город, не переводя дыхания, пока не наступит утро. Им кажется, что они непобедимы и что эта ночь никогда не кончится. Шлягер — немецкая эстрадная песня с простой мелодией, под которую поют все. «Atemlos» стала самой известной песней жанра XXI века: её поют на свадьбах, на дискотеках и на стадионах, а Хелена Фишер — одна из самых успешных певиц в истории Германии (пересказ для Лингвы).',
@@ -167,7 +167,7 @@ Das Lied erzählt von der Liebe. Zwei Menschen tanzen die ganze Nacht und werden
 Das ist ein Schlager. Schlager sind fröhliche deutsche Lieder mit einfacher Musik. Man singt sie auf Festen und auf Hochzeiten. Fast jeder Deutsche kennt „Atemlos“.`
   },
   {
-    id: 'de-song-lorelei', art: 'de-lorelei', set: 'song_de_lorelei', level: 'B1', shelf: 'songs', topic: 'Песни', kind: 'song',
+    id: 'de-song-lorelei', yt: 'arxRExX_VEM', art: 'de-lorelei', set: 'song_de_lorelei', level: 'B1', shelf: 'songs', topic: 'Песни', kind: 'song',
     title: 'Die Lorelei',
     note: 'Стихотворение Генриха Гейне (1824), песня Фридриха Зильхера (1837) — давно общественное достояние, первая строфа приведена полностью. Разбор: ich weiß nicht, was soll es bedeuten — не знаю, что это значит, dass ich so traurig bin — что мне так грустно, ein Märchen aus alten Zeiten — сказка давних времён, das kommt mir nicht aus dem Sinn — не идёт у меня из головы.',
     summary: 'Поэту грустно, и он не знает почему: из головы не идёт старая сказка. Вечер, прохладный воздух, тихо течёт Рейн, вершина горы горит в закатном солнце. Наверху, на скале, сидит прекрасная девушка, расчёсывает золотые волосы золотым гребнем и поёт удивительную песню. Лодочник внизу слушает её, забывает о скалах и смотрит только вверх — и волны поглощают и лодку, и лодочника. Так своим пением сделала Лорелея. Скала Лорелей действительно стоит над узким опасным местом Рейна, и песню Гейне и Зильхера знает каждый немец (пересказ для Лингвы).',
@@ -315,7 +315,7 @@ Damals gab es kein einiges Deutschland. Es gab viele kleine Länder. Der Dichter
 Heute ist nur die dritte Strophe die Hymne von Deutschland. Man singt sie bei Festen und vor Fußballspielen.`
   },
   {
-    id: 'de-song-lilimarleen', art: 'de-lilimarleen', set: 'song_de_lilimarleen', level: 'B1', shelf: 'songs', topic: 'Песни', kind: 'song',
+    id: 'de-song-lilimarleen', yt: 'KIc9kddJT6M', art: 'de-lilimarleen', set: 'song_de_lilimarleen', level: 'B1', shelf: 'songs', topic: 'Песни', kind: 'song',
     title: 'Lili Marleen',
     note: 'Песня на стихи Ханса Ляйпа (1915), музыка Норберта Шульце (1938), первая исполнительница — Лале Андерсен. В начале — первые две строки (короткая цитата). Разбор: vor der Kaserne — перед казармой, vor dem großen Tor — перед большими воротами, stand eine Laterne — стоял фонарь, und steht sie noch davor — и стоит он там до сих пор. Полный текст — по ссылке.',
     summary: 'Перед казармой у больших ворот стоит фонарь. Под ним солдат встречался со своей девушкой Лили Марлен, и их тени сливались в одну. Теперь его зовут на службу, и он вспоминает её шаги и голос; если с ним что-то случится, кто будет стоять под фонарём с Лили Марлен? Ханс Ляйп написал стихи в 1915 году, в Первую мировую войну. Во Вторую мировую песню каждый вечер передавало радио, и её любили солдаты по обе стороны фронта — она звучала и по-немецки, и по-английски, и по-русски. Марлен Дитрих сделала её всемирно известной (пересказ для Лингвы).',

@@ -8,3 +8,11 @@ export const hitLinks = (h, lang) => {
     ...(lang.id === 'krc' ? [] : [{ title: 'Spotify', href: `https://open.spotify.com/search/${q}` }])
   ];
 };
+
+// Где послушать песню: официальная запись на YouTube (t.yt, проверена вручную), иначе — поиск на YouTube (t.listen или название).
+export function songListen(t) {
+  if (t.kind !== 'song') return null;
+  if (t.yt && /^[\w-]{11}$/.test(t.yt)) return { href: `https://www.youtube.com/watch?v=${t.yt}`, label: 'запись на YouTube' };
+  const q = t.listen || String(t.title || '').replace(/[«»]/g, '').replace(/\s+—.*$/, '');
+  return q ? { href: `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, label: 'найти запись на YouTube (поиск)' } : null;
+}
