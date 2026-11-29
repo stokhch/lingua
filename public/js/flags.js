@@ -58,5 +58,12 @@ const DE = svg('Германия', '0 0 5 3', `
   <rect y="1" width="5" height="1" fill="#DD0000"/>
   <rect y="2" width="5" height="1" fill="#FFCE00"/>`);
 
-export const FLAGS = { en: [UK], tr: [TR], el: [GR], de: [DE], krc: [KARACHAY, BALKARIA] };
+// Арабский — язык двадцати с лишним стран, поэтому вместо флага одной из них — значок:
+// буква «ض» (дад) на песочном фоне. Арабы называют свой язык «لُغَةُ الضَّاد» — «язык буквы дад».
+const AR = svg('Арабский язык', '0 0 30 20', `
+  <rect width="30" height="20" rx="2" fill="#0f7a5c"/>
+  <path d="M0 15q8-4 15-1t15-1v7H0z" fill="#e9c46a"/>
+  <text x="15" y="12.5" text-anchor="middle" font-size="11" font-weight="700" fill="#fff" font-family="LingvaArabic,'Geeza Pro','Noto Naskh Arabic',Tahoma,serif">ض</text>`);
+
+export const FLAGS = { en: [UK], tr: [TR], el: [GR], de: [DE], ar: [AR], krc: [KARACHAY, BALKARIA] };
 export const flagsFor = id => `<span class="flags">${(FLAGS[id] || []).join('')}</span>`;

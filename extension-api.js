@@ -1,5 +1,5 @@
 // API для расширения браузера и выдача самого расширения архивом.
-//   GET  /api/lookup?lang=en|tr|el|de|krc&q=word      -> перевод по встроенному словарю (с учётом форм слова), иначе онлайн
+//   GET  /api/lookup?lang=en|tr|el|de|ar|krc&q=word      -> перевод по встроенному словарю (с учётом форм слова), иначе онлайн
 //   POST /api/inbox  { lang, word, translation, ctx, src }  -> слово из расширения ждёт, пока сайт заберёт его в словарь
 //   GET  /api/inbox                              -> { items }
 //   POST /api/inbox/clear { upto }               -> удалить забранные слова
@@ -12,9 +12,10 @@ import * as tr from './public/js/data/tr/dictionary.js';
 import * as krc from './public/js/data/krc/dictionary.js';
 import * as el from './public/js/data/el/dictionary.js';
 import * as de from './public/js/data/de/dictionary.js';
+import * as ar from './public/js/data/ar/dictionary.js';
 
-const DICTS = { en, tr, el, de, krc };
-const LETTERS = { en: /^[a-z' -]+$/i, tr: /^[a-zçğıöşüâîû' -]+$/i, krc: /^[а-яёў' -]+$/i, el: /^[\u0370-\u03ff' -]+$/i, de: /^[a-zäöüß' -]+$/i };
+const DICTS = { en, tr, el, de, ar, krc };
+const LETTERS = { en: /^[a-z' -]+$/i, tr: /^[a-zçğıöşüâîû' -]+$/i, krc: /^[а-яёў' -]+$/i, el: /^[\u0370-\u03ff' -]+$/i, de: /^[a-zäöüß' -]+$/i, ar: /^[\u0600-\u06FF' -]+$/ };
 const MAX_INBOX = 300;
 const str = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 

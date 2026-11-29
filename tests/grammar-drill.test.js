@@ -6,6 +6,8 @@ import { ALL_LESSONS as TR } from '../public/js/data/tr/grammar.js';
 import { ALL_LESSONS as EL } from '../public/js/data/el/grammar.js';
 import { ALL_LESSONS as KRC } from '../public/js/data/krc/grammar.js';
 import { ALL_LESSONS as DE } from '../public/js/data/de/grammar.js';
+import { ALL_LESSONS as AR } from '../public/js/data/ar/grammar.js';
+import { lower as arLower, LETTERS as AR_LETTERS } from '../public/js/data/ar/engine.js';
 import { lower as trLower } from '../public/js/data/tr/dictionary.js';
 import { lower as elLower } from '../public/js/data/el/dictionary.js';
 import { lower as krcLower } from '../public/js/data/krc/dictionary.js';
@@ -17,6 +19,7 @@ const LANGS = {
   tr: { lessons: TR, letters: 'A-Za-zÇçĞğİıÖöŞşÜüÂâÎîÛû', tokenRe: /[A-Za-zÇçĞğİıÖöŞşÜüÂâÎîÛû’'-]+/g, lower: trLower },
   el: { lessons: EL, letters: 'Α-ΩΆΈΉΊΌΎΏΪΫα-ωάέήίόύώϊϋΐΰ', tokenRe: /[Α-ΩΆΈΉΊΌΎΏΪΫα-ωάέήίόύώϊϋΐΰ’'-]+/g, lower: elLower },
   de: { lessons: DE, letters: 'A-Za-zÄÖÜäöüß', tokenRe: /[A-Za-zÄÖÜäöüß’'-]+/g, lower: deLower },
+  ar: { lessons: AR, letters: AR_LETTERS, tokenRe: new RegExp(`[${AR_LETTERS}’'-]+`, 'g'), lower: arLower },
   krc: { lessons: KRC, letters: 'А-Яа-яЁёЎў', tokenRe: /[А-Яа-яЁёЎў’'-]+/g, lower: krcLower }
 };
 const seq = (...v) => { let i = 0; return () => v[i++ % v.length]; };

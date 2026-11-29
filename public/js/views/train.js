@@ -4,7 +4,7 @@ import { esc, $, $$, icon, shuffle, plural, mascot } from '../ui.js';
 import * as G from '../game.js';
 import { speak, canSpeak } from '../speech.js';
 import { GRADES, intervalLabel } from '../srs.js';
-import { L, lower, fold, lettersOnly, keysBar } from '../lang.js';
+import { L, lower, fold, same, lettersOnly, keysBar, translitHtml, dirAttr } from '../lang.js';
 import { EXTRA, EXTRA_INFO, extraPlan, EXTRA_QUESTIONS } from './train-extra.js';
 import { focusBar, bindFocusBar } from './mysets.js';
 import { pleaBlock, resultBlock, say } from '../pimfx.js';
@@ -130,7 +130,7 @@ export function renderTraining(main, kind) {
     pim.react(ok);
     const fb = document.createElement('div');
     fb.className = 'feedback ' + (ok ? 'ok' : 'bad');
-    fb.innerHTML = `${icon(ok ? 'check' : 'x')}<div><b>${esc(word.w)}</b> — ${esc(word.t)}${extra}</div><button class="btn" id="next">Дальше</button>`;
+    fb.innerHTML = `${icon(ok ? 'check' : 'x')}<div><b>${esc(word.w)}</b>${translitHtml(word.w)} — ${esc(word.t)}${extra}</div><button class="btn" id="next">Дальше</button>`;
     stage.append(fb);
     speak(word.w, store.state.rate);
     $('#next').focus();
@@ -181,7 +181,7 @@ export function renderTraining(main, kind) {
 }
 
 export const QUESTIONS = {
-  wt(stage, word, answer) { choice(stage, word, 't', answer, `<button class="big-word say">${esc(word.w)} ${icon('sound')}</button>`); speak(word.w, store.state.rate); },
+  wt(stage, word, answer) { choice(stage, word, 't', answer, `<button class="big-word say">${esc(word.w)}${translitHtml(word.w)} ${icon('sound')}</button>`); speak(word.w, store.state.rate); },
   tw(stage, word, answer) { choice(stage, word, 'w', answer, `<div class="big-word">${esc(word.t)}</div>`); },
 
   au(stage, word, answer) {
@@ -198,19 +198,19 @@ export const QUESTIONS = {
       const v = lower($('#typed').value.trim());
       if (!v) return;
       $('#typed').disabled = true; e.target.querySelector('button').disabled = true;
-      const exact = v === word.w, close = !exact && fold(v) === fold(word.w);
-      answer(word, exact || close, exact ? '' : close ? `<br><small>Засчитано. Обратите внимание на ${L().id === 'el' ? 'ударение и буквы' : 'буквы'}: ${esc(v)} → ${esc(word.w)}</small>` : `<br><small>Вы написали: ${esc(v)}</small>`);
+      const exact = same(v, word.w), close = !exact && fold(v) === fold(word.w);
+      answer(word, exact || close, exact ? (v === word.w ? '' : `<br><small>С огласовками: ${esc(word.w)}</small>`) : close ? `<br><small>Засчитано. Обратите внимание на ${L().id === 'el' ? 'ударение и буквы' : L().id === 'ar' ? 'хамзу и буквы' : 'буквы'}: ${esc(v)} → ${esc(word.w)}</small>` : `<br><small>Вы написали: ${esc(v)}</small>`);
     };
   },
 
   co(stage, word, answer) {
-    const target = word.w;
+    const target = (L().coForm || (x => x))(word.w);
     const letters = shuffle([...target].map((ch, idx) => ({ ch, idx })).filter(x => x.ch !== ' '));
     let pos = 0, mistakes = 0;
     const skipSpaces = () => { while (target[pos] === ' ') pos++; };
     stage.innerHTML = `
       <div class="big-word">${esc(word.t)}</div>
-      <div class="slots">${[...target].map(ch => ch === ' ' ? '<span class="sgap"></span>' : '<span class="slot"></span>').join('')}</div>
+      <div class="slots"${dirAttr()}>${[...target].map(ch => ch === ' ' ? '<span class="sgap"></span>' : '<span class="slot"></span>').join('')}</div>
       <div class="tiles">${letters.map((l, k) => `<button class="tile" data-k="${k}">${esc(l.ch)}</button>`).join('')}</div>
       <p class="muted center">Нажимайте на буквы по порядку или печатайте с клавиатуры</p>`;
     const slots = $$('.slot', stage);
@@ -236,7 +236,7 @@ export const QUESTIONS = {
   cards(stage, word, answer) {
     stage.innerHTML = `
       <div class="flash" tabindex="0">
-        <div class="front"><button class="big-word say">${esc(word.w)} ${icon('sound')}</button></div>
+        <div class="front"><button class="big-word say">${esc(word.w)}${translitHtml(word.w)} ${icon('sound')}</button></div>
         <div class="back" hidden><div class="tr">${esc(word.t)}</div>${word.ctx ? `<p class="ctx">${esc(word.ctx)}</p>` : ''}</div>
       </div>
       <button class="btn big" id="flip">Показать перевод</button>

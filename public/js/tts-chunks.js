@@ -16,7 +16,7 @@ export function ttsChunks(text, max = 180) {
       cur = cur.slice(cut).trim();
     }
   };
-  for (const sent of s.match(/[^.!?;…]+[.!?;…]*\s*/g) || [s]) push(sent.trim());
+  for (const sent of s.match(/[^.!?;…؟]+[.!?;…؟]*\s*/g) || [s]) push(sent.trim());
   if (cur) out.push(cur);
   return out;
 }

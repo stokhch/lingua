@@ -17,6 +17,7 @@ test('Расширение: перевод по словарю с формами
   assert.equal(lookupWord('tr', 'evlerimizde').word, 'ev');
   assert.equal(lookupWord('el', 'σπιτιού').word, 'σπίτι');
   assert.equal(lookupWord('de', 'Häuser').word, 'haus');
+  assert.equal(lookupWord('ar', 'بيوتنا').word, 'بَيْت');
 });
 
 test('Расширение: манифест ссылается на существующие файлы', () => {

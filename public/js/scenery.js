@@ -273,13 +273,62 @@ function bavaria() {
   <circle cx="26" cy="4" r="3" fill="#d9a521"/></g>`;
 }
 
+
+// ---------- Арабский мир: пустыня с оазисом и старый город ----------
+function desert() {
+  const dune = (y, c, k) => `<path d="M0 ${y}q${80 + k} -60 160 -10t160 -20V${H}H0z" fill="${c}"/>`;
+  const palm = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0q6-50 2-110" stroke="#7a5a35" stroke-width="7" fill="none"/>
+    ${[[-50, -96], [-40, -124], [0, -138], [42, -126], [52, -98]].map(([dx, dy]) => `<path d="M2 -110Q${dx / 2} ${dy - 14} ${dx} ${dy}" stroke="#3f7d3a" stroke-width="9" fill="none" stroke-linecap="round"/>`).join('')}
+    <circle cx="-2" cy="-104" r="5" fill="#8a4b20"/><circle cx="6" cy="-102" r="5" fill="#8a4b20"/></g>`;
+  const camel = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})" fill="#a8743f">
+    <path d="M-30 0q-2-24 14-30q10-14 20 0q8-12 18 0q10 4 10 16l8-20q4-8 12-6l4 4-6 4-8 28q-4 6-12 4H-28z"/>
+    <rect x="-26" y="-2" width="5" height="26"/><rect x="-14" y="-2" width="5" height="26"/><rect x="10" y="-2" width="5" height="26"/><rect x="22" y="-2" width="5" height="26"/></g>`;
+  return `<defs>${sky('skAr', [[0, '#f4a259'], [.45, '#f7d08a'], [1, '#fbe6b5']])}</defs>
+  <rect width="${W}" height="${H}" fill="url(#skAr)"/>${sun(230, 420, 40, '#fff1c2', .5)}${birds(80, 300, '#7a4b2a')}
+  ${dune(640, '#e9b872', 30)}${dune(720, '#dca15b', -20)}
+  <!-- оазис -->
+  <ellipse cx="120" cy="760" rx="90" ry="16" fill="#4f9fb0"/><ellipse cx="120" cy="756" rx="60" ry="7" fill="#7cc4cf" opacity=".7"/>
+  ${palm(70, 752, .9)}${palm(165, 748, 1.05)}${palm(115, 744, .7)}
+  ${dune(820, '#cf914b', 10)}
+  <!-- караван -->
+  ${camel(210, 830, .9)}${camel(280, 846, .75)}
+  ${dune(900, '#c1823f', -30)}
+  <!-- шатёр бедуинов -->
+  <path d="M10 930l40-40 40 40z" fill="#5c3b2a"/><path d="M50 890v40" stroke="#3a2418" stroke-width="3"/>`;
+}
+
+function oldCity() {
+  const arch = (x, y, w, h, c) => `<path d="M${x} ${y + h}V${y + w / 2}a${w / 2} ${w / 2} 0 0 1 ${w} 0V${y + h}z" fill="${c}"/>`;
+  return `<defs>${sky('skCity', [[0, '#1d3557'], [.5, '#457b9d'], [1, '#f1c27d']])}</defs>
+  <rect width="${W}" height="${H}" fill="url(#skCity)"/>
+  ${[[40, 120], [120, 80], [260, 150], [200, 60], [300, 230], [20, 260]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="#fff" opacity=".8"/>`).join('')}
+  <path d="M250 200a34 34 0 1 0 22 60a28 28 0 1 1 -22 -60z" fill="#fff4c9"/>
+  <!-- купола и башня с часами вдали -->
+  <circle cx="90" cy="560" r="46" fill="#e2b36b"/><rect x="40" y="560" width="100" height="120" fill="#d9a65b"/>
+  <rect x="226" y="420" width="34" height="260" fill="#c99456"/><rect x="220" y="410" width="46" height="18" fill="#b5803f"/>
+  <path d="M243 410v-34" stroke="#b5803f" stroke-width="4"/><circle cx="243" cy="372" r="6" fill="#e9c46a"/>
+  <!-- плоские крыши старых домов -->
+  <rect x="0" y="640" width="120" height="120" fill="#e0c39a"/><rect x="110" y="610" width="90" height="150" fill="#d4b083"/><rect x="190" y="650" width="130" height="110" fill="#e6caa2"/>
+  ${[[14, 670], [54, 670], [130, 640], [160, 690], [214, 680], [262, 680]].map(([x, y]) => arch(x, y, 22, 40, '#7a4e2d')).join('')}
+  <!-- ворота с подковообразной аркой -->
+  <rect x="40" y="740" width="240" height="160" fill="#c9965c"/>
+  <path d="M110 900V820a50 54 0 1 1 100 0V900z" fill="#3b2a1e"/>
+  <path d="M110 820a50 54 0 1 1 100 0" stroke="#2a9d8f" stroke-width="8" fill="none"/>
+  ${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<path d="M${50 + i * 30} 740l15-14 15 14" fill="#b5803f"/>`).join('')}
+  <!-- фонари -->
+  ${[70, 250].map(x => `<path d="M${x} 760v20" stroke="#5c3b2a" stroke-width="2"/><path d="M${x - 8} 780h16l-3 22h-10z" fill="#f4a261"/><circle cx="${x}" cy="792" r="10" fill="#ffd166" opacity=".35"/>`).join('')}
+  <rect x="0" y="900" width="${W}" height="${H - 900}" fill="#a97b4f"/>
+  <path d="M0 930H${W}M0 965H${W}" stroke="#94693f" stroke-width="3"/>`;
+}
+
 const SCENES = {
   // focus — какую полосу по высоте [y, высота] показывать на открытке
   en: { left: london, right: newYork, title: ['Лондон', 'Нью-Йорк'], focus: [[150, 640], [300, 600]] },
   tr: { left: istanbul, right: cappadocia, title: ['Стамбул', 'Каппадокия'], focus: [[260, 560], [360, 520]] },
   krc: { left: elbrus, right: gorge, title: ['Эльбрус', 'Горное ущелье'], focus: [[320, 470], [360, 520]] },
   el: { left: acropolis, right: santorini, title: ['Акрополь', 'Санторини'], focus: [[360, 480], [420, 380]] },
-  de: { left: berlin, right: bavaria, title: ['Берлин', 'Бавария'], focus: [[400, 320], [330, 330]] }
+  de: { left: berlin, right: bavaria, title: ['Берлин', 'Бавария'], focus: [[400, 320], [330, 330]] },
+  ar: { left: desert, right: oldCity, title: ['Пустыня и оазис', 'Старый город'], focus: [[600, 380], [560, 380]] }
 };
 SCENES.gr = SCENES.el;
 

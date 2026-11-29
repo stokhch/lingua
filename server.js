@@ -9,7 +9,7 @@
 //   GET  /api/students                            -> все ученики: имя, уровень, XP, стрик, языки (кроме скрывшихся; students.js)
 //   GET  /api/translate?q=word&lang=en|tr         -> перевод слова, которого нет во встроенном словаре
 //   GET  /api/translate-sentence?q=…&lang=en|tr   -> машинный перевод предложения (для чтения)
-//   GET  /api/tts?q=…&lang=en|tr|el|kk            -> mp3 с озвучкой, когда в браузере нет голоса для языка
+//   GET  /api/tts?q=…&lang=en|tr|el|de|ar|kk            -> mp3 с озвучкой, когда в браузере нет голоса для языка
 //   GET  /api/lookup, /api/inbox, POST /api/inbox(/clear), GET /lingva-extension.zip -> расширение браузера (extension-api.js)
 //   GET  /api/invite (без входа), GET /api/social, POST /api/friends, /api/friends/remove|request|respond|cancel|settings, /api/duels, /api/duels/answer -> друзья и дуэли (social.js)
 //   GET /api/messages…, POST /api/messages/send|block|report|settings, /api/reports… -> личные сообщения, поздравления и подарки (messages.js)
@@ -159,7 +159,7 @@ function weekXp(state) {
 
 // ---------- перевод неизвестных слов (MyMemory, бесплатный публичный API) ----------
 const translateCache = new Map();
-const ONLINE_LANGS = new Set(['en', 'tr', 'el', 'de']);
+const ONLINE_LANGS = new Set(['en', 'tr', 'el', 'de', 'ar']);
 async function translate(q, lang = 'en', sentence = false) {
   const key = lang + ':' + (sentence ? 's:' : '') + q;
   if (translateCache.has(key)) return translateCache.get(key);
@@ -177,7 +177,7 @@ async function translate(q, lang = 'en', sentence = false) {
 // ---------- онлайн-озвучка (если в браузере нет голоса нужного языка) ----------
 // Без этого Chrome на Windows/macOS без греческого (турецкого) голоса читает слово английским голосом.
 // Берём mp3 у Google Translate (тот же звук, что на translate.google.com) и кэшируем в памяти.
-const TTS_LANGS = new Set(['en', 'tr', 'el', 'de', 'kk']); // kk — казахский голос для карачаево-балкарского
+const TTS_LANGS = new Set(['en', 'tr', 'el', 'de', 'ar', 'kk']); // kk — казахский голос для карачаево-балкарского
 const ttsCache = new Map();
 const ttsHits = new Map();
 function limitedTts(ip) {
@@ -257,7 +257,7 @@ async function api(req, res, url) {
   if (route === 'GET /api/translate') {
     const lang = ONLINE_LANGS.has(url.searchParams.get('lang')) ? url.searchParams.get('lang') : 'en';
     const q = (url.searchParams.get('q') || '').trim().toLocaleLowerCase(lang).slice(0, 60);
-    const ok = { tr: /^[a-zçğıöşüâîû' -]+$/, el: /^[α-ωάέήίόύώϊϋΐΰ' -]+$/, de: /^[a-zäöüß' -]+$/ }[lang] || /^[a-z' -]+$/;
+    const ok = { tr: /^[a-zçğıöşüâîû' -]+$/, el: /^[α-ωάέήίόύώϊϋΐΰ' -]+$/, de: /^[a-zäöüß' -]+$/, ar: /^[\u0621-\u064A\u064B-\u0652\u0670\u0671' -]+$/ }[lang] || /^[a-z' -]+$/;
     if (!ok.test(q)) return send(res, 400, { error: 'bad word' });
     try { return send(res, 200, { word: q, translation: await translate(q, lang) }); }
     catch { return send(res, 200, { word: q, translation: '' }); }
