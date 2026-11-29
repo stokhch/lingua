@@ -3,7 +3,7 @@ import { store } from '../store.js';
 import { esc, $, $$, icon, toast, plural } from '../ui.js';
 import * as G from '../game.js';
 import { speak } from '../speech.js';
-import { L, lower, keysBar } from '../lang.js';
+import { L, lower, keysBar, translitHtml } from '../lang.js';
 import { translateWord } from '../translate.js';
 import { mySetsHtml, bindMySets, focusButton, bindFocusButton } from './mysets.js';
 
@@ -46,7 +46,7 @@ export function renderDictionary(main) {
       const dots = G.TRAININGS.map(k => `<i class="${w.srs || w.trained?.[k] ? 'on' : ''}"></i>`).join('');
       return `<li class="word ${st}" data-w="${esc(w.w)}">
         <button class="icon-btn say" title="Произнести" aria-label="Произнести ${esc(w.w)}">${icon('sound')}</button>
-        <div class="wt"><b>${esc(w.w)}</b><span>${esc(w.t)}</span>${w.ctx ? `<small>${esc(w.ctx)}</small>` : ''}</div>
+        <div class="wt"><b>${esc(w.w)}</b>${translitHtml(w.w)}<span>${esc(w.t)}</span>${w.ctx ? `<small>${esc(w.ctx)}</small>` : ''}</div>
         <div class="prog" title="${G.STATUS_LABEL[st]}"><span class="dots">${dots}</span><em>${G.STATUS_LABEL[st]}</em></div>
         ${w.srs ? '<span></span>' : `<button class="icon-btn know" title="Уже знаю" aria-label="Уже знаю ${esc(w.w)}">${icon('check')}</button>`}
         <button class="icon-btn del" title="Удалить" aria-label="Удалить ${esc(w.w)}">${icon('trash')}</button>
@@ -120,7 +120,7 @@ export function renderSet(main, id) {
       <p class="muted small">Знакомые слова отмечайте кнопкой ${icon('check')} «Знаю»: они попадут в словарь уже изученными, и тренировки сразу перейдут к новым словам.</p>
       <ul class="set-words">${words.map(w => `<li data-w="${esc(w)}" class="${G.hasWord(w) ? 'have' : ''}">
         <button class="icon-btn say" aria-label="Произнести">${icon('sound')}</button>
-        <div><b>${esc(w)}</b><span>${esc(DICT.get(w))}</span></div>
+        <div><b>${esc(w)}</b>${translitHtml(w)}<span>${esc(DICT.get(w))}</span></div>
         ${store.state.words[w]?.srs ? '<span class="known-mark">знаю</span>' : '<button class="btn small ghost know" title="Уже знаю это слово">Знаю</button>'}
         <button class="icon-btn add" aria-label="${G.hasWord(w) ? 'Уже в словаре' : 'Добавить'}">${icon(G.hasWord(w) ? 'check' : 'plus')}</button></li>`).join('')}</ul>
     </section>`;

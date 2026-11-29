@@ -119,6 +119,8 @@ function updateHud() {
   $('#hud-lang b').textContent = L().code;
   if (sceneLang !== L().id) { sceneLang = L().id; $('#scenery').innerHTML = sideScenery(sceneLang); $('#postcard').innerHTML = postcard(sceneLang); }
   document.body.classList.toggle('no-tts', !L().tts);
+  document.body.classList.toggle('rtl-lang', L().dir === 'rtl'); // арабский: тексты и слова справа налево
+  document.body.dataset.lang = L().id;
   $('#hud-streak').textContent = G.currentStreak();
   $('#hud-xp').textContent = `${G.todayXp()}/${store.state.goal}`;
   $('#hud-avatar').textContent = (store.state.name || '?').slice(0, 1).toUpperCase();

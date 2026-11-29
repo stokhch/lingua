@@ -3,7 +3,7 @@ import { store } from '../store.js';
 import { esc, $, $$, icon, shuffle, plural } from '../ui.js';
 import * as G from '../game.js';
 import { speak, canSpeak } from '../speech.js';
-import { L, lower, fold, lettersOnly, keysBar, cellForm } from '../lang.js';
+import { L, lower, fold, lettersOnly, keysBar, cellForm, translitHtml, dirAttr } from '../lang.js';
 import { distractors } from './train.js';
 import { buildCrossword } from '../crossword.js';
 import { resultBlock } from '../pimfx.js';
@@ -20,7 +20,7 @@ export const EXTRA_INFO = {
 
 // ---------- планы для пошаговых тренировок ----------
 const sentenceCache = {};
-const sentences = () => (sentenceCache[L().id] ||= [...L().TEXTS.flatMap(t => t.body.split(/(?<=[.!?;])\s+/)), ...L().PHRASES.map(p => p.en)].map(s => s.trim()).filter(Boolean));
+const sentences = () => (sentenceCache[L().id] ||= [...L().TEXTS.flatMap(t => t.body.split(/(?<=[.!?;؟])\s+/)), ...L().PHRASES.map(p => p.en)].map(s => s.trim()).filter(Boolean));
 
 function findSentence(w) {
   const tokenRe = new RegExp(L().tokenRe.source, 'g'), { lemma } = L();
@@ -62,13 +62,13 @@ export function extraPlan(kind) {
   return undefined;
 }
 
-const norm = s => lower(s).replace(/[’`]/g, "'").replace(/[^\p{L}' ]/gu, ' ').replace(/\s+/g, ' ').trim();
+const norm = s => lower(s).replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[’`]/g, "'").replace(/[^\p{L}' ]/gu, ' ').replace(/\s+/g, ' ').trim();
 
 export const EXTRA_QUESTIONS = {
   intro(stage, word, answer, next) {
     stage.innerHTML = `
       <p class="muted center">Знакомство со словом</p>
-      <div class="flash"><button class="big-word say">${esc(word.w)} ${icon('sound')}</button><div class="tr">${esc(word.t)}</div>${word.ctx ? `<p class="ctx">${esc(word.ctx)}</p>` : ''}</div>
+      <div class="flash"><button class="big-word say">${esc(word.w)}${translitHtml(word.w)} ${icon('sound')}</button><div class="tr">${esc(word.t)}</div>${word.ctx ? `<p class="ctx">${esc(word.ctx)}</p>` : ''}</div>
       <button class="btn big" id="got">Запомнил(а)</button>`;
     speak(word.w, store.state.rate);
     $('.say', stage).onclick = () => speak(word.w, store.state.rate);
@@ -80,7 +80,7 @@ export const EXTRA_QUESTIONS = {
     const before = word.sent.slice(0, word.at), after = word.sent.slice(word.at + word.form.length);
     const opts = shuffle([word.w, ...distractors(word, 'w', 3)]);
     stage.innerHTML = `
-      <p class="ctx-sent">${esc(before)}<span class="gap-fill">___</span>${esc(after)}</p>
+      <p class="ctx-sent"${dirAttr()}>${esc(before)}<span class="gap-fill">___</span>${esc(after)}</p>
       <div class="opts">${opts.map((o, k) => `<button class="opt" data-v="${esc(o)}"><i>${k + 1}</i>${esc(o)}</button>`).join('')}</div>
       <button class="link" id="hint">Подсказка: перевод слова</button>`;
     $('#hint').onclick = e => { e.target.textContent = word.t; };
@@ -95,13 +95,13 @@ export const EXTRA_QUESTIONS = {
   },
 
   phrase(stage, word, answer) {
-    const end = (word.w.match(/[.!?]$/) || [''])[0];
+    const end = (word.w.match(/[.!?؟]$/) || [''])[0];
     const target = word.w.slice(0, word.w.length - end.length).split(' ');
     const tiles = shuffle(target.map((t, k) => ({ t, k })));
     const picked = [];
     stage.innerHTML = `
       <div class="big-word phrase-ru">${esc(word.t)}</div>
-      <div class="phrase-line" id="line" aria-label="Ваш ответ"></div>
+      <div class="phrase-line" id="line"${dirAttr()} aria-label="Ваш ответ"></div>
       <div class="tiles words-tiles" id="pool">${tiles.map(x => `<button class="tile word-tile" data-k="${x.k}">${esc(x.t)}</button>`).join('')}</div>
       <div class="row gap center"><button class="btn ghost" id="clear">Сбросить</button><button class="btn" id="check" disabled>Проверить</button></div>`;
     const line = $('#line'), pool = $('#pool');
@@ -141,7 +141,7 @@ export const EXTRA_QUESTIONS = {
       const v = $('#typed').value; if (!v.trim()) return;
       $('#typed').disabled = true; e.target.querySelector('button').disabled = true;
       const exact = norm(v) === norm(word.w), close = !exact && fold(norm(v)) === fold(norm(word.w));
-      answer(word, exact || close, exact ? '' : close ? `<br><small>Засчитано. Обратите внимание на ${L().id === 'el' ? 'ударение и буквы' : 'буквы'}: ${esc(v)}</small>` : `<br><small>Вы написали: ${esc(v)}</small>`);
+      answer(word, exact || close, exact ? '' : close ? `<br><small>Засчитано. Обратите внимание на ${L().id === 'el' ? 'ударение и буквы' : L().id === 'ar' ? 'хамзу и буквы' : 'буквы'}: ${esc(v)}</small>` : `<br><small>Вы написали: ${esc(v)}</small>`);
     };
   }
 };
@@ -225,7 +225,7 @@ function cross(main) {
   <section class="band trainer cross-wrap">
     <div class="train-top"><a class="back" href="#train">${icon('x')} <span>Закончить</span></a><b>Кроссворд</b><span class="count" id="cc">0 / ${cw.words.length}</span></div>
     <div class="cross">
-      <div class="cross-grid" style="--cols:${cw.cols}" id="cg">${Array.from({ length: cw.rows * cw.cols }, (_, i) => {
+      <div class="cross-grid" style="--cols:${cw.cols}" id="cg"${dirAttr()}>${Array.from({ length: cw.rows * cw.cols }, (_, i) => {
         const r = Math.floor(i / cw.cols), c = i % cw.cols, k = r + ':' + c;
         return cells[k] ? `<label class="cell">${startNum[k] ? `<i>${startNum[k]}</i>` : ''}<input maxlength="1" data-k="${k}" autocomplete="off" autocapitalize="off" aria-label="Клетка"></label>` : '<span class="cell void"></span>';
       }).join('')}</div>
@@ -258,7 +258,8 @@ function cross(main) {
   grid.addEventListener('keydown', e => {
     const k = e.target.dataset.k; if (!k) return;
     if (e.key === 'Backspace' && !e.target.value) { move(k, -1); }
-    const arrows = { ArrowRight: ['across', 1], ArrowLeft: ['across', -1], ArrowDown: ['down', 1], ArrowUp: ['down', -1] };
+    const rtl = L().dir === 'rtl' ? -1 : 1; // в арабском кроссворде слова по горизонтали идут справа налево
+    const arrows = { ArrowRight: ['across', rtl], ArrowLeft: ['across', -rtl], ArrowDown: ['down', 1], ArrowUp: ['down', -1] };
     if (arrows[e.key]) { e.preventDefault(); dir = arrows[e.key][0]; move(k, arrows[e.key][1]); highlight(); }
   });
   $$('.clues li').forEach(li => li.onclick = () => { const [n, d] = li.dataset.id.split('-'); const p = cw.words.find(x => x.n === Number(n) && x.dir === d); dir = d; inp(`${p.r}:${p.c}`).focus(); highlight(); });

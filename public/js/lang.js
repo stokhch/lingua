@@ -44,6 +44,11 @@ import * as deDict from './data/de/dictionary.js';
 import { TEXTS as deTexts } from './data/de/texts.js';
 import { COURSES as deCourses, ALL_LESSONS as deLessons } from './data/de/grammar.js';
 import { PHRASES as dePhrases } from './data/de/phrases.js';
+import * as arDict from './data/ar/dictionary.js';
+import { TEXTS as arTexts } from './data/ar/texts.js';
+import { COURSES as arCourses, ALL_LESSONS as arLessons } from './data/ar/grammar.js';
+import { PHRASES as arPhrases } from './data/ar/phrases.js';
+import { LETTERS as AR_LETTERS } from './data/ar/engine.js';
 
 // Греческие буквы, включая буквы с ударением (тонос) и диерезисом
 const EL_LETTERS = 'Α-ΩΆΈΉΊΌΎΏΪΫα-ωάέήίόύώϊϋΐΰ';
@@ -115,6 +120,19 @@ export const LANGS = {
     ...books(elBooks),
     ...sights(elSights)
   },
+  // Арабский (литературный, фусха): пишется справа налево (dir: 'rtl'). Слова в словаре — с огласовками,
+  // у каждого есть транслитерация (translit). Панель — весь алфавит: арабской раскладки у ученика обычно нет.
+  // Ответ без огласовок засчитывается; без различий в хамзе, ة/ه и ى/ي — засчитывается с подсказкой.
+  ar: {
+    id: 'ar', code: 'AR', name: 'Арабский', acc: 'арабский', gen: 'арабского', prep: 'арабском', flag: '🌴',
+    tts: 'ar-SA', voiceRe: /^ar/i, preferVoice: /ar[-_](SA|EG|AE)/i, dir: 'rtl',
+    letters: AR_LETTERS, tokenRe: new RegExp(`[${AR_LETTERS}’'-]+`, 'g'),
+    extraKeys: [...'ابتثجحخدذرزسشصضطظعغفقكلمنهوي', ...'ةىءأإآؤئ'], fullKeys: true,
+    sample: 'رِحْلَة', sampleTr: 'تُفَّاحَة;яблоко', firstSet: 'start',
+    lower: arDict.lower, plain: arDict.bare, translit: arDict.translit, coForm: arDict.bare, same: (a, b) => arDict.bare(a) === arDict.bare(b),
+    DICT: arDict.DICT, SETS: arDict.SETS, SET_INFO: arDict.SET_INFO, lemma: arDict.lemma, lookup: arDict.lookup,
+    TEXTS: arTexts, COURSES: arCourses, ALL_LESSONS: arLessons, PHRASES: arPhrases
+  },
   // Карачаево-балкарский: кириллица, своего голоса синтеза речи нет — читает казахский голос (близкий тюркский язык)
   // по переводу в казахскую кириллицу (къ → қ, ё → ө…); если казахского нет — турецкий (ttsFallback). Онлайн-переводчик его не знает.
   krc: {
@@ -145,8 +163,19 @@ export const lettersOnly = s => String(s).replace(new RegExp(`[^${L().letters}]`
 // Для кириллицы: ё → е, ў → у, дж → ж (балкарское написание: жол = джол) — ответ засчитывается с подсказкой.
 // Для греческого: без ударений и диерезиса, конечная ς = σ (καλημερα = καλημέρα).
 // Для немецкого: ä → a, ö → o, ü → u, ß → ss (strasse = Straße).
-export const fold = s => lower(s).replace(/[çğıöşüâîûäßёў]/g, c => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u', ä: 'a', ß: 'ss', ё: 'е', ў: 'у' })[c]).replace(/дж/g, 'ж')
+// Для арабского: без огласовок, хамза на любой подставке = ا, ى = ي, ة = ه (مدرسه = مَدْرَسَة).
+export const fold = s => arFold(lower(s)).replace(/[çğıöşüâîûäßёў]/g, c => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u', ä: 'a', ß: 'ss', ё: 'е', ў: 'у' })[c]).replace(/дж/g, 'ж')
   .normalize('NFD').replace(/[\u0301\u0308]/g, '').normalize('NFC').replace(/ς/g, 'σ');
+function arFold(s) {
+  return /[\u0600-\u06FF]/.test(s) ? arDict.fold(s) : s;
+}
+// Ответ совпал полностью (для арабского — без учёта огласовок)
+export const same = (a, b) => (L().same || ((x, y) => x === y))(a, b);
+// Транслитерация слова (только у языков с другой письменностью, где она есть), уже безопасная для HTML
+export const translitHtml = w => { const t = L().translit?.(w); return t ? `<small class="translit" dir="ltr">${String(t).replace(/[<>&"]/g, '')}</small>` : ''; };
+// Направление письма изучаемого языка: атрибут dir для блоков с текстом на нём
+export const dirAttr = () => L().dir ? ` dir="${L().dir}"` : '';
+
 // Форма слова для клеток кроссворда: греческие кроссворды пишут без ударений
 export const cellForm = s => (L().plain || (x => x))(s);
 

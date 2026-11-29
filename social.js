@@ -19,7 +19,7 @@ const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const MAX_FRIENDS = 100;
 const MAX_OPEN_DUELS = 20;
 const DUEL_TTL = 14 * 86400000;
-const LANGS = ['en', 'tr', 'el', 'de', 'krc'];
+const LANGS = ['en', 'tr', 'el', 'de', 'ar', 'krc'];
 export const REQ_FROM = ['all', 'class', 'nobody'];
 export const REQ_PER_DAY = 20, MAX_OUT_REQS = 30;
 const DAY = 86400000;

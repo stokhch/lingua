@@ -5,7 +5,7 @@ import * as G from '../game.js';
 import { speak } from '../speech.js';
 import { translateWord, translateSentence } from '../translate.js';
 import { examRow } from './exam.js';
-import { L, lower, splitRe, keysBar, fold } from '../lang.js';
+import { L, lower, splitRe, keysBar, fold, translitHtml, dirAttr } from '../lang.js';
 import { KINDS, SHELVES, youtubeId } from '../materials.js';
 import { openMaterialEditor, deleteMaterial } from './materials.js';
 import { allTexts, sightTexts } from './library.js';
@@ -34,7 +34,7 @@ export function renderReader(main, id) {
   const paras = t.body.split(/\n\s*\n/);
   const tokenized = paras.map((p, pi) => {
     // делим на предложения, затем на слова, сохраняя пунктуацию
-    return `<p data-p="${pi}">` + p.split(/(?<=[.!?])\s+/).map(sent => `<span class="sent">` +
+    return `<p data-p="${pi}">` + p.split(/(?<=[.!?؟])\s+/).map(sent => `<span class="sent">` +
       sent.split(wordRe).map((part, k) => k % 2 ? `<span class="tk" data-w="${esc(part)}">${esc(part)}</span>` : esc(part)).join('') + '</span>').join(' ') +
       ` <button class="icon-btn say-p" data-p="${pi}" aria-label="Прослушать абзац">${icon('sound')}</button></p>`;
   }).join('');
@@ -58,7 +58,7 @@ export function renderReader(main, id) {
       ${src ? `<p class="muted small">Источник: <a href="${esc(src)}" target="_blank" rel="noopener nofollow">${esc(src.replace(/^https?:[/][/](www[.])?/, '').slice(0, 60))}</a></p>` : ''}
       <div class="legend"><span class="mine">в словаре</span><span class="known">изучено</span><span>нажмите на слово — перевод слова и всего предложения</span></div>
       ${grammarInText(t.body)}
-      <div class="body" id="body">${tokenized}</div>
+      <div class="body" id="body"${dirAttr()}>${tokenized}</div>
       <div class="done-row">${store.state.readTexts[t.id] ? `<p class="muted">${icon('check')} Текст прочитан</p>` : '<button class="btn big" id="done">Я прочитал(а) текст · +10 XP</button>'}</div>
     </article>
   </section>`;
@@ -101,6 +101,7 @@ export function renderReader(main, id) {
     if (!res.translation && t.gloss?.[lower(raw)]) Object.assign(res, { word: res.word || lower(raw), translation: t.gloss[lower(raw)], source: 'dict' });
     const have = store.state.words[res.word];
     $('.pop-head b', pop).textContent = res.word;
+    if (L().translit && res.word) $('.pop-head b', pop).insertAdjacentHTML('afterend', translitHtml(res.word));
     $('.pop-body', pop).classList.remove('muted');
     $('.pop-body', pop).innerHTML = have
       ? `<p class="tr">${esc(have.t)}</p><p class="muted">${icon('check')} Уже в словаре · ${G.STATUS_LABEL[G.wordStatus(have)]}</p>${have.srs ? '' : '<button type="button" class="btn small ghost know-have">Я это уже знаю</button>'}`
