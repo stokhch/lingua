@@ -22,3 +22,19 @@ test('«Уже знаю» не трогает слово, которое уже 
   const w = { w: 'dog', t: 'собака', trained: {}, srs };
   assert.equal(asKnown(w), w);
 });
+
+test('«Уже знаю» не даёт XP: сундук после пропущенных шагов пуст', async () => {
+  const { buildTrail, CHEST_XP } = await import('../public/js/trail.js');
+  const lang = { id: 'xx', SETS: { b: ['b1', 'b2', 'b3', 'b4', 'b5'] }, SET_INFO: { b: { title: 'Бета' } }, TEXTS: [], ALL_LESSONS: [] };
+  const known = Object.fromEntries(lang.SETS.b.map(w => [w, asKnown({ w, t: w, trained: {}, srs: null })]));
+  const k = buildTrail(lang, { words: known }).chapters[0].items;
+  assert.equal(k[0].done, true);
+  assert.equal(k[0].skipped, true);
+  assert.equal(k[1].type, 'chest');
+  assert.equal(k[1].ready, true);
+  assert.equal(k[1].xp, 0);
+  const studied = Object.fromEntries(lang.SETS.b.map(w => [w, { srs: { due: 0 }, trained: {} }]));
+  const s = buildTrail(lang, { words: studied }).chapters[0].items;
+  assert.equal(s[0].skipped, false);
+  assert.equal(s[1].xp, CHEST_XP);
+});

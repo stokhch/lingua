@@ -3,7 +3,7 @@ import { store } from '../store.js';
 import { esc, $, $$, icon, plural, toast, modal, mascot } from '../ui.js';
 import * as G from '../game.js';
 import { L, LANGS, switchLang } from '../lang.js';
-import { buildTrail, chunkWords, CHEST_XP } from '../trail.js';
+import { buildTrail, chunkWords } from '../trail.js';
 import { sat } from '../pimfx.js';
 import { ensureDefs, chestSvg, bigItem, smallItem, use, stream, rnd } from '../trail-art.js';
 
@@ -136,8 +136,10 @@ export function renderPath(main) {
     el.innerHTML = chestSvg('open', 96);
     store.save();
     setTimeout(() => {
-      G.addXp(CHEST_XP, 'сундук открыт');
-      modal(`<div class="chest-modal">${chestSvg('open', 150)}<h2>Сундук открыт!</h2><p>Внутри корзина яблок: <b>+${CHEST_XP} XP</b>. Кирпи уже уплетает их за обе щеки.</p><button class="btn" data-close>Дальше по тропе</button></div>`);
+      if (it.xp) G.addXp(it.xp, 'сундук открыт');
+      modal(`<div class="chest-modal">${chestSvg('open', 150)}<h2>Сундук открыт!</h2>${it.xp
+        ? `<p>Внутри корзина яблок: <b>+${it.xp} XP</b>. Кирпи уже уплетает их за обе щеки.</p>`
+        : '<p>Этот участок вы прошли отметкой «Уже знаю», поэтому сундук пуст: яблоки (XP) дают только за слова, выученные в тренировках.</p>'}<button class="btn" data-close>Дальше по тропе</button></div>`);
     }, 650);
   }
 
