@@ -5,6 +5,8 @@
 //  • После слов главы — текст для чтения и урок грамматики (по порядку), пока они не кончатся.
 //  • Сундук — в конце каждой главы и через каждые CHEST_EVERY шагов длинной главы.
 //    Открывается, когда пройдены все шаги после предыдущего сундука, и даёт яблоки для Кирпи (XP).
+//  • Шаг слов, пройденный только благодаря отметке «Уже знаю» (known), считается пропущенным (skipped):
+//    сундук, перед которым все шаги пропущены, открывается пустым — без XP.
 export const CHUNK = 12;
 export const CHEST_EVERY = 6;
 export const CHEST_XP = 15;
@@ -30,7 +32,8 @@ export function buildTrail(lang, data, opened = {}) {
   const chest = (chapter) => {
     const id = `${lang.id}:${chestN++}`;
     const ready = since.every(n => n.done);
-    chapter.items.push({ type: 'chest', id, ready, opened: !!opened[id], need: since.filter(n => !n.done).length });
+    const xp = since.some(n => n.done && !n.skipped) ? CHEST_XP : 0;
+    chapter.items.push({ type: 'chest', id, ready, xp, opened: !!opened[id], need: since.filter(n => !n.done).length });
     since = [];
   };
   const add = (chapter, node) => { chapter.items.push(node); since.push(node); };
@@ -43,11 +46,12 @@ export function buildTrail(lang, data, opened = {}) {
     for (let p = 0; p < parts; p++) {
       const ws = list.slice(p * CHUNK, (p + 1) * CHUNK);
       const learned = ws.filter(w => words[w]?.srs).length, have = ws.filter(w => words[w]).length;
+      const studied = ws.filter(w => words[w]?.srs && !words[w].known).length, need = Math.ceil(ws.length * DONE_SHARE);
       const progress = ws.reduce((a, w) => a + wordScore(words[w]), 0) / ws.length;
       add(chapter, {
         type: 'words', id: `w:${chunkKey(setId, p)}`, key: chunkKey(setId, p), set: setId,
         title: parts > 1 ? `${title} · ${p + 1}` : title, size: ws.length, learned, have,
-        progress, done: learned >= Math.ceil(ws.length * DONE_SHARE)
+        progress, done: learned >= need, skipped: learned >= need && studied < need
       });
       if ((p + 1) % CHEST_EVERY === 0 && p + 1 < parts) chest(chapter);
     }
