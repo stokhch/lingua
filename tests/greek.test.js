@@ -95,3 +95,27 @@ test('Греческий: материалы к экзамену B1 попада
     }
   }
 });
+
+test('Греческий: курс к экзамену на гражданство (ΠΕΓΠ) — в тропе B1, ссылки на официальный сайт', async () => {
+  const { trackContent } = await import('../public/js/trail.js');
+  const { COURSES } = await import('../public/js/data/el/grammar.js');
+  const { PEGP_LINKS } = await import('../public/js/data/el/grammar-pegp.js');
+  const course = COURSES.find(c => c.id === 'el-pegp');
+  assert.ok(course, 'курс el-pegp');
+  assert.equal(course.level, 'B1');
+  const b1 = trackContent({ id: 'el', SETS, SET_INFO, TEXTS, COURSES, ALL_LESSONS }).B1;
+  for (const id of ['format', 'geography', 'history', 'culture', 'institutions', 'language']) {
+    const l = course.lessons.find(x => x.id === `el-pegp-${id}`);
+    assert.ok(l, id);
+    assert.ok(b1.lessons.some(x => x.id === l.id), l.id);
+    assert.ok(l.exercises.length >= 8, l.id);
+    for (const ex of l.exercises) if (ex.type === 'choice') assert.ok(ex.options.includes(ex.a), `${l.id}: ${ex.q}`);
+  }
+  // все внешние ссылки — только на официальные сайты греческого государства
+  for (const l of course.lessons) for (const [, href] of l.theory.matchAll(/href="(https?:[^"]+)"/g)) {
+    assert.match(href, /^https:\/\/([\w-]+\.)*(ypes\.gr|gov\.gr)\//, `${l.id}: ${href}`);
+  }
+  for (const key of ['geography', 'history', 'culture', 'institutions']) {
+    assert.ok(course.lessons.some(l => l.theory.includes(PEGP_LINKS[key])), key);
+  }
+});

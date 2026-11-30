@@ -2,7 +2,9 @@
 // Тип упражнения: choice (выбрать вариант) или input (вписать ответ; допустимы варианты через "/").
 // Ответы в input можно вводить без ударения — засчитываем с подсказкой.
 // Курсы подготовки к экзамену B1 (грамматика и тренировка по частям экзамена) — в grammar-b1.js.
+// Курс подготовки к экзамену на гражданство (ΠΕΓΠ) — в grammar-pegp.js.
 import { B1_COURSES } from './grammar-b1.js';
+import { PEGP_COURSES } from './grammar-pegp.js';
 export const COURSES = [
   {
     id: 'el-start', title: 'Старт: буквы, звуки, ударение', level: 'A0',
@@ -392,7 +394,8 @@ export const COURSES = [
       }
     ]
   },
-  ...B1_COURSES
+  ...B1_COURSES,
+  ...PEGP_COURSES
 ];
 
 export const ALL_LESSONS = COURSES.flatMap(c => c.lessons.map(l => ({ ...l, course: c.id })));
