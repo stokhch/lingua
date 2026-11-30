@@ -66,3 +66,7 @@
 | [Брошюра МВД «Mein Österreich»](https://noe.gv.at/noe/Persoenliche-Ausweise-Dokumente/Bundesbroschuere.pdf) | Главы по демократии и истории Австрии, правила подсчёта баллов |
 | [«Landesgeschichte Wien»](https://www.wien.gv.at/verwaltung/staatsbuergerschaft/ahs-info/pdf/landesgeschichte-wien-neu.pdf) (Stadt Wien, 03/2025) | Темы урока о Вене |
 | [Учебник Бургенланда](https://burgenland.at/fileadmin/user_upload/Downloads/Abt._2/2024/StbG_Skriptum_Burgenland_2025.pdf), [страница Нижней Австрии](https://noe.gv.at/noe/Persoenliche-Ausweise-Dokumente/Lernunterlagen_fuer_die_Staatsbuergerschaften.html), [oesterreich.gv.at](https://www.oesterreich.gv.at/themen/menschen_aus_anderen_staaten/staatsbuergerschaft/1/Seite.260421.html) | Ссылки на учебники земель и условия натурализации |
+
+## Австрия: тексты, песни и фильмы
+
+Шестнадцать текстов об истории, культуре и литературе Австрии (`public/js/data/de/library/part5.js`) написаны для Лингвы по общедоступным сведениям (энциклопедии, сайты музеев и городов). Цитаты в них короткие и только из произведений, ставших общественным достоянием (Цвейг, Музиль). Карточки австрийских песен (`HIT_GROUPS` в `public/js/data/de/hits.js`) содержат только название или одну строку для разбора; записи на YouTube найдены поиском в ноябре 2026. Австрийские фильмы и сериалы в `public/js/data/de/videos.js` ссылаются на статьи немецкой Википедии.

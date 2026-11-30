@@ -57,7 +57,7 @@ const EL_LETTERS = 'Α-ΩΆΈΉΊΌΎΏΪΫα-ωάέήίόύώϊϋΐΰ';
 // Видеоматериалы языка: карточки, вступление и каталоги «где найти ещё»
 const videos = m => ({ VIDEOS: m.VIDEOS, VIDEO_INTRO: m.VIDEO_INTRO, VIDEO_CATALOGS: m.VIDEO_CATALOGS });
 // Популярные песни языка: карточки с фразами, переводом и ссылками
-const hits = m => ({ HITS: m.HITS, HITS_INTRO: m.HITS_INTRO });
+const hits = m => ({ HITS: m.HITS, HITS_INTRO: m.HITS_INTRO, HIT_GROUPS: m.HIT_GROUPS || [] });
 // Литература языка: карточки известных произведений с цитатой, переводом и ссылками
 const books = m => ({ BOOKS: m.BOOKS, BOOKS_INTRO: m.BOOKS_INTRO });
 // Достопримечательности: карточки известных мест края языка, у каждой — текст для чтения с переводом по клику
