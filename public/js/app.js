@@ -30,6 +30,7 @@ import { L, LANGS, switchLang, wordCount, toggleAccent } from './lang.js';
 import { flagsFor } from './flags.js';
 import { dayPlanHtml } from './views/dayplan.js';
 import { renderPlacement, placementBanner, myLevel, hasPlacement, levelUpBanner, bindLevelUp } from './views/placement.js';
+import { TRACKS, LEVEL_GUIDE, trackOf } from './trail.js';
 import { BOARDS, standing, nudgeText, reminderFor } from './rating.js';
 import { reqButton, bindReqButtons } from './friendreq.js';
 import { tick as restTick, onBreak, breakLeft, normRest, mmss, STUDY_VIEWS, IDLE_MS, TICK_MS, BREAK_MS } from './rest.js';
@@ -298,6 +299,7 @@ function renderHome(main) {
   ${plan}
   <section class="band" id="home-rating" hidden></section>
   ${placementBanner()}
+  ${levelGuideHtml(myLevel())}
   ${installCard()}
   <section class="band">
     <div class="grid-3 grid-4">
@@ -321,6 +323,20 @@ function renderHome(main) {
   pimSings($('.hero-pic'), mood);
   fillHomeRating();
   return fillInstallCard();
+}
+
+// Пояснение к уровням на главной: что умеет ученик на каждой тропе и сколько слов примерно нужно знать
+function levelGuideHtml(level) {
+  const mine = trackOf(level);
+  return `<section class="band level-guide">
+    <h2>Что означают уровни</h2>
+    <p class="muted">Уровни идут по европейской шкале CEFR — от A0 (с нуля) до C1. У каждого уровня в Лингве своя тропа.</p>
+    <div class="lg-grid">${TRACKS.map(t => { const g = LEVEL_GUIDE[t.id]; return `<div class="lg-card${t.id === mine ? ' mine' : ''}">
+      <div class="lg-head"><b>${t.label}</b><span>${t.name}${t.id === mine ? ' · ваш уровень' : ''}</span></div>
+      <p>${g.can}</p>
+      <p class="lg-words"><b>${g.words}</b> слов${g.detail ? `<small>${g.detail}</small>` : ''}</p></div>`; }).join('')}</div>
+    <p class="muted small">Число слов — примерная оценка: шкала CEFR не задаёт точного объёма словаря, и разные исследования дают разные цифры. Имеются в виду слова, которые вы узнаёте при чтении и на слух; в речи обычно используется меньше.</p>
+  </section>`;
 }
 
 // ---------- Вход и регистрация ----------
