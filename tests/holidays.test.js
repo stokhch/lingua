@@ -89,3 +89,23 @@ test('подписи: когда и какого числа', () => {
   assert.ok(list.every((x, i) => !i || list[i - 1].start <= x.start));
   assert.ok(list.every(x => x.end >= new Date(2026, 11, 5)));
 });
+
+test('у каждого праздника есть музыка, мелодии и аккорды сходятся по длине', async () => {
+  const { TUNES, HOLIDAY_TUNE, tuneFor, tuneEighths, tuneLength, parse, chordNotes, midi } = await import('../public/js/holiday-music.js');
+  assert.equal(midi('A4'), 69); assert.equal(midi('C#5'), 73); assert.equal(midi('Bb3'), 58);
+  for (const id of LANG_IDS) for (const h of HOLIDAYS[id]) {
+    const t = tuneFor(h.id);
+    assert.ok(t, `${id}/${h.id}: нет музыки`);
+    assert.ok(t.title && t.by && t.license, `${id}/${h.id}: у мелодии нет подписи`);
+  }
+  for (const key of Object.values(HOLIDAY_TUNE)) assert.ok(TUNES[key], key);
+  for (const [k, t] of Object.entries(TUNES)) {
+    assert.ok(parse(t.melody).every(([n, d]) => (n === null || (n > 40 && n < 100)) && d > 0), k);
+    if (t.chords) {
+      assert.equal(t.chords.reduce((s, [, l]) => s + l, 0), tuneEighths(t), `${k}: аккорды не совпадают с мелодией`);
+      t.chords.forEach(([c]) => chordNotes(c));
+    }
+    const len = tuneLength(t);
+    assert.ok(len > 8 && len < 45, `${k}: ${len.toFixed(1)} с`);
+  }
+});

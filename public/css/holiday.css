@@ -36,6 +36,11 @@
   font:700 22px/1 Nunito,system-ui,sans-serif;color:inherit;background:rgba(255,255,255,.16)}
 .hc-close:hover{background:rgba(255,255,255,.32)}
 
+.hc-tune{margin:.7em 0 0;font-size:13px;opacity:.85;animation:hc-word .5s ease-out both}
+.hc-tune span{opacity:.75}
+.playing .hc-deco span{animation-duration:1.2s}
+.playing .hc-music{background:rgba(255,255,255,.38)}
+
 /* украшения по углам */
 .hc-deco span{position:absolute;z-index:1;font-size:clamp(36px,6vw,64px);filter:drop-shadow(0 4px 8px rgba(0,0,0,.2));animation:hc-float 5s ease-in-out infinite}
 .hc-deco .d0{right:clamp(16px,6vw,90px);top:46%;font-size:clamp(54px,9vw,104px);animation-duration:6s}

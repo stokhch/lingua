@@ -1,12 +1,14 @@
 // Праздничная открытка на главной: ближайший праздник народа изучаемого языка (календарь — js/holidays.js).
 // Поздравление на изучаемом языке с переводом, пара слов о традиции, анимация (снег, конфетти, лепестки, звёзды…),
-// кнопка «Послушать» читает поздравление голосом, «Поздравить» запускает салют. Открытку можно скрыть
+// кнопка «Послушать» читает поздравление голосом, «Музыка» играет праздничную мелодию (js/holiday-music.js),
+// «Поздравить» запускает салют. Открытку можно скрыть
 // крестиком — до следующего праздника.
 import { esc } from './ui.js';
 import { L } from './lang.js';
 import { canSpeak, speak } from './speech.js';
 import { fanfare } from './sfx.js';
 import { nextHoliday, whenText, dateText } from './holidays.js';
+import { tuneFor, playTune, stopTune } from './holiday-music.js';
 
 const HIDE_KEY = 'lingva-holiday-hidden';
 const keyOf = (lang, n) => `${lang}:${n.h.id}:${n.start.getFullYear()}-${n.start.getMonth() + 1}-${n.start.getDate()}`;
@@ -40,8 +42,8 @@ export function holidayCard(now = new Date()) {
   const n = nextHoliday(lang.id, now);
   if (!n || hidden() === keyOf(lang.id, n)) return '';
   const h = n.h, dir = lang.dir ? ` dir="${lang.dir}"` : '';
-  const tts = lang.tts?.split('-')[0] || lang.id;
-  return `<section class="band holiday-band" id="holiday-card" data-key="${esc(keyOf(lang.id, n))}">
+  const tts = lang.tts?.split('-')[0] || lang.id, tune = tuneFor(h.id);
+  return `<section class="band holiday-band" id="holiday-card" data-key="${esc(keyOf(lang.id, n))}" data-holiday="${esc(h.id)}">
     <div class="holiday fx-${h.fx}${h.light ? ' light' : ''}${n.today ? ' is-today' : ''}" style="--h1:${h.bg[0]};--h2:${h.bg[1]}">
       <div class="hc-fx" aria-hidden="true">${particles(h.fx)}</div>
       <div class="hc-deco" aria-hidden="true">${h.deco.map((e, i) => `<span class="d${i}">${e}</span>`).join('')}</div>
@@ -56,8 +58,10 @@ export function holidayCard(now = new Date()) {
         <p class="hc-note">${esc(h.note)}</p>
         <div class="row gap hc-actions">
           ${canSpeak() ? '<button class="btn hc-say" type="button">🔊 Послушать</button>' : ''}
+          ${tune ? '<button class="btn hc-music" type="button" aria-pressed="false">🎵 Музыка</button>' : ''}
           <button class="btn hc-cheer" type="button">🎉 Поздравить</button>
         </div>
+        ${tune ? `<p class="hc-tune" hidden>♪ «${esc(tune.title)}» — ${esc(tune.by)} <span>(${esc(tune.license)})</span></p>` : ''}
       </div>
       <div class="hc-burst" aria-hidden="true"></div>
     </div>
@@ -79,15 +83,34 @@ function burst(card, from) {
 }
 
 export function bindHolidayCard(root) {
+  stopTune();
   const sec = root.querySelector('#holiday-card');
   if (!sec) return;
   const card = sec.querySelector('.holiday');
+  const music = sec.querySelector('.hc-music'), caption = sec.querySelector('.hc-tune');
+  const setPlaying = on => {
+    if (!music) return;
+    card.classList.toggle('playing', on);
+    music.setAttribute('aria-pressed', String(on));
+    music.textContent = on ? '⏹ Стоп' : '🎵 Музыка';
+    caption.hidden = !on;
+  };
+  const stop = () => { stopTune(); setPlaying(false); };
+  if (music) {
+    music.onclick = () => {
+      if (music.getAttribute('aria-pressed') === 'true') return stop();
+      setPlaying(!!playTune(tuneFor(sec.dataset.holiday), () => setPlaying(false)));
+    };
+    // ушли с главной — музыка замолкает
+    addEventListener('hashchange', stop, { once: true });
+  }
   sec.querySelector('.hc-close').onclick = () => {
+    stop();
     try { localStorage.setItem(HIDE_KEY, sec.dataset.key); } catch {}
     sec.classList.add('closing');
     setTimeout(() => sec.remove(), 350);
   };
   const say = sec.querySelector('.hc-say');
-  if (say) say.onclick = () => speak(sec.querySelector('.hc-greet').textContent, 0.85);
+  if (say) say.onclick = () => stop() || speak(sec.querySelector('.hc-greet').textContent, 0.85);
   sec.querySelector('.hc-cheer').onclick = e => { burst(card, e.currentTarget); fanfare('chime'); };
 }
