@@ -367,6 +367,74 @@ const anitkabir = () => `${sky('akrS', [[0, '#5aa6e8'], [1, '#e6f2fa']])}${cloud
   ${flag(320, 88, 48)}${[90, 550].map(x => `<rect x="${x - 26}" y="150" width="52" height="66" fill="#e0d4b8"/><rect x="${x - 30}" y="144" width="60" height="8" fill="#d8ccb0"/>${wins(x - 18, 160, 3, 1, 14, 0, 8, 34, '#8a8070')}`).join('')}
   ${person(280, 250, 1.1, '#2a4a7a')}${person(360, 256, 1, '#c0392b')}`;
 
+// ---------- Австрия: по месту в каждой федеральной земле ----------
+const tiles = (x, y, w, h, rows = 6) => { let s = ''; const cols = Math.round(w / 22); for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const xx = x + i * w / cols + (j % 2) * w / cols / 2, yy = y + j * h / rows; if (xx < x + w - 4) s += `<path d="M${xx} ${yy}l${w / cols / 2} ${h / rows / 2}l${-w / cols / 2} ${h / rows / 2}l${-w / cols / 2} ${-h / rows / 2}z" fill="${['#e3b23c', '#2f6a5a', '#f2efe6', '#3a4f7a'][(i + j * 2) % 4]}"/>`; } return s; };
+const stephansdom = () => `${sky('stS', [[0, '#7fb2e0'], [1, '#e6f1fa']])}${cloud(120, 46, .8)}${cloud(380, 30, .6)}
+  <rect x="0" y="236" width="640" height="44" fill="#b9ad9a"/>
+  <path d="M90 236V150h330v86z" fill="#c9bea8"/>${Array.from({ length: 7 }, (_, i) => `<path d="M${112 + i * 44} 236v-60q12 -20 24 0v60z" fill="#8a7e6a"/>`).join('')}
+  <path d="M84 152L170 64H350L426 152z" fill="#3a4f7a"/><clipPath id="sdR"><path d="M84 152L170 64H350L426 152z"/></clipPath><g clip-path="url(#sdR)">${tiles(84, 64, 342, 88, 6)}</g>
+  <rect x="130" y="110" width="40" height="126" fill="#bfb39c"/><path d="M130 110q20 -34 40 0z" fill="#5a6a5a"/><path d="M150 76v-10" stroke="#d9a521" stroke-width="2"/>
+  <rect x="470" y="140" width="60" height="96" fill="#bfb39c"/><path d="M470 140L500 8L530 140z" fill="#b2a690"/>${[120, 90, 60].map(y => `<path d="M${500 - (140 - y) * .21} ${y}h${(140 - y) * .42}" stroke="#8a7e6a" stroke-width="3"/>`).join('')}
+  <path d="M500 8v-8" stroke="#d9a521" stroke-width="2"/>${wins(480, 160, 3, 2, 16, 34, 8, 22, '#6a5e4a')}<path d="M420 236V160l50 -12v88z" fill="#c9bea8"/>
+  ${person(240, 266, 1, '#c0392b')}${person(300, 270, 1.05, '#2a6fb5')}${person(560, 268, .95, '#e0a020')}${birds([[300, 40], [320, 32, .8]])}`;
+const melk = () => `${sky('mkS', [[0, '#8ec3ea'], [1, '#f0f7fb']])}${cloud(540, 40, .8)}
+  ${hills(120, '#8faa6a', 26)}<path d="M120 170Q240 70 420 100Q520 120 560 170z" fill="#7a9a5a"/>
+  <rect x="200" y="96" width="240" height="40" fill="#f2c94a"/>${wins(210, 104, 15, 2, 15.5, 14, 6, 8, '#f6f0e0')}<rect x="196" y="92" width="248" height="6" fill="#e8e2d2"/>
+  <rect x="300" y="64" width="40" height="34" fill="#f2c94a"/>${dome(320, 64, 20, '#4f9a7a')}<path d="M320 48v-14" stroke="#d9a521" stroke-width="2"/>
+  ${[286, 354].map(x => `<rect x="${x - 9}" y="52" width="18" height="46" fill="#f6d260"/><path d="M${x - 10} 52q10 -26 20 0z" fill="#4f9a7a"/>`).join('')}
+  <path d="M0 170h640v24H0z" fill="#5a8a4a"/>${water(190, '#4f88b0', '#36688e', '#fff', 2)}<path d="M80 214h70l-8 10h-56z" fill="#f4f4f4"/><rect x="96" y="204" width="34" height="10" fill="#e8e8e8"/>
+  ${Array.from({ length: 6 }, (_, i) => `<path d="M${470 + i * 26} 186l30 -50" stroke="#3f6a2a" stroke-width="5" stroke-dasharray="3 5"/>`).join('')}
+  ${[[60, 160], [530, 168]].map(([x, y]) => `<g transform="translate(${x} ${y})"><path d="M0 0v-16" stroke="#6a5036" stroke-width="4"/><circle cx="0" cy="-26" r="16" fill="#f8d8e0"/><circle cx="-10" cy="-20" r="10" fill="#f4c4d0"/><circle cx="10" cy="-30" r="9" fill="#fbe6ec"/></g>`).join('')}`;
+const hallstatt = () => `${sky('hsS', [[0, '#9cc4e4'], [1, '#e8f2f8']])}${mist(360, 70, 260, .6)}
+  <path d="M0 200L60 40L170 150L260 20L380 160L470 50L640 190V200z" fill="#5f7a6a"/><path d="M60 40L90 80L70 90zM260 20L290 70L268 74zM470 50L500 92L478 96z" fill="#e8eef0"/>
+  <path d="M0 200L80 130L200 190L330 120L460 180L560 120L640 190V210H0z" fill="#3f6a4a"/>${forest(160, 10, 26, '#2a5034', 7)}
+  ${Array.from({ length: 11 }, (_, i) => { const x = 120 + i * 36, h = 30 + (i * 13) % 22; return `<rect x="${x}" y="${206 - h}" width="32" height="${h}" fill="${['#f2e8d6', '#e8c8a0', '#f4f0e6', '#d8a878', '#f2dcc0'][i % 5]}"/><path d="M${x - 3} ${206 - h}l19 -16l19 16z" fill="${['#7a4a3a', '#5a5a5a', '#8a5a3a'][i % 3]}"/>${wins(x + 6, 214 - h, 2, 1, 12, 0, 6, 8, '#4a3a2a')}`; }).join('')}
+  <rect x="300" y="128" width="18" height="78" fill="#f4f0e6"/><path d="M298 128L309 70L320 128z" fill="#5a6a7a"/>
+  ${water(206, '#4a8aa0', '#2e6a82', '#e8f2f8', 3)}<g transform="matrix(1 0 0 -.45 0 299)" opacity=".25"><rect x="300" y="128" width="18" height="78" fill="#f4f0e6"/><path d="M298 128L309 70L320 128z" fill="#5a6a7a"/></g>
+  <path d="M470 246q14 6 30 0l-4 6h-22z" fill="#7a4a2a"/><path d="M486 246v-16" stroke="#5a3a2a" stroke-width="1.5"/><path d="M487 232l12 10h-12z" fill="#f4f0e6"/>`;
+const salzburg = () => `${sky('szS', [[0, '#6fa6dc'], [1, '#e4f0fa']])}${cloud(560, 50, .9)}
+  <path d="M0 150Q120 60 260 70Q360 80 440 150z" fill="#6a8a5a"/><path d="M110 92h250v26H110z" fill="#f0ece2"/>${crenel(110, 92, 250, '#f0ece2', 22)}
+  <rect x="170" y="44" width="110" height="52" fill="#f4f0e6"/>${wins(180, 56, 6, 2, 17, 18, 7, 9, '#6a5a48')}<path d="M166 46l59 -18l59 18z" fill="#a0402a"/><rect x="250" y="22" width="20" height="30" fill="#f4f0e6"/><path d="M248 22l12 -14l12 14z" fill="#a0402a"/>
+  <rect x="0" y="150" width="640" height="56" fill="#ddd0b8"/>
+  ${Array.from({ length: 14 }, (_, i) => { const x = i * 46, h = 22 + (i * 11) % 20; return `<rect x="${x}" y="${206 - h}" width="44" height="${h}" fill="${['#f2e6cc', '#e8d4b0', '#f6eedc'][i % 3]}"/>${wins(x + 6, 212 - h, 4, 1, 9, 0, 5, 7, '#6a5a48')}`; }).join('')}
+  <rect x="420" y="110" width="90" height="70" fill="#f4f0e6"/>${dome(465, 110, 28, '#4f9a7a')}${[426, 504].map(x => `<rect x="${x - 10}" y="96" width="20" height="84" fill="#f4f0e6"/><path d="M${x - 11} 96q11 -26 22 0z" fill="#4f9a7a"/>`).join('')}<path d="M465 82v-14" stroke="#d9a521" stroke-width="2"/>
+  <path d="M90 196L230 106" stroke="#5a4a3a" stroke-width="4"/><g transform="rotate(-33 150 158)"><rect x="136" y="146" width="30" height="16" rx="3" fill="#c0392b"/><rect x="141" y="149" width="20" height="6" fill="#cfe8f5"/></g>
+  ${water(206, '#5a8aa0', '#3a6a82', '#fff', 1)}`;
+const innsbruck = () => `${sky('ibS', [[0, '#5d9fdc'], [1, '#dcecf8']])}
+  ${peak(90, 170, 130, 150, '#7a8a9a')}${peak(300, 170, 150, 170, '#6a7a8a')}${peak(520, 170, 140, 170, '#7a8a9a')}<path d="M0 170q320 -30 640 0v20H0z" fill="#4f7a4a"/>${forest(176, 14, 22, '#2f5a3a', 9)}
+  ${Array.from({ length: 7 }, (_, i) => { const x = 10 + i * 90, c = ['#e8b0a0', '#f2d890', '#b8d0e0', '#f4f0e6', '#d0e0b0', '#f2c0a0', '#e8d8f0'][i]; return `<rect x="${x}" y="150" width="86" height="130" fill="${c}"/><path d="M${x - 2} 150l45 -28l45 28z" fill="#8a4a3a"/>${wins(x + 12, 166, 4, 4, 18, 26, 8, 14, '#5a4a3a')}`; }).join('')}
+  <rect x="280" y="190" width="80" height="60" fill="#f0e6d0"/><rect x="284" y="196" width="72" height="22" fill="#c8b898"/>${[296, 320, 344].map(x => `<rect x="${x - 6}" y="222" width="12" height="18" fill="#7a5a3a"/>`).join('')}
+  <path d="M276 190L290 150H350L364 190z" fill="#f2c430"/>${Array.from({ length: 8 }, (_, i) => `<path d="M${282 + i * 10} 186l${3 + i * .3} -32" stroke="#c89410" stroke-width="1.4"/>`).join('')}<path d="M290 150h60" stroke="#ffe680" stroke-width="2"/>
+  ${sun(600, 40, 14, '#fff3b0', .5)}<path d="M300 162l6 -4M330 160l6 -6" stroke="#fff8c8" stroke-width="2" opacity=".8"/>`;
+const grossglockner = () => `${sky('ggS', [[0, '#3f86d0'], [1, '#d6eaf8']])}${cloud(110, 60, .8)}${cloud(560, 80, .9)}
+  ${peak(160, 210, 120, 160, '#6a7a8a')}<path d="M220 210L330 24L460 210z" fill="#5a6878"/><path d="M290 92L330 24L372 96l-14 10l-14 -16l-16 18l-14 -12z" fill="#f4f7fb"/>${peak(540, 210, 130, 150, '#6a7a8a')}
+  <path d="M300 210Q330 150 360 140Q390 150 400 210z" fill="#dfeef8"/><path d="M320 200q20 -30 50 -40" stroke="#b6d4e8" stroke-width="3" fill="none"/>
+  <path d="M0 280V200q320 -30 640 0V280z" fill="#6a9a4a"/>
+  <path d="M40 280L520 262L120 246L470 232L200 218L400 206" stroke="#7a7068" stroke-width="9" fill="none" stroke-linejoin="round"/><path d="M40 280L520 262L120 246L470 232L200 218L400 206" stroke="#f4f0e6" stroke-width="1.2" stroke-dasharray="6 6" fill="none"/>
+  <g transform="translate(580 256)"><ellipse cx="0" cy="0" rx="12" ry="14" fill="#9a7a52"/><circle cx="0" cy="-16" r="8" fill="#a88a60"/><circle cx="-3" cy="-18" r="1.4" fill="#222"/><circle cx="3" cy="-18" r="1.4" fill="#222"/><ellipse cx="0" cy="-4" rx="6" ry="8" fill="#c8ac80"/></g>
+  <rect x="436" y="226" width="22" height="10" rx="3" fill="#c0392b"/><circle cx="441" cy="237" r="3" fill="#222"/><circle cx="453" cy="237" r="3" fill="#222"/>`;
+const graz = () => `${sky('grS', [[0, '#79b0e2'], [1, '#e8f3fb']])}${cloud(110, 40, .8)}
+  <path d="M140 200Q220 70 300 60Q380 70 470 200z" fill="#5f8f4a"/>${forest(110, 6, 24, '#3f6a3a', 12).replace(/translate\((\d+)/g, (m, x) => `translate(${220 + +x % 170}`)}
+  <rect x="280" y="40" width="44" height="54" fill="#f4f0e6"/><path d="M272 40h60l-6 -10h-48z" fill="#8a5a3a"/><path d="M276 30L302 8L328 30z" fill="#5a4a3a"/>
+  <circle cx="302" cy="64" r="14" fill="#fff" stroke="#2a2a2a" stroke-width="2.5"/><path d="M302 64v-12M302 64l5 4" stroke="#2a2a2a" stroke-width="2" stroke-linecap="round"/><path d="M280 88h44v6h-44z" fill="#8a5a3a"/>
+  ${Array.from({ length: 15 }, (_, i) => { const x = i * 44, h = 26 + (i * 17) % 24; return `<rect x="${x}" y="${232 - h}" width="42" height="${h}" fill="${['#f2e6cc', '#e8d0b0', '#f6eedc'][i % 3]}"/><path d="M${x - 2} ${232 - h}h46l-8 -12h-30z" fill="#b8482a"/>`; }).join('')}
+  ${water(232, '#6a9a8a', '#4a7a6a', '#fff', 4)}
+  <path d="M470 232q-10 -60 70 -64q80 4 70 64z" fill="#3f78c8"/>${[500, 530, 560, 590].map((x, i) => `<path d="M${x} ${178 - (i % 2) * 6}l${6 - i * 2} -22" stroke="#3f78c8" stroke-width="9" stroke-linecap="round"/>`).join('')}<path d="M490 210q50 -30 110 0" stroke="#6aa0e8" stroke-width="2" fill="none" opacity=".7"/>`;
+const bregenz = () => `${sky('bzS', [[0, '#1f2a4f'], [.6, '#5a4a7a'], [1, '#d88a6a']])}${stars(16, 5, 80)}
+  <path d="M0 150Q120 90 260 120Q420 70 640 140V160H0z" fill="#2f3a4a"/>
+  ${water(160, '#2a3a5a', '#1a2846', '#e8a080', 5)}
+  <g transform="translate(330 150)"><ellipse cx="0" cy="0" rx="120" ry="64" fill="#f4f0e6"/><circle cx="0" cy="0" r="46" fill="#4a8ac0"/><circle cx="0" cy="0" r="22" fill="#141820"/><circle cx="12" cy="-12" r="7" fill="#fff" opacity=".9"/><path d="M-124 0q124 -96 248 0" stroke="#2a2a2a" stroke-width="8" fill="none"/></g>
+  <rect x="200" y="210" width="260" height="10" fill="#4a4a54"/>${[220, 330, 440].map(x => `<path d="M${x} 220v40" stroke="#4a4a54" stroke-width="5"/>`).join('')}
+  ${[250, 290, 370, 410].map(x => `<path d="M${x} 214l-30 -90" stroke="#ffe8a0" stroke-width="4" opacity=".25"/>`).join('')}
+  <path d="M0 280V250l120 -40h20v70z" fill="#3a3640"/>${Array.from({ length: 6 }, (_, i) => `<path d="M${10 + i * 20} ${276 - i * 7}h${130 - i * 20}" stroke="#ffd98a" stroke-width="1.5" opacity=".5"/>`).join('')}
+  <g opacity=".3" transform="matrix(1 0 0 -.4 0 296)"><ellipse cx="330" cy="150" rx="120" ry="64" fill="#f4f0e6"/></g>`;
+const neusiedlersee = () => `${sky('nsdS', [[0, '#7ab6e6'], [1, '#f2f6f0']])}${cloud(140, 50, .9)}${cloud(470, 70, .7)}${sun(560, 44, 16, '#fff3b0', .4)}
+  <path d="M0 150q320 -14 640 0v10H0z" fill="#8aa86a"/>${water(156, '#7ab0c8', '#5a98b8', '#fff', 6)}
+  ${[[200, 196, 1], [420, 182, .7], [300, 170, .5]].map(([x, y, s]) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-30 0h60l-8 10h-44z" fill="#f4f4f4"/><path d="M0 0v-70" stroke="#5a5a5a" stroke-width="2"/><path d="M2 -68L36 -4H2z" fill="#fff"/><path d="M-2 -60L-24 -6H-2z" fill="#e85a4a"/></g>`).join('')}
+  ${Array.from({ length: 40 }, (_, i) => { const x = (i * 29) % 640, h = 40 + (i * 13) % 30; return `<path d="M${x} 280q${(i % 3) - 1} ${-h / 2} ${4 - (i % 5)} ${-h}" stroke="${i % 2 ? '#a89a5a' : '#c8b878'}" stroke-width="3" fill="none"/><ellipse cx="${x + 4 - (i % 5)}" cy="${280 - h}" rx="3" ry="9" fill="#8a6a3a"/>`; }).join('')}
+  <rect x="540" y="200" width="70" height="80" fill="#f2e6cc"/><path d="M534 200l41 -26l41 26z" fill="#b8482a"/><rect x="590" y="166" width="12" height="20" fill="#e8dcc0"/>
+  <ellipse cx="596" cy="164" rx="18" ry="6" fill="#8a6a3a"/><g transform="translate(596 160)"><ellipse cx="0" cy="-12" rx="10" ry="7" fill="#fff"/><path d="M-6 -12h-6" stroke="#222" stroke-width="5"/><path d="M8 -16l2 -16" stroke="#fff" stroke-width="3"/><circle cx="10" cy="-34" r="4" fill="#fff"/><path d="M13 -34l14 3" stroke="#e8502a" stroke-width="2.5"/><path d="M-2 -6v8M2 -6v8" stroke="#e8502a" stroke-width="1.5"/></g>`;
+
 export const SIGHTS_ART = {
   'sight-en-bigben': { draw: bigben, label: 'Биг-Бен и Вестминстерский дворец над Темзой на закате' },
   'sight-en-tower': { draw: towerLondon, label: 'Белая башня Тауэра за крепостной стеной, флаг и вороны' },
@@ -386,6 +454,15 @@ export const SIGHTS_ART = {
   'sight-de-speicherstadt': { draw: speicherstadt, label: 'Кирпичные склады Шпайхерштадта над каналом ночью' },
   'sight-de-zugspitze': { draw: zugspitze, label: 'Вершина Цугшпитце с золотым крестом и канатной дорогой' },
   'sight-de-schoenbrunn': { draw: schoenbrunn, label: 'Жёлтый дворец Шёнбрунн, парк и Глориетта на холме' },
+  'sight-de-stephansdom': { draw: stephansdom, label: 'Собор Святого Стефана: высокая готическая башня и пёстрая черепичная крыша' },
+  'sight-de-melk': { draw: melk, label: 'Жёлтое аббатство Мельк с зелёным куполом над Дунаем, виноградники и цветущие абрикосы' },
+  'sight-de-hallstatt': { draw: hallstatt, label: 'Домики и острый шпиль Гальштата у горного озера' },
+  'sight-de-salzburg': { draw: salzburg, label: 'Крепость Хоэнзальцбург на холме, фуникулёр и купола собора над рекой' },
+  'sight-de-innsbruck': { draw: innsbruck, label: 'Золотая крыша на эркере среди пёстрых домов Инсбрука под горами' },
+  'sight-de-grossglockner': { draw: grossglockner, label: 'Снежная вершина Гросглоккнера, ледник, серпантин и сурок' },
+  'sight-de-graz': { draw: graz, label: 'Часовая башня на горе Шлосберг, красные крыши и синий Кунстхаус у реки' },
+  'sight-de-bregenz': { draw: bregenz, label: 'Огромный глаз — декорация сцены на Боденском озере вечером' },
+  'sight-de-neusiedlersee': { draw: neusiedlersee, label: 'Парусники на мелком озере, камыши и аист в гнезде на трубе' },
   'sight-de-matterhorn': { draw: matterhorn, label: 'Пирамида Маттерхорна отражается в горном озере' },
   'sight-de-rheinfall': { draw: rheinfall, label: 'Рейнский водопад со скалой посередине и замок на берегу' },
   'sight-el-akropoli': { draw: akropoli, label: 'Парфенон на холме Акрополя, оливы и кипарисы' },
