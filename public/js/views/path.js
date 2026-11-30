@@ -3,7 +3,8 @@ import { store } from '../store.js';
 import { esc, $, $$, icon, plural, toast, modal, mascot } from '../ui.js';
 import * as G from '../game.js';
 import { L, LANGS, switchLang } from '../lang.js';
-import { buildTrail, chunkWords } from '../trail.js';
+import { buildTrail, chunkWords, TRACKS, availableTracks, pickTrack, trackOf } from '../trail.js';
+import { hasPlacement } from './placement.js';
 import { sat } from '../pimfx.js';
 import { ensureDefs, chestSvg, bigItem, smallItem, use, stream, rnd } from '../trail-art.js';
 
@@ -28,12 +29,17 @@ export function renderPath(main) {
   ensureDefs();
   const draw = () => {
     const lang = L();
-    const tr = buildTrail(lang, { words: s.words, readTexts: s.readTexts, grammar: s.grammar }, s.chests);
+    const placed = s.placement?.[lang.id] || null, chosen = s.trailTrack?.[lang.id] || null;
+    const track = pickTrack(lang, placed, chosen), tracks = availableTracks(lang);
+    const mine = trackOf(placed?.level), T = TRACKS.find(t => t.id === track);
+    const tr = buildTrail(lang, { words: s.words, readTexts: s.readTexts, grammar: s.grammar }, s.chests, track);
     const pim = sat();
     main.innerHTML = `
     <section class="band path-head">
-      <div class="sec-head"><h1>Тропа <span class="muted small-h">· ${esc(lang.name)}</span></h1>${viewToggle('path')}</div>
-      <p class="lead">Весь курс — одна сказочная дорожка через джунгли. Проходите шаги: учите порции слов, читайте тексты, проходите уроки. В конце каждой главы ждёт сундук с яблоками для Кирпи.</p>
+      <div class="sec-head"><h1>Тропа${T ? ` ${T.label}` : ''} <span class="muted small-h">· ${esc(lang.name)}</span></h1>${viewToggle('path')}</div>
+      <p class="lead">У каждого уровня своя сказочная дорожка через джунгли: наборы слов, тексты и уроки только этого уровня. Проходите шаги, а в конце каждой главы ждёт сундук с яблоками для Кирпи.</p>
+      ${tracks.length > 1 ? `<div class="track-pick" role="tablist" aria-label="Тропа по уровню">${tracks.map(id => { const t = TRACKS.find(x => x.id === id); return `<button role="tab" class="chip ${id === track ? 'on' : ''}" aria-selected="${id === track}" data-track="${id}"><b>${t.label}</b> ${t.name}${id === mine ? ' · ваш уровень' : ''}</button>`; }).join('')}</div>` : ''}
+      ${!placed && hasPlacement() ? `<p class="muted track-tip">Уровень пока не определён, поэтому открыта тропа для начинающих. <a href="#test">Пройдите тест или выберите уровень</a>, и Лингва откроет тропу вашего уровня.</p>` : mine && T && track !== mine && tracks.includes(mine) ? `<p class="muted track-tip">Ваш уровень ${esc(placed.level)}, а сейчас открыта тропа ${T.label}. <button class="link" data-track="${mine}">Вернуться к своей тропе</button></p>` : ''}
       <div class="path-stats">
         <div><b>${tr.done}<small>/${tr.total}</small></b><span>шагов пройдено</span><i class="bar"><i style="width:${tr.total ? (tr.done / tr.total) * 100 : 0}%"></i></i></div>
         <div><b>${tr.chestsOpened}<small>/${tr.chests}</small></b><span>сундуков открыто${tr.chestsReady ? ` · <em>${tr.chestsReady} ждёт!</em>` : ''}</span></div>
@@ -110,6 +116,11 @@ export function renderPath(main) {
 
     const toCurrent = (smooth = true) => $('.node.current', box)?.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' });
     $('#to-current') && ($('#to-current').onclick = () => toCurrent());
+    $$('[data-track]', main).forEach(b => b.onclick = () => {
+      if (b.dataset.track === track) return;
+      s.trailTrack = { ...(s.trailTrack || {}), [lang.id]: { track: b.dataset.track, at: Date.now() } };
+      store.save(); cleanupRo(); toCurrentFn = draw(); setTimeout(() => toCurrentFn(false), 60);
+    });
     $$('.langs .chip', main).forEach(b => b.onclick = () => { if (switchLang(b.dataset.l)) { toast(`Учим: ${L().acc}`); cleanupRo(); draw(); } });
 
     box.onclick = e => {
@@ -121,9 +132,9 @@ export function renderPath(main) {
     return toCurrent;
   };
 
-  let cleanupRo = () => {};
-  const toCurrent = draw();
-  setTimeout(() => toCurrent(false), 60);
+  let cleanupRo = () => {}, toCurrentFn = () => {};
+  toCurrentFn = draw();
+  setTimeout(() => toCurrentFn(false), 60);
   return () => cleanupRo();
 
   function openChest(id, tr, el) {

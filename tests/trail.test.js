@@ -72,3 +72,70 @@ test('Настоящий английский курс собирается в �
   const ids = t.chapters.flatMap(c => c.items.map(i => i.id));
   assert.equal(new Set(ids).size, ids.length, 'id шагов уникальны');
 });
+
+import { TRACKS, trackOf, setLevel, trackContent, availableTracks, pickTrack } from '../public/js/trail.js';
+import * as de from '../public/js/data/de/dictionary.js';
+import { TEXTS as deTexts } from '../public/js/data/de/texts.js';
+import { COURSES as deCourses, ALL_LESSONS as deLessons } from '../public/js/data/de/grammar.js';
+import { COURSES } from '../public/js/data/grammar.js';
+
+test('Уровень ученика и материала превращается в тропу', () => {
+  assert.equal(trackOf('A0'), 'A1');
+  assert.equal(trackOf('A1'), 'A1');
+  assert.equal(trackOf('A2–B1'), 'A2');
+  assert.equal(trackOf('B1'), 'B1');
+  assert.equal(trackOf('C1'), 'B2');
+  assert.equal(trackOf(null), null);
+  assert.deepEqual(TRACKS.map(t => t.label), ['A0–A1', 'A2', 'B1', 'B2–C1']);
+});
+
+test('Наборы слов получают уровень: базовые A1, продвинутые B2, явный уровень важнее', () => {
+  const l = { SET_INFO: { core: {}, verbs2: {}, advVerbs: {}, society: {}, x: { level: 'C1' } } };
+  assert.equal(setLevel(l, 'core'), 'A1');
+  assert.equal(setLevel(l, 'verbs2'), 'A2');
+  assert.equal(setLevel(l, 'society'), 'B1');
+  assert.equal(setLevel(l, 'advVerbs'), 'B2');
+  assert.equal(setLevel(l, 'x'), 'C1');
+});
+
+const enLang = { id: 'en', SETS: en.SETS, SET_INFO: en.SET_INFO, TEXTS, COURSES, ALL_LESSONS };
+
+test('Тропа уровня содержит только материалы этого уровня', () => {
+  const c = trackContent(enLang);
+  for (const t of TRACKS) {
+    const tr = buildTrail(enLang, {}, {}, t.id);
+    assert.ok(tr.total > 0, t.id);
+    for (const it of tr.chapters.flatMap(ch => ch.items)) {
+      if (it.type === 'text') assert.equal(trackOf(it.level), t.id, it.title);
+      if (it.type === 'words') assert.ok(c[t.id].sets.includes(it.set));
+      if (it.type === 'chest') assert.ok(it.id.startsWith(`en:${t.id}:`));
+    }
+  }
+  assert.ok(c.A1.sets.includes('core') && c.B2.sets.includes('advVerbs'));
+  // вместе тропы покрывают весь курс, без повторов
+  const all = TRACKS.flatMap(t => c[t.id].sets);
+  assert.equal(all.length, new Set(all).size);
+  assert.equal(all.length, Object.values(en.SETS).filter(x => x.length).length);
+  assert.equal(TRACKS.reduce((a, t) => a + c[t.id].texts.length, 0), TEXTS.length);
+  assert.equal(TRACKS.reduce((a, t) => a + c[t.id].lessons.length, 0), ALL_LESSONS.length);
+});
+
+test('Тропа ученика: по тесту, ручной выбор после теста, ближайшая доступная', () => {
+  assert.equal(pickTrack(enLang, null, null), 'A1');
+  assert.equal(pickTrack(enLang, { level: 'B1', at: 10 }, null), 'B1');
+  assert.equal(pickTrack(enLang, { level: 'C1', at: 10 }, null), 'B2');
+  assert.equal(pickTrack(enLang, { level: 'B1', at: 10 }, { track: 'A2', at: 20 }), 'A2');
+  // тест пройден заново после ручного выбора — снова тропа по уровню
+  assert.equal(pickTrack(enLang, { level: 'B1', at: 30 }, { track: 'A2', at: 20 }), 'B1');
+  // у языка нет продвинутой тропы — берём ближайшую ниже
+  const small = { id: 's', SETS: { core: ['a'], verbs2: ['b'] }, SET_INFO: { core: {}, verbs2: {} } };
+  assert.deepEqual(availableTracks(small), ['A1', 'A2']);
+  assert.equal(pickTrack(small, { level: 'C1', at: 1 }, null), 'A2');
+});
+
+test('Немецкий: у каждой тропы свои шаги', () => {
+  const lang = { id: 'de', SETS: de.SETS, SET_INFO: de.SET_INFO, TEXTS: deTexts, COURSES: deCourses, ALL_LESSONS: deLessons };
+  assert.deepEqual(availableTracks(lang), ['A1', 'A2', 'B1', 'B2']);
+  const ids = TRACKS.map(t => new Set(buildTrail(lang, {}, {}, t.id).chapters.flatMap(c => c.items.map(i => i.id))));
+  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) assert.ok(![...ids[i]].some(x => ids[j].has(x)));
+});

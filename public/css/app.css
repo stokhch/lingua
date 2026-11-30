@@ -809,6 +809,8 @@ a.pill{text-decoration:none;color:inherit}.top a.pill:hover{background:rgba(255,
 .path-stats span{display:block;color:var(--muted);font-size:14px}.path-stats em{font-style:normal;color:var(--gold-ink);font-weight:800}
 .path-stats .bar{margin-top:6px;width:170px}
 .path-stats .langs{display:flex;gap:6px;margin-left:auto}.path-stats .langs .chip{min-height:36px;padding:0 12px}
+.track-pick{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.track-pick .chip{min-height:38px;padding:0 14px}.track-pick .chip b{font-weight:900;margin-right:2px}
+.track-tip{margin:0 0 12px}
 .trail-band{padding-top:0}
 .trail{position:relative;max-width:720px;margin:0 auto;border-radius:28px;overflow:hidden;border:1px solid var(--line);
   background:radial-gradient(light-dark(rgba(47,154,76,.10),rgba(134,220,157,.07)) 2px,transparent 2.5px) 0 0/34px 34px,linear-gradient(180deg,light-dark(#eef5dc,#132a1b),light-dark(#e4efcc,#10241a))}
