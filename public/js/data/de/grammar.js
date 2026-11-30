@@ -1,8 +1,10 @@
 // Грамматика немецкого: теория по-русски + упражнения. Тексты написаны для Лингвы.
 // Тип упражнения: choice (выбрать вариант) или input (вписать ответ; допустимы варианты через "/").
+// Курс подготовки к австрийскому тесту на гражданство — в grammar-stb-at.js.
 import { ADV_COURSES } from './grammar-advanced.js';
 // Курс подготовки к тесту на гражданство (Einbürgerungstest) — в grammar-einb.js.
 import { EINB_COURSES } from './grammar-einb.js';
+import { STB_AT_COURSES } from './grammar-stb-at.js';
 export const COURSES = [
   {
     id: 'de-start', title: 'Старт: читаем, здороваемся, считаем', level: 'A0',
@@ -587,7 +589,9 @@ export const COURSES = [
   },
   // B2–C1 (grammar-advanced.js)
   ...ADV_COURSES,
-  ...EINB_COURSES
+  ...EINB_COURSES,
+  // Тест на гражданство Австрии (grammar-stb-at.js)
+  ...STB_AT_COURSES
 ];
 
 export const ALL_LESSONS = COURSES.flatMap(c => c.lessons.map(l => ({ ...l, course: c.id })));

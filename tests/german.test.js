@@ -86,3 +86,29 @@ test('Немецкий: курс к тесту на гражданство (Einb
   }
   for (const key of ['catalog', 'practice', 'info']) assert.ok(course.lessons.some(l => l.theory.includes(EINB_LINKS[key])), key);
 });
+
+test('Немецкий: курс к австрийскому тесту на гражданство — в тропе B1, ссылки только на официальные сайты', async () => {
+  const { trackContent } = await import('../public/js/trail.js');
+  const { STB_AT_LINKS } = await import('../public/js/data/de/grammar-stb-at.js');
+  const course = COURSES.find(c => c.id === 'de-stb-at');
+  assert.ok(course, 'курс de-stb-at');
+  assert.equal(course.level, 'B1');
+  const b1 = trackContent({ id: 'de', SETS, SET_INFO, TEXTS, COURSES, ALL_LESSONS }).B1;
+  for (const id of ['format', 'democracy', 'history-1', 'history-2', 'laender', 'wien', 'words']) {
+    const l = course.lessons.find(x => x.id === `de-stb-at-${id}`);
+    assert.ok(l, id);
+    assert.ok(b1.lessons.some(x => x.id === l.id), l.id);
+    assert.ok(l.exercises.length >= 8, l.id);
+    for (const ex of l.exercises) if (ex.type === 'choice') {
+      assert.ok(ex.options.includes(ex.a), `${l.id}: ${ex.q}`);
+      assert.equal(new Set(ex.options).size, ex.options.length, `${l.id}: ${ex.q}`);
+    }
+  }
+  // внешние ссылки — только на сайты австрийского государства и земель
+  for (const l of course.lessons) for (const [, href] of l.theory.matchAll(/href="(https?:[^"]+)"/g)) {
+    assert.match(href, /^https:\/\/([\w-]+\.)*(gv\.at|burgenland\.at)\//, `${l.id}: ${href}`);
+  }
+  for (const key of Object.keys(STB_AT_LINKS)) {
+    assert.ok(course.lessons.some(l => l.theory.includes(STB_AT_LINKS[key])), key);
+  }
+});
