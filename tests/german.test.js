@@ -112,3 +112,22 @@ test('Немецкий: курс к австрийскому тесту на г�
     assert.ok(course.lessons.some(l => l.theory.includes(STB_AT_LINKS[key])), key);
   }
 });
+
+test('Немецкий: новые наборы A2, B1 и B2 попадают в свои тропы и не повторяют старые темы', async () => {
+  const { trackContent } = await import('../public/js/trail.js');
+  const { LEVEL_INFO } = await import('../public/js/data/de/level-sets.js');
+  const c = trackContent({ id: 'de', SETS, SET_INFO, TEXTS, COURSES, ALL_LESSONS });
+  const want = { A2: ['jobsDe', 'officeDe', 'notfallDe', 'phoneDe'], B1: ['umweltDe', 'charakterDe', 'urlaubDe', 'ernaehrungDe'],
+    B2: ['advHealthDe', 'advTechDe', 'advDebateDe', 'advMediaDe'] };
+  for (const [track, ids] of Object.entries(want)) for (const id of ids) {
+    assert.ok(c[track].sets.includes(id), `${id} в тропе ${track}`);
+    assert.ok(SETS[id].length >= 30, id);
+  }
+  assert.deepEqual(Object.keys(LEVEL_INFO).sort(), Object.values(want).flat().sort());
+  // слова новых наборов почти не пересекаются с прежними тематическими наборами
+  const old = new Set(Object.entries(SETS).filter(([id]) => !LEVEL_INFO[id]).flatMap(([, ws]) => ws));
+  for (const id of Object.keys(LEVEL_INFO)) {
+    const dup = SETS[id].filter(w => old.has(w));
+    assert.ok(dup.length <= 3, `${id}: ${dup.join(', ')}`);
+  }
+});

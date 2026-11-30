@@ -6,6 +6,7 @@
 // Ключ блока = тематический набор.
 import { MORE_RAW, MORE_INFO } from './more-sets.js';
 import { ADV_RAW, ADV_INFO } from './advanced-sets.js';
+import { LEVEL_RAW, LEVEL_INFO } from './level-sets.js';
 import { SONG_SETS, WORDS as SONG_WORDS } from './songs.js';
 import { LIBRARY_WORDS, LIBRARY_FORMS } from './library/index.js';
 
@@ -891,6 +892,9 @@ Object.assign(SET_INFO, MORE_INFO);
 // Продвинутые наборы B2–C1 (advanced-sets.js)
 Object.assign(RAW, ADV_RAW);
 Object.assign(SET_INFO, ADV_INFO);
+// Наборы для троп A2, B1 и B2–C1 с явным уровнем (level-sets.js)
+Object.assign(RAW, LEVEL_RAW);
+Object.assign(SET_INFO, LEVEL_INFO);
 // Наборы слов из песен и стихов (songs.js) — после тематических
 for (const [id, s] of Object.entries(SONG_SETS)) {
   RAW[id] = s.words;
