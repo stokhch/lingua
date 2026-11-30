@@ -74,3 +74,24 @@ test('Греческий: библиотека разложена по полк�
   const shelves = new Set(TEXTS.map(shelfOf));
   for (const sh of SHELVES.filter(s => s.id !== 'own')) assert.ok(shelves.has(sh.id), sh.id);
 });
+
+test('Греческий: материалы к экзамену B1 попадают в тропу B1, ссылки уроков ведут на тексты', async () => {
+  const { trackContent } = await import('../public/js/trail.js');
+  const { COURSES } = await import('../public/js/data/el/grammar.js');
+  const b1 = trackContent({ id: 'el', SETS, SET_INFO, TEXTS, COURSES, ALL_LESSONS }).B1;
+  const examSets = Object.keys(SET_INFO).filter(id => id.startsWith('b1_'));
+  assert.ok(examSets.length >= 8);
+  for (const id of examSets) assert.ok(b1.sets.includes(id), id);
+  const examTexts = TEXTS.filter(t => t.topic === 'Экзамен B1');
+  assert.ok(examTexts.length >= 8);
+  for (const t of examTexts) assert.ok(b1.texts.includes(t) && t.translation && t.explain?.length, t.id);
+  const ids = new Set(TEXTS.map(t => t.id));
+  for (const c of COURSES.filter(c => c.id.startsWith('el-b1-'))) {
+    assert.equal(c.level, 'B1');
+    for (const l of c.lessons) {
+      assert.ok(b1.lessons.some(x => x.id === l.id), l.id);
+      assert.ok(l.exercises.length >= 7, l.id);
+      for (const m of l.theory.matchAll(/#read-([\w-]+)/g)) assert.ok(ids.has(m[1]), `${l.id} → ${m[1]}`);
+    }
+  }
+});

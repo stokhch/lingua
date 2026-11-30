@@ -10,8 +10,10 @@ import * as p6 from './part6.js';
 import * as p7 from './part7.js';
 import * as p8 from './part8.js';
 import * as p9 from './part9.js';
+import * as p10 from './part10.js';
 
-const PARTS = [p1, p2, p3, p4, p5, p6, p7, p8, p9];
+// Часть 10 — тема «Экзамен B1»: тексты в формате заданий экзамена на сертификат (задания к ним — в grammar-b1.js)
+const PARTS = [p1, p2, p3, p4, p5, p6, p7, p8, p9, p10];
 // Мифы из частей 1–5 получают из части 8 перевод, пояснения, рисунок и тему «Мифы»
 const MYTH = { topic: 'Мифы', set: p8.MYTH_SET_ID, note: p8.MYTH_NOTE };
 export const LIBRARY = PARTS.flatMap(p => p.TEXTS).map(t => p8.MYTH_EXTRA[t.id] ? { ...t, ...MYTH, ...p8.MYTH_EXTRA[t.id] } : t);
