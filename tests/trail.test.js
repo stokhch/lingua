@@ -139,3 +139,19 @@ test('Немецкий: у каждой тропы свои шаги', () => {
   const ids = TRACKS.map(t => new Set(buildTrail(lang, {}, {}, t.id).chapters.flatMap(c => c.items.map(i => i.id))));
   for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) assert.ok(![...ids[i]].some(x => ids[j].has(x)));
 });
+
+import { levelUp, LEVEL_UP_SHARE } from '../public/js/trail.js';
+
+test('Почти все слова тропы известны — предлагаем следующий уровень', () => {
+  const a1 = [...new Set(trackContent(enLang).A1.sets.flatMap(id => en.SETS[id]))];
+  const upTo = share => Object.fromEntries(a1.slice(0, Math.ceil(a1.length * share)).map((w, i) => [w, i % 2 ? { known: 1 } : learned]));
+  assert.equal(levelUp(enLang, upTo(0.5), null, null), null);
+  const r = levelUp(enLang, upTo(LEVEL_UP_SHARE), null, null);
+  assert.equal(r.track, 'A1');
+  assert.equal(r.next, 'A2');
+  assert.equal(r.level, 'A2');
+  assert.ok(r.share >= LEVEL_UP_SHARE && r.known <= r.total);
+  // на B2–C1 дальше идти некуда
+  const b2 = Object.fromEntries(trackContent(enLang).B2.sets.flatMap(id => en.SETS[id]).map(w => [w, learned]));
+  assert.equal(levelUp(enLang, b2, { level: 'C1', at: 1 }, null), null);
+});

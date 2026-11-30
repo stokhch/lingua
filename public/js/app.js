@@ -29,7 +29,7 @@ import { initSfx, fanfare, sing, soundOn } from './sfx.js';
 import { L, LANGS, switchLang, wordCount, toggleAccent } from './lang.js';
 import { flagsFor } from './flags.js';
 import { dayPlanHtml } from './views/dayplan.js';
-import { renderPlacement, placementBanner, myLevel, hasPlacement } from './views/placement.js';
+import { renderPlacement, placementBanner, myLevel, hasPlacement, levelUpBanner, bindLevelUp } from './views/placement.js';
 import { BOARDS, standing, nudgeText, reminderFor } from './rating.js';
 import { reqButton, bindReqButtons } from './friendreq.js';
 import { tick as restTick, onBreak, breakLeft, normRest, mmss, STUDY_VIEWS, IDLE_MS, TICK_MS, BREAK_MS } from './rest.js';
@@ -276,7 +276,7 @@ function renderHome(main) {
   const ready = c.new + c.learning;
   const { lessons, g } = grammarState(), gp = grammarPlan(lessons, g);
   const R = 70, CIRC = 2 * Math.PI * R;
-  main.innerHTML = `
+  main.innerHTML = `${levelUpBanner()}
   <section class="hero">
     ${lianas(11)}${fernBush(170, 2)}${fernBush(150, 9, 'right')}
     <div class="hero-pic pim-${pim.state}" role="button" tabindex="0" title="Нажмите — Кирпи споёт песенку" aria-label="Ёжик Кирпи: нажмите, чтобы он спел песенку">
@@ -317,6 +317,7 @@ function renderHome(main) {
     ${c.total === 0 ? `<div class="empty"><p>В словаре пока пусто. Начните с набора «${SET_INFO[firstSet].title}» или откройте текст и нажимайте на незнакомые слова.</p><a class="btn" href="#set-${firstSet}">Открыть набор</a></div>` : ''}
   </section>`;
   $('#home-lang').onclick = pickLang;
+  bindLevelUp(main, () => renderHome(main));
   pimSings($('.hero-pic'), mood);
   fillHomeRating();
   return fillInstallCard();
