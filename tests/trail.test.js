@@ -155,3 +155,11 @@ test('Почти все слова тропы известны — предла�
   const b2 = Object.fromEntries(trackContent(enLang).B2.sets.flatMap(id => en.SETS[id]).map(w => [w, learned]));
   assert.equal(levelUp(enLang, b2, { level: 'C1', at: 1 }, null), null);
 });
+
+test('У каждой тропы есть пояснение уровня и примерный объём словаря', async () => {
+  const { TRACKS, LEVEL_GUIDE } = await import('../public/js/trail.js');
+  for (const t of TRACKS) {
+    const g = LEVEL_GUIDE[t.id];
+    assert.ok(g?.can && /\d/.test(g.words), t.id);
+  }
+});
