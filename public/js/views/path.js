@@ -4,7 +4,7 @@ import { esc, $, $$, icon, plural, toast, modal, mascot } from '../ui.js';
 import * as G from '../game.js';
 import { L, LANGS, switchLang } from '../lang.js';
 import { buildTrail, chunkWords, TRACKS, availableTracks, pickTrack, trackOf } from '../trail.js';
-import { hasPlacement } from './placement.js';
+import { hasPlacement, levelUpBanner, bindLevelUp } from './placement.js';
 import { sat } from '../pimfx.js';
 import { ensureDefs, chestSvg, bigItem, smallItem, use, stream, rnd } from '../trail-art.js';
 
@@ -34,7 +34,7 @@ export function renderPath(main) {
     const mine = trackOf(placed?.level), T = TRACKS.find(t => t.id === track);
     const tr = buildTrail(lang, { words: s.words, readTexts: s.readTexts, grammar: s.grammar }, s.chests, track);
     const pim = sat();
-    main.innerHTML = `
+    main.innerHTML = `${levelUpBanner()}
     <section class="band path-head">
       <div class="sec-head"><h1>Тропа${T ? ` ${T.label}` : ''} <span class="muted small-h">· ${esc(lang.name)}</span></h1>${viewToggle('path')}</div>
       <p class="lead">У каждого уровня своя сказочная дорожка через джунгли: наборы слов, тексты и уроки только этого уровня. Проходите шаги, а в конце каждой главы ждёт сундук с яблоками для Кирпи.</p>
@@ -116,6 +116,7 @@ export function renderPath(main) {
 
     const toCurrent = (smooth = true) => $('.node.current', box)?.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' });
     $('#to-current') && ($('#to-current').onclick = () => toCurrent());
+    bindLevelUp(main, () => { cleanupRo(); toCurrentFn = draw(); });
     $$('[data-track]', main).forEach(b => b.onclick = () => {
       if (b.dataset.track === track) return;
       s.trailTrack = { ...(s.trailTrack || {}), [lang.id]: { track: b.dataset.track, at: Date.now() } };

@@ -811,6 +811,12 @@ a.pill{text-decoration:none;color:inherit}.top a.pill:hover{background:rgba(255,
 .path-stats .langs{display:flex;gap:6px;margin-left:auto}.path-stats .langs .chip{min-height:36px;padding:0 12px}
 .track-pick{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.track-pick .chip{min-height:38px;padding:0 14px}.track-pick .chip b{font-weight:900;margin-right:2px}
 .track-tip{margin:0 0 12px}
+.level-up{display:flex;gap:18px;align-items:center;padding:18px 22px;border-radius:22px;background:linear-gradient(135deg,#fff3c4,#ffe08a);border:3px solid var(--gold-ink,#b8860b);color:#2a2410;box-shadow:0 6px 0 #0000001a;animation:lu-pulse 2.4s ease-in-out infinite}
+.level-up .lu-text{display:flex;flex-direction:column;gap:6px;flex:1;min-width:0}.level-up .lu-text>b{font-size:21px;font-weight:900;line-height:1.2}
+.level-up .lu-text>span{font-size:15px;color:#4a4020}.level-up .bar{max-width:320px}.level-up .row{margin-top:6px;flex-wrap:wrap;align-items:center}.level-up .link{color:#4a4020}
+@keyframes lu-pulse{0%,100%{box-shadow:0 6px 0 #0000001a}50%{box-shadow:0 6px 0 #0000001a,0 0 0 6px #f4c43055}}
+@media (prefers-reduced-motion:reduce){.level-up{animation:none}}
+@media (max-width:640px){.level-up{flex-direction:column;align-items:flex-start;padding:16px}.level-up .lu-text>b{font-size:19px}}
 .trail-band{padding-top:0}
 .trail{position:relative;max-width:720px;margin:0 auto;border-radius:28px;overflow:hidden;border:1px solid var(--line);
   background:radial-gradient(light-dark(rgba(47,154,76,.10),rgba(134,220,157,.07)) 2px,transparent 2.5px) 0 0/34px 34px,linear-gradient(180deg,light-dark(#eef5dc,#132a1b),light-dark(#e4efcc,#10241a))}

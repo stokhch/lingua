@@ -148,3 +148,18 @@ export function buildTrail(lang, data, opened = {}, track = null) {
     chestsReady: chests.filter(c => c.ready && !c.opened).length
   };
 }
+
+// Пора на следующий уровень? Ученик знает (выучил или отметил «Уже знаю») почти все слова своей тропы.
+// Возвращает { track, next, level, known, total, share } или null.
+export const LEVEL_UP_SHARE = 0.9;
+export function levelUp(lang, words, placed, chosen) {
+  const track = pickTrack(lang, placed, chosen);
+  const av = availableTracks(lang), next = av[av.indexOf(track) + 1];
+  if (!track || !next) return null;
+  const list = [...new Set(trackContent(lang)[track].sets.flatMap(id => lang.SETS[id]))];
+  if (!list.length) return null;
+  const known = list.filter(w => words?.[w]?.srs || words?.[w]?.known).length;
+  const share = known / list.length;
+  if (share < LEVEL_UP_SHARE) return null;
+  return { track, next, level: TRACKS.find(t => t.id === next).cover[0], known, total: list.length, share };
+}

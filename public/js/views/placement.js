@@ -6,6 +6,7 @@ import { speak } from '../speech.js';
 import { L } from '../lang.js';
 import { BANKS, LEVEL_NAMES, PURPOSES, PACES } from '../data/leveltest.js';
 import { BLOCK, PASS, nextStep, pickByLevel, levelRank } from '../placement.js';
+import { levelUp, TRACKS } from '../trail.js';
 
 export const myLevel = () => store.state.placement?.[L().id]?.level || null;
 export const hasPlacement = () => !!BANKS[L().id];
@@ -15,6 +16,46 @@ export const levelLabel = lv => `${lv} · ${LEVEL_NAMES[lv] || ''}`;
 export function placementBanner() {
   if (myLevel() || !hasPlacement()) return '';
   return `<section class="band"><a class="action primary placement-cta" href="#test">${icon('bolt')}<div><b>Узнайте свой уровень за 3 минуты</b><span>Короткий тест по словам подскажет, с каких текстов, уроков и наборов начать</span></div></a></section>`;
+}
+
+// Ученик знает почти все слова своей тропы — настойчиво зовём на тест и на следующий уровень.
+// «Напомнить позже» прячет приглашение на SNOOZE_DAYS дней; потом оно появляется снова.
+const SNOOZE_DAYS = 3;
+export function levelUpInfo() {
+  const s = store.state, lang = L();
+  const r = levelUp(lang, s.words, s.placement?.[lang.id], s.trailTrack?.[lang.id]);
+  if (!r) return null;
+  const sn = s.levelUpSnooze?.[lang.id];
+  if (sn && sn.track === r.track && sn.until > Date.now()) return null;
+  return r;
+}
+export function levelUpBanner() {
+  const r = levelUpInfo();
+  if (!r) return '';
+  const cur = TRACKS.find(t => t.id === r.track), nx = TRACKS.find(t => t.id === r.next);
+  const pct = Math.floor(r.share * 100);
+  return `<section class="band"><div class="level-up" role="status">
+    ${mascot('happy', 84)}
+    <div class="lu-text"><b>Вы знаете ${pct}% слов уровня ${cur.label}!</b>
+      <span>${r.known} из ${r.total} слов этой тропы уже выучены или отмечены «Уже знаю». Похоже, этот уровень вам уже мал: пройдите тест за 3 минуты или сразу переходите на тропу ${nx.label}.</span>
+      <i class="bar"><i style="width:${pct}%"></i></i>
+      <div class="row gap"><a class="btn" href="#test">${icon('bolt')} Пройти тест</a><button class="btn ghost" data-lu="go">Перейти на ${nx.label}</button><button class="link" data-lu="later">Напомнить позже</button></div>
+    </div></div></section>`;
+}
+// Кнопки приглашения; after — что сделать после нажатия (перерисовать экран)
+export function bindLevelUp(root, after) {
+  root.querySelectorAll('[data-lu]').forEach(b => b.onclick = () => {
+    const r = levelUpInfo(); if (!r) return;
+    const s = store.state, id = L().id;
+    if (b.dataset.lu === 'go') {
+      s.placement = { ...(s.placement || {}), [id]: { level: r.level, at: Date.now(), manual: true } };
+      toast(`Новый уровень: ${r.level}. Открыта тропа ${TRACKS.find(t => t.id === r.next).label}`);
+    } else {
+      s.levelUpSnooze = { ...(s.levelUpSnooze || {}), [id]: { track: r.track, until: Date.now() + SNOOZE_DAYS * 864e5 } };
+    }
+    store.save();
+    after?.();
+  });
 }
 
 export function renderPlacement(main) {
