@@ -1,6 +1,7 @@
 // Новогреческо-русский словарь Лингвы: наборы слов, поиск начальной формы для перевода по клику.
 import { RAW } from './words.js';
 import { MORE_RAW, MORE_INFO } from './more-sets.js';
+import { EXAM_RAW, EXAM_INFO } from './exam-sets.js';
 import { LIBRARY_WORDS, LIBRARY_FORMS, SONG_SETS, MYTH_SET } from './library/index.js';
 
 export const SET_INFO = {
@@ -153,6 +154,9 @@ corfu|Корфу — иностранное название Керкиры (о�
 // Дополнительные тематические наборы (more-sets.js) — после основных
 Object.assign(RAW, MORE_RAW);
 Object.assign(SET_INFO, MORE_INFO);
+// Наборы для подготовки к экзамену B1 (exam-sets.js) — попадают в тропу B1
+Object.assign(RAW, EXAM_RAW);
+Object.assign(SET_INFO, EXAM_INFO);
 // Наборы слов из песен и стихов библиотеки — после тематических
 for (const [id, s] of Object.entries(SONG_SETS)) {
   RAW[id] = s.words;
