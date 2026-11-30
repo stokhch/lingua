@@ -43,3 +43,14 @@
 | [Решение 21536/22-4-2026, ΦΕΚ Β 2319/2026](https://www.ypes.gr/wp-content/uploads/2026/04/apof21536-20260422.pdf) | Структура экзамена: разделы, число вопросов, длительность, размер банка |
 | [Инструкция для кандидатов](https://exetaseis-ithageneia.ypes.gr/20240710_Odigies.pdf) | Порядок подачи заявления, пошлина |
 | [Страница процедуры в реестре Mitos](https://mitos.gov.gr/index.php/%CE%94%CE%94:%CE%95%CE%BE%CE%B5%CF%84%CE%AC%CF%83%CE%B5%CE%B9%CF%82_%CE%B1%CF%80%CF%8C%CE%BA%CF%84%CE%B7%CF%83%CE%B7%CF%82_%CE%A0%CE%B9%CF%83%CF%84%CE%BF%CF%80%CE%BF%CE%B9%CE%B7%CF%84%CE%B9%CE%BA%CE%BF%CF%8D_%CE%95%CF%80%CE%AC%CF%81%CE%BA%CE%B5%CE%B9%CE%B1%CF%82_%CE%93%CE%BD%CF%8E%CF%83%CE%B5%CF%89%CE%BD_%CE%B3%CE%B9%CE%B1_%CE%A0%CE%BF%CE%BB%CE%B9%CF%84%CE%BF%CE%B3%CF%81%CE%AC%CF%86%CE%B7%CF%83%CE%B7) | Проходные баллы, обычные месяцы сессий (май и ноябрь) |
+
+## Тест на немецкое гражданство (Einbürgerungstest)
+
+Курс «Тест на гражданство (Einbürgerungstest)» (`public/js/data/de/grammar-einb.js`) ссылается на официальные материалы BAMF. Каталог вопросов открыт для всех, но условий перепечатки на страницах BAMF нет, поэтому его вопросы в Лингву не копировались: тренировочные вопросы написаны заново по тем же темам.
+
+| Источник | Что взято |
+|---|---|
+| [BAMF: Einbürgerung](https://www.bamf.de/DE/Themen/Integration/ZugewanderteTeilnehmende/Einbuergerung/einbuergerung-node.html) | Формат теста (33 вопроса, 60 минут, 17 верных), темы, стоимость, освобождения, экзаменационные центры (ноябрь 2026) |
+| [BAMF: Gesamtfragenkatalog](https://www.bamf.de/SharedDocs/Anlagen/DE/Integration/Einbuergerung/gesamtfragenkatalog-lebenindeutschland.html) (редакция от 26.05.2025) | Размер каталога: 300 общих и 160 вопросов по землям; ссылка на PDF |
+| [BAMF: Online-Testcenter](https://www.bamf.de/DE/Themen/Integration/ZugewanderteTeilnehmende/OnlineTestcenter/online-testcenter-node.html) | Ссылки на тренажёр и пробный тест на oet.bamf.de |
+| [§ 10 StAG](https://www.gesetze-im-internet.de/stag/__10.html) | Условия натурализации: 5 лет, B1, знание правового и общественного порядка; ускоренный путь (абз. 3) отменён |

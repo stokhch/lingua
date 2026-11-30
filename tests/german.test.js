@@ -66,3 +66,23 @@ test('Немецкий: тексты разных уровней с уникал
   for (const lv of ['A0', 'A1', 'A2', 'B1']) assert.ok(TEXTS.filter(t => t.level === lv).length >= 4, lv);
   assert.ok(PHRASES.length >= 60);
 });
+
+test('Немецкий: курс к тесту на гражданство (Einbürgerungstest) — в тропе B1, ссылки на официальные сайты', async () => {
+  const { trackContent } = await import('../public/js/trail.js');
+  const { EINB_LINKS } = await import('../public/js/data/de/grammar-einb.js');
+  const course = COURSES.find(c => c.id === 'de-einb');
+  assert.ok(course, 'курс de-einb');
+  assert.equal(course.level, 'B1');
+  const b1 = trackContent({ id: 'de', SETS, SET_INFO, TEXTS, COURSES, ALL_LESSONS }).B1;
+  for (const id of ['format', 'democracy', 'history', 'society', 'laender', 'language']) {
+    const l = course.lessons.find(x => x.id === `de-einb-${id}`);
+    assert.ok(l, id);
+    assert.ok(b1.lessons.some(x => x.id === l.id), l.id);
+    assert.ok(l.exercises.length >= 8, l.id);
+  }
+  // все внешние ссылки — только на сайты BAMF и официальные тексты законов
+  for (const l of course.lessons) for (const [, href] of l.theory.matchAll(/href="(https?:[^"]+)"/g)) {
+    assert.match(href, /^https:\/\/(www\.bamf\.de|oet\.bamf\.de|www\.gesetze-im-internet\.de)\//, `${l.id}: ${href}`);
+  }
+  for (const key of ['catalog', 'practice', 'info']) assert.ok(course.lessons.some(l => l.theory.includes(EINB_LINKS[key])), key);
+});
