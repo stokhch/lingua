@@ -29,6 +29,7 @@ import { initSfx, fanfare, sing, soundOn } from './sfx.js';
 import { L, LANGS, switchLang, wordCount, toggleAccent } from './lang.js';
 import { flagsFor } from './flags.js';
 import { dayPlanHtml } from './views/dayplan.js';
+import { holidayCard, bindHolidayCard } from './holiday-card.js';
 import { renderPlacement, placementBanner, myLevel, hasPlacement, levelUpBanner, bindLevelUp } from './views/placement.js';
 import { TRACKS, LEVEL_GUIDE, trackOf } from './trail.js';
 import { BOARDS, standing, nudgeText, reminderFor } from './rating.js';
@@ -296,6 +297,7 @@ function renderHome(main) {
       </div>
     </div>
   </section>
+  ${holidayCard()}
   ${plan}
   <section class="band" id="home-rating" hidden></section>
   ${placementBanner()}
@@ -321,6 +323,7 @@ function renderHome(main) {
   $('#home-lang').onclick = pickLang;
   bindLevelUp(main, () => renderHome(main));
   pimSings($('.hero-pic'), mood);
+  bindHolidayCard(main);
   fillHomeRating();
   return fillInstallCard();
 }
