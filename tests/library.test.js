@@ -290,7 +290,7 @@ test('Литература: у каждого языка 10 известных �
   }
 });
 
-test('Достопримечательности: у каждого языка 10 карточек — текст 10+ предложений, перевод, пояснения, слова для перевода по клику и ссылки', async () => {
+test('Достопримечательности: у каждого языка не меньше 10 карточек (у немецкого Австрия во всех землях) — текст 10+ предложений, перевод, пояснения, слова для перевода по клику и ссылки', async () => {
   // конец предложения: . ! ? …, кроме точек после чисел и римских цифр (13. August, I. Ahmet)
   const sentences = s => s.split(/(?<![0-9IVX])[.!?…](?=["»”]?\s|["»”]?$)/).filter(x => x.trim()).length;
   const ids = new Set();
@@ -300,7 +300,7 @@ test('Достопримечательности: у каждого языка 1
     const dict = await import(lang === 'en' ? '../public/js/data/dictionary.js' : `../public/js/data/${lang}/dictionary.js`);
     const lower = dict.lower || (x => x.toLowerCase());
     const textIds = new Set(TEXTS.map(t => t.id));
-    assert.equal(LANDMARKS.length, 10, lang);
+    assert.ok(LANDMARKS.length >= (lang === 'de' ? 19 : 10), lang);
     assert.ok(LANDMARKS_INTRO, lang);
     for (const s of LANDMARKS) {
       assert.match(s.id, new RegExp(`^sight-${lang}-`), s.id);

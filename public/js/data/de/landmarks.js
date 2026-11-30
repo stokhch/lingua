@@ -1,7 +1,7 @@
 // Достопримечательности немецкоязычных стран: Германия, Австрия, Швейцария.
 // Тексты написаны для Лингвы по общедоступным сведениям (энциклопедии, сайты музеев), уровень B1.
 // У каждой карточки: текст 10+ предложений для читалки (перевод по клику), перевод целиком, пояснения, слова и ссылки.
-export const LANDMARKS_INTRO = 'Десять самых известных мест Германии, Австрии и Швейцарии — от Бранденбургских ворот до Маттерхорна.';
+export const LANDMARKS_INTRO = 'Самые известные места Германии, Австрии и Швейцарии — от Бранденбургских ворот до Маттерхорна. Австрия представлена во всех девяти федеральных землях: от Вены и Тироля до Бургенланда и Форарльберга.';
 
 export const LANDMARKS = [
   {
@@ -187,6 +187,213 @@ Hinter dem Schloss liegt ein riesiger Park mit Brunnen, Statuen, einem Labyrinth
     ],
     words: [['herrschten', 'правили'], ['kaiser', 'император'], ['jagd', 'охота'], ['quelle', 'родник, источник'], ['brunnen', 'колодец, фонтан, источник'], ['kaiserin', 'императрица'], ['spiegelsaal', 'зеркальный зал'], ['künstlichen', 'искусственными'], ['ruinen', 'руины'], ['hügel', 'холм'], ['tiergarten', 'зоопарк, зверинец'], ['gegründet', 'основан'], ['weihnachtsmarkt', 'рождественская ярмарка'], ['kostenloses', 'бесплатный']],
     links: [{ title: 'Википедия: Шёнбрунн', href: 'https://ru.wikipedia.org/wiki/Шёнбрунн' }, { title: 'Wikipedia: Schloss Schönbrunn', href: 'https://de.wikipedia.org/wiki/Schloss_Schönbrunn' }, { title: 'Официальный сайт', href: 'https://www.schoenbrunn.at/' }]
+  },
+  {
+    id: 'sight-de-stephansdom', level: 'B1', region: 'Вена, Австрия', title: 'Der Stephansdom', ru: 'Собор Святого Стефана',
+    desc: 'Готический собор в самом центре Вены: башня «Штеффль», пёстрая черепичная крыша и колокол Пуммерин.',
+    body: `Der Stephansdom steht mitten in der Wiener Altstadt und ist das bekannteste Wahrzeichen der Stadt. Die erste Kirche an diesem Ort wurde schon im 12. Jahrhundert geweiht. Ab dem 14. Jahrhundert baute man sie im gotischen Stil um, und dieser Umbau dauerte fast zweihundert Jahre.
+
+Der Südturm ist etwa 136 Meter hoch, und die Wiener nennen ihn liebevoll „Steffl“. Wer 343 Stufen hinaufsteigt, kommt in die alte Türmerstube und blickt über die Dächer der Stadt. Besonders auffällig ist das steile Dach mit rund 230.000 bunten Ziegeln. Auf einer Seite bilden die Ziegel einen Doppeladler, das Wappentier der Habsburger.
+
+Im April 1945, in den letzten Tagen des Zweiten Weltkriegs, geriet der Dom in Brand, und das Dach stürzte ein. Danach halfen alle österreichischen Bundesländer beim Wiederaufbau: Oberösterreich spendete zum Beispiel die neue große Glocke. Diese Glocke heißt Pummerin und gehört zu den größten Glocken Europas. Man hört sie nur zu besonderen Anlässen, etwa in der Silvesternacht. Unter dem Dom liegen Katakomben, in denen früher die Toten der Stadt bestattet wurden. Auch Mozart hat hier 1782 geheiratet.`,
+    translation: `Собор Святого Стефана стоит посреди старого города Вены и является самой известной её достопримечательностью. Первую церковь на этом месте освятили ещё в XII веке. С XIV века её стали перестраивать в готическом стиле, и эта перестройка длилась почти двести лет.
+
+Южная башня высотой около 136 метров, и венцы ласково называют её «Штеффль». Кто поднимется по 343 ступеням, попадёт в старую комнату башенного сторожа и увидит крыши города. Особенно бросается в глаза крутая крыша, на которой около 230 000 разноцветных черепиц. С одной стороны черепица складывается в двуглавого орла — геральдическую птицу Габсбургов.
+
+В апреле 1945 года, в последние дни Второй мировой войны, собор загорелся, и крыша обрушилась. После этого в восстановлении помогали все федеральные земли Австрии: Верхняя Австрия, например, подарила новый большой колокол. Этот колокол называется Пуммерин и входит в число самых больших колоколов Европы. Его слышно только по особым случаям, например в новогоднюю ночь. Под собором находятся катакомбы, где раньше хоронили умерших горожан. Здесь же в 1782 году венчался Моцарт.`,
+    explain: [
+      ['wurde … geweiht', 'пассив прошедшего времени: «была освящена»'],
+      ['baute man … um', 'umbauen — «перестраивать», приставка уходит в конец'],
+      ['geriet in Brand', 'in Brand geraten — «загореться»'],
+      ['Steffl', 'венское уменьшительное от Stephan, суффикс -l типичен для австрийского говора'],
+      ['Bundesländer', 'Австрия, как и Германия, состоит из федеральных земель — их девять']
+    ],
+    words: [['altstadt', 'старый город'], ['geweiht', 'освящена'], ['umbau', 'перестройка'], ['liebevoll', 'ласково'], ['türmerstube', 'комната башенного сторожа'], ['auffällig', 'бросающийся в глаза'], ['steile', 'крутая'], ['ziegeln', 'черепицами'], ['doppeladler', 'двуглавый орёл'], ['brand', 'пожар'], ['wiederaufbau', 'восстановление'], ['spendete', 'пожертвовала, подарила'], ['glocke', 'колокол'], ['anlässen', 'поводам, случаям'], ['bestattet', 'похоронены']],
+    links: [{ title: 'Википедия: Собор Святого Стефана', href: 'https://ru.wikipedia.org/wiki/Собор_Святого_Стефана_(Вена)' }, { title: 'Wikipedia: Stephansdom', href: 'https://de.wikipedia.org/wiki/Stephansdom' }, { title: 'Официальный сайт', href: 'https://www.stephanskirche.at/' }]
+  },
+  {
+    id: 'sight-de-melk', level: 'B1', region: 'Нижняя Австрия', title: 'Stift Melk und die Wachau', ru: 'Монастырь Мельк и долина Вахау',
+    desc: 'Жёлто-белое барочное аббатство над Дунаем и виноградная долина Вахау с абрикосовыми садами.',
+    body: `Hoch über der Donau steht das Stift Melk, ein Kloster der Benediktiner in Niederösterreich. Seit 1089 leben hier ununterbrochen Mönche. Sein heutiges Aussehen bekam das Kloster zwischen 1702 und 1736, als der Baumeister Jakob Prandtauer es im Stil des Barock neu baute.
+
+Die gelb-weiße Fassade mit den zwei Türmen und der grünen Kuppel sieht man schon von weitem. Im Inneren gibt es einen prachtvollen Marmorsaal und eine Kirche voller Gold und Deckenmalereien. Am berühmtesten ist aber die Bibliothek mit Tausenden alten Büchern und Handschriften. Der Schriftsteller Umberto Eco hat einer Figur in seinem Roman „Der Name der Rose“ den Namen Adson von Melk gegeben.
+
+Bei Melk beginnt die Wachau, ein enges Tal der Donau bis nach Krems. Hier wachsen an steilen Hängen Weinreben, und im Frühling blühen überall die Marillenbäume. Marille ist das österreichische Wort für Aprikose, und die Wachauer Marillen sind im ganzen Land bekannt. In der Burgruine von Dürnstein soll im Mittelalter der englische König Richard Löwenherz gefangen gewesen sein. Seit dem Jahr 2000 gehört die Wachau zum UNESCO-Welterbe. Viele Gäste fahren mit dem Schiff auf der Donau oder radeln am Ufer entlang.`,
+    translation: `Высоко над Дунаем стоит монастырь Мельк — обитель бенедиктинцев в Нижней Австрии. С 1089 года здесь непрерывно живут монахи. Свой нынешний облик монастырь получил в 1702–1736 годах, когда зодчий Якоб Прандтауэр перестроил его в стиле барокко.
+
+Жёлто-белый фасад с двумя башнями и зелёным куполом виден уже издалека. Внутри есть роскошный Мраморный зал и церковь, полная золота и росписей на потолке. Но самая знаменитая — библиотека с тысячами старинных книг и рукописей. Писатель Умберто Эко дал одному из героев своего романа «Имя розы» имя Адсон из Мелька.
+
+У Мелька начинается Вахау — узкая долина Дуная до самого Кремса. Здесь на крутых склонах растёт виноград, а весной повсюду цветут абрикосовые деревья. Marille — австрийское слово для абрикоса, и абрикосы из Вахау знают по всей стране. В руинах замка Дюрнштайн, по преданию, в Средние века держали в плену английского короля Ричарда Львиное Сердце. С 2000 года Вахау входит в список Всемирного наследия ЮНЕСКО. Многие гости плывут по Дунаю на теплоходе или едут на велосипеде вдоль берега.`,
+    explain: [
+      ['Stift', 'в Австрии так называют крупный монастырь с землями и школой'],
+      ['bekam … sein Aussehen', 'bekommen — «получать» (не путать с англ. become)'],
+      ['soll … gefangen gewesen sein', 'sollen + перфектный инфинитив: «по преданию, был в плену»'],
+      ['Marille', 'австрийское слово; в Германии говорят Aprikose'],
+      ['am Ufer entlang', 'entlang после существительного: «вдоль берега»']
+    ],
+    words: [['kloster', 'монастырь'], ['ununterbrochen', 'непрерывно'], ['mönche', 'монахи'], ['aussehen', 'облик, внешний вид'], ['baumeister', 'зодчий, архитектор'], ['kuppel', 'купол'], ['prachtvollen', 'роскошный'], ['deckenmalereien', 'росписи на потолке'], ['handschriften', 'рукописи'], ['hängen', 'склонах'], ['weinreben', 'виноградные лозы'], ['blühen', 'цветут'], ['burgruine', 'руины замка'], ['gefangen', 'в плену'], ['radeln', 'ездят на велосипеде']],
+    links: [{ title: 'Википедия: Мелькский монастырь', href: 'https://ru.wikipedia.org/wiki/Мелькский_монастырь' }, { title: 'Wikipedia: Stift Melk', href: 'https://de.wikipedia.org/wiki/Stift_Melk' }, { title: 'Wikipedia: Wachau', href: 'https://de.wikipedia.org/wiki/Wachau' }]
+  },
+  {
+    id: 'sight-de-hallstatt', level: 'B1', region: 'Верхняя Австрия', title: 'Hallstatt', ru: 'Гальштат',
+    desc: 'Деревня между озером и горами, где соль добывают семь тысяч лет; в её честь названа целая эпоха.',
+    body: `Hallstatt ist ein kleiner Ort im Salzkammergut, der zwischen einem See und steilen Bergen liegt. Die bunten Häuser stehen so dicht am Wasser, dass es fast keinen Platz für Straßen gibt. Bis 1890 kam man nur mit dem Boot oder auf schmalen Wegen in den Ort.
+
+Reich wurde Hallstatt durch das Salz. Schon vor etwa 7000 Jahren holten Menschen hier Salz aus dem Berg, und noch heute arbeitet das Salzbergwerk. Im 19. Jahrhundert fand man über dem Ort ein großes Gräberfeld aus der Eisenzeit. Die Funde waren so wichtig, dass Forscher eine ganze Epoche „Hallstattzeit“ nannten. Schon 1595 baute man eine lange Leitung aus Holzrohren, durch die salziges Wasser bis nach Ebensee floss.
+
+Eine Besonderheit ist das Beinhaus neben der Kirche. Weil der Friedhof sehr klein ist, grub man die Toten nach einigen Jahren wieder aus und legte die Schädel in eine Kapelle. Viele Schädel sind bemalt, oft mit Blumen und dem Namen des Verstorbenen. Seit 1997 gehört die Region zum UNESCO-Welterbe. Heute kommen so viele Touristen, dass es im Sommer oft eng wird, und in China hat man den ganzen Ort sogar nachgebaut.`,
+    translation: `Гальштат — небольшое местечко в Зальцкаммергуте, которое лежит между озером и крутыми горами. Пёстрые дома стоят так близко к воде, что для улиц почти не остаётся места. До 1890 года попасть сюда можно было только на лодке или по узким тропам.
+
+Богатым Гальштат стал благодаря соли. Уже около 7000 лет назад люди добывали здесь соль из горы, и соляная шахта работает до сих пор. В XIX веке над деревней нашли большой могильник железного века. Находки оказались настолько важными, что учёные назвали целую эпоху «гальштатской культурой». Уже в 1595 году построили длинный трубопровод из деревянных труб, по которому солёная вода текла до самого Эбензее.
+
+Особенность деревни — костница рядом с церковью. Так как кладбище очень маленькое, через несколько лет умерших выкапывали и складывали черепа в часовню. Многие черепа расписаны, часто цветами и именем покойного. С 1997 года этот край входит в список Всемирного наследия ЮНЕСКО. Сегодня сюда приезжает столько туристов, что летом часто бывает тесно, а в Китае даже построили копию всей деревни.`,
+    explain: [
+      ['so dicht …, dass', 'so …, dass — «так …, что»'],
+      ['holten … aus dem Berg', 'holen — «доставать, приносить»'],
+      ['grub … aus', 'ausgraben — «выкапывать», сильный глагол: grub — Präteritum'],
+      ['Salzkammergut', 'озёрный край в Альпах; название связано с солью (Salz) и казной (Kammer)'],
+      ['nachgebaut', 'nachbauen — «построить копию»']
+    ],
+    words: [['bunten', 'пёстрые'], ['schmalen', 'узким'], ['reich', 'богатый'], ['salzbergwerk', 'соляная шахта'], ['gräberfeld', 'могильник, древнее кладбище'], ['eisenzeit', 'железный век'], ['funde', 'находки'], ['forscher', 'учёные'], ['holzrohren', 'деревянных трубах'], ['beinhaus', 'костница'], ['friedhof', 'кладбище'], ['schädel', 'черепа'], ['bemalt', 'расписаны'], ['verstorbenen', 'покойного'], ['eng', 'тесно']],
+    links: [{ title: 'Википедия: Гальштат', href: 'https://ru.wikipedia.org/wiki/Гальштат' }, { title: 'Wikipedia: Hallstatt', href: 'https://de.wikipedia.org/wiki/Hallstatt' }]
+  },
+  {
+    id: 'sight-de-salzburg', level: 'B1', region: 'Зальцбург, Австрия', title: 'Salzburg und die Festung Hohensalzburg', ru: 'Зальцбург и крепость Хоэнзальцбург',
+    desc: 'Барочный город Моцарта и одна из крупнейших сохранившихся средневековых крепостей Европы.',
+    body: `Salzburg liegt an der Salzach, und über der Altstadt erhebt sich die Festung Hohensalzburg. Ihr Bau begann im Jahr 1077 im Auftrag des Erzbischofs Gebhard. Später bauten die Erzbischöfe sie immer weiter aus, und heute ist sie eine der größten erhaltenen Burgen Mitteleuropas. Feinde haben die Festung nie erobert.
+
+Den Namen verdankt die Stadt dem Salz, mit dem die Erzbischöfe jahrhundertelang reich wurden. Mit ihrem Geld ließen sie prachtvolle Kirchen, Plätze und Paläste bauen, und deshalb nennt man Salzburg manchmal das „Rom des Nordens“. Seit 1996 gehört die Altstadt zum UNESCO-Welterbe.
+
+Im Jahr 1756 wurde in der Getreidegasse Wolfgang Amadeus Mozart geboren. In seinem Geburtshaus ist heute ein Museum, und in den Geschäften kauft man überall Mozartkugeln aus Schokolade und Marzipan. Jeden Sommer finden die Salzburger Festspiele statt, die es seit 1920 gibt. Auf dem Domplatz spielt man dabei immer das Stück „Jedermann“ von Hugo von Hofmannsthal. Zur Festung fährt eine Standseilbahn, die seit 1892 in Betrieb ist. Viele Besucher kennen die Stadt auch aus dem Film „The Sound of Music“, der hier gedreht wurde.`,
+    translation: `Зальцбург стоит на реке Зальцах, а над старым городом возвышается крепость Хоэнзальцбург. Её строительство началось в 1077 году по приказу архиепископа Гебхарда. Позже архиепископы всё больше расширяли её, и сегодня это одна из крупнейших сохранившихся крепостей Центральной Европы. Враги так ни разу и не захватили крепость.
+
+Своим названием город обязан соли, на которой архиепископы веками богатели. На эти деньги они строили роскошные церкви, площади и дворцы, поэтому Зальцбург иногда называют «северным Римом». С 1996 года старый город входит в список Всемирного наследия ЮНЕСКО.
+
+В 1756 году на улице Гетрайдегассе родился Вольфганг Амадей Моцарт. В доме, где он родился, сегодня музей, а в магазинах повсюду продают «моцарткугели» — шарики из шоколада и марципана. Каждое лето проходит Зальцбургский фестиваль, существующий с 1920 года. На Соборной площади на нём всегда играют пьесу «Имярек» Гуго фон Гофмансталя. К крепости ходит фуникулёр, который работает с 1892 года. Многие гости знают город и по фильму «Звуки музыки», который снимали здесь.`,
+    explain: [
+      ['im Auftrag des Erzbischofs', '«по поручению архиепископа» — родительный падеж'],
+      ['verdankt … dem Salz', 'jemandem etwas verdanken — «быть обязанным чем-то кому-то/чему-то»'],
+      ['finden … statt', 'stattfinden — «проходить, состояться»'],
+      ['Jedermann', '«Каждый» — средневековая мистерия в обработке Гофмансталя'],
+      ['in Betrieb', '«в эксплуатации, работает»']
+    ],
+    words: [['festung', 'крепость'], ['erhebt', 'возвышается'], ['erzbischofs', 'архиепископа'], ['erhaltenen', 'сохранившихся'], ['feinde', 'враги'], ['erobert', 'захватили'], ['verdankt', 'обязан'], ['prachtvolle', 'роскошные'], ['geburtshaus', 'дом, где родился'], ['geschäften', 'магазинах'], ['festspiele', 'фестиваль'], ['stück', 'пьеса'], ['standseilbahn', 'фуникулёр'], ['betrieb', 'работа, эксплуатация'], ['gedreht', 'снят (о фильме)']],
+    links: [{ title: 'Википедия: Хоэнзальцбург', href: 'https://ru.wikipedia.org/wiki/Хоэнзальцбург' }, { title: 'Wikipedia: Festung Hohensalzburg', href: 'https://de.wikipedia.org/wiki/Festung_Hohensalzburg' }, { title: 'Wikipedia: Salzburg', href: 'https://de.wikipedia.org/wiki/Salzburg' }]
+  },
+  {
+    id: 'sight-de-innsbruck', level: 'B1', region: 'Тироль, Австрия', title: 'Innsbruck und das Goldene Dachl', ru: 'Инсбрук и Золотая крыша',
+    desc: 'Эркер императора Максимилиана с позолоченной крышей и город, откуда за двадцать минут попадаешь в горы.',
+    body: `Innsbruck ist die Hauptstadt von Tirol und liegt im Tal des Inns, direkt unter hohen Bergen. Der Name bedeutet einfach „Brücke über den Inn“. Das bekannteste Gebäude der Altstadt ist das Goldene Dachl.
+
+Es handelt sich um einen Erker, also einen kleinen Balkon mit Dach, an einem Haus in der Altstadt. Kaiser Maximilian I. ließ ihn um das Jahr 1500 bauen. Das Dach ist mit mehr als 2600 Schindeln aus Kupfer bedeckt, die vergoldet sind und in der Sonne glänzen. Von diesem Balkon aus sah der Kaiser mit seiner Familie den Festen und Turnieren auf dem Platz zu. Unter dem Erker zeigen Reliefs Tänzer und Wappen, die an Maximilians Ehefrauen erinnern.
+
+Innsbruck ist auch eine Stadt des Sports. Zweimal, 1964 und 1976, fanden hier die Olympischen Winterspiele statt. Über der Stadt steht die moderne Sprungschanze am Bergisel, die die Architektin Zaha Hadid entworfen hat. Von ihr stammen auch die Stationen der Bahn auf die Nordkette. Mit dieser Bahn fährt man in etwa zwanzig Minuten aus der Stadtmitte auf über 2000 Meter Höhe. Im Winter kann man also am Morgen Ski fahren und am Nachmittag in einem Café in der Altstadt sitzen.`,
+    translation: `Инсбрук — столица Тироля, он лежит в долине реки Инн, прямо под высокими горами. Название значит просто «мост через Инн». Самое известное здание старого города — Золотая крыша.
+
+Речь идёт об эркере, то есть небольшом балконе с крышей, на одном из домов старого города. Император Максимилиан I велел построить его около 1500 года. Крыша покрыта более чем 2600 медными пластинами, которые позолочены и блестят на солнце. С этого балкона император с семьёй смотрел на праздники и рыцарские турниры на площади. Под эркером рельефы изображают танцоров и гербы, напоминающие о жёнах Максимилиана.
+
+Инсбрук — ещё и город спорта. Дважды, в 1964 и 1976 годах, здесь проходили зимние Олимпийские игры. Над городом стоит современный трамплин на горе Бергизель, который спроектировала архитектор Заха Хадид. Ей же принадлежат станции дороги на хребет Нордкетте. По этой дороге из центра города примерно за двадцать минут поднимаешься на высоту больше 2000 метров. Так что зимой можно утром покататься на лыжах, а днём посидеть в кафе в старом городе.`,
+    explain: [
+      ['Dachl', 'австрийское уменьшительное от Dach — «крыша, крылечко»'],
+      ['es handelt sich um', '«речь идёт о»'],
+      ['sah … zu', 'zusehen + Dativ — «смотреть на что-то»: den Festen zusehen'],
+      ['von ihr stammen', 'stammen von — «происходить от, принадлежать (авторству)»'],
+      ['Nordkette', 'горный хребет к северу от Инсбрука']
+    ],
+    words: [['hauptstadt', 'столица'], ['brücke', 'мост'], ['erker', 'эркер'], ['schindeln', 'пластины, дранка'], ['kupfer', 'медь'], ['vergoldet', 'позолочены'], ['glänzen', 'блестят'], ['turnieren', 'турнирам'], ['wappen', 'гербы'], ['ehefrauen', 'жёны'], ['winterspiele', 'зимние игры'], ['sprungschanze', 'трамплин'], ['entworfen', 'спроектировала'], ['höhe', 'высота'], ['nachmittag', 'день, после полудня']],
+    links: [{ title: 'Википедия: Золотая крыша', href: 'https://ru.wikipedia.org/wiki/Золотая_крыша' }, { title: 'Wikipedia: Goldenes Dachl', href: 'https://de.wikipedia.org/wiki/Goldenes_Dachl' }, { title: 'Wikipedia: Innsbruck', href: 'https://de.wikipedia.org/wiki/Innsbruck' }]
+  },
+  {
+    id: 'sight-de-grossglockner', level: 'B1', region: 'Каринтия, Австрия', title: 'Der Großglockner und die Hochalpenstraße', ru: 'Гросглоккнер и Высокогорная альпийская дорога',
+    desc: 'Самая высокая гора Австрии, длинный ледник Пастерце и серпантин через перевал на высоте 2500 метров.',
+    body: `Der Großglockner ist mit 3798 Metern der höchste Berg Österreichs. Er liegt an der Grenze zwischen Kärnten und Tirol, mitten im Nationalpark Hohe Tauern. Das ist der größte Nationalpark der Alpen. Zum ersten Mal standen Bergsteiger im Jahr 1800 auf dem Gipfel.
+
+Am Fuß des Berges liegt die Pasterze, der längste Gletscher Österreichs. Leider wird sie jedes Jahr kürzer und dünner, weil das Klima wärmer wird. Wer heute von der Aussichtsstelle Kaiser-Franz-Josefs-Höhe hinunterschaut, sieht deutlich, wo das Eis früher lag.
+
+Zu dieser Aussichtsstelle führt die Großglockner-Hochalpenstraße. Sie wurde 1935 eröffnet und verbindet die Bundesländer Salzburg und Kärnten. Die Straße ist etwa 48 Kilometer lang und hat 36 Kehren. Am Hochtor erreicht sie eine Höhe von über 2500 Metern. Im Winter liegt dort so viel Schnee, dass die Straße von November bis Mai gesperrt ist. Im Sommer fahren Autos, Motorräder und viele Radfahrer hinauf. Unterwegs sieht man oft Murmeltiere, die neben der Straße pfeifen, und mit etwas Glück auch Steinböcke.`,
+    translation: `Гросглоккнер высотой 3798 метров — самая высокая гора Австрии. Он находится на границе Каринтии и Тироля, посреди национального парка Высокий Тауэрн. Это крупнейший национальный парк в Альпах. Впервые альпинисты поднялись на вершину в 1800 году.
+
+У подножия горы лежит Пастерце — самый длинный ледник Австрии. К сожалению, он с каждым годом становится короче и тоньше, потому что климат теплеет. Кто сегодня смотрит вниз со смотровой площадки Кайзер-Франц-Йосифс-Хёэ, ясно видит, где раньше лежал лёд.
+
+К этой смотровой площадке ведёт Высокогорная альпийская дорога Гросглоккнер. Её открыли в 1935 году, она соединяет земли Зальцбург и Каринтию. Длина дороги около 48 километров, на ней 36 серпантинных поворотов. У перевала Хохтор она поднимается выше 2500 метров. Зимой там выпадает столько снега, что с ноября по май дорогу закрывают. Летом наверх едут машины, мотоциклы и множество велосипедистов. По пути часто видишь сурков, которые свистят у дороги, а если повезёт, то и горных козлов.`,
+    explain: [
+      ['mit 3798 Metern', 'mit + Dativ при указании размера: «высотой 3798 метров»'],
+      ['wird … kürzer und dünner', 'werden + сравнительная степень: «становится короче и тоньше»'],
+      ['wurde … eröffnet', 'пассив прошедшего времени: «была открыта»'],
+      ['Kehre', 'крутой поворот горной дороги, серпантин'],
+      ['mit etwas Glück', '«если немного повезёт»']
+    ],
+    words: [['berg', 'гора'], ['bergsteiger', 'альпинисты'], ['gipfel', 'вершина'], ['fuß', 'подножие'], ['gletscher', 'ледник'], ['dünner', 'тоньше'], ['aussichtsstelle', 'смотровая площадка'], ['eis', 'лёд'], ['verbindet', 'соединяет'], ['kehren', 'повороты серпантина'], ['gesperrt', 'закрыта'], ['radfahrer', 'велосипедисты'], ['murmeltiere', 'сурки'], ['pfeifen', 'свистят'], ['steinböcke', 'горные козлы']],
+    links: [{ title: 'Википедия: Гросглоккнер', href: 'https://ru.wikipedia.org/wiki/Гросглоккнер' }, { title: 'Wikipedia: Großglockner-Hochalpenstraße', href: 'https://de.wikipedia.org/wiki/Großglockner-Hochalpenstraße' }, { title: 'Wikipedia: Pasterze', href: 'https://de.wikipedia.org/wiki/Pasterze' }]
+  },
+  {
+    id: 'sight-de-graz', level: 'B1', region: 'Штирия, Австрия', title: 'Der Grazer Uhrturm', ru: 'Часовая башня Граца',
+    desc: 'Башня на горе Шлосберг, которую горожане выкупили у армии Наполеона, и «дружелюбный инопланетянин» у реки.',
+    body: `Graz ist die Hauptstadt der Steiermark und die zweitgrößte Stadt Österreichs. Mitten in der Stadt erhebt sich ein Hügel, der Schlossberg. Auf ihm steht der Uhrturm, das Wahrzeichen von Graz.
+
+Früher war der Schlossberg eine starke Festung, die nie erobert wurde. Im Jahr 1809 aber musste Österreich nach einer Niederlage gegen Napoleon zustimmen, die Festung abzureißen. Die Bürger von Graz zahlten den Franzosen viel Geld, damit der Uhrturm und der Glockenturm stehen bleiben durften. So überlebten diese beiden Türme, während die übrigen Mauern verschwanden.
+
+Die Uhr hat eine lustige Besonderheit: Der große Zeiger zeigt die Stunden und der kleine die Minuten. Früher gab es nämlich nur einen Zeiger für die Stunden, damit man die Zeit auch von weitem gut erkennen konnte. Auf den Schlossberg kann man zu Fuß über viele Stufen gehen, mit einer Standseilbahn fahren oder einen Lift im Inneren des Berges nehmen. Von oben sieht man die roten Dächer der Altstadt, die seit 1999 zum UNESCO-Welterbe gehört. Am Ufer der Mur fällt ein ganz modernes Gebäude auf, das Kunsthaus. Wegen seiner blauen, runden Form nennen es die Grazer „Friendly Alien“.`,
+    translation: `Грац — столица Штирии и второй по величине город Австрии. Прямо посреди города возвышается холм Шлосберг. На нём стоит Часовая башня — символ Граца.
+
+Раньше Шлосберг был мощной крепостью, которую никто так и не взял. Но в 1809 году после поражения в войне с Наполеоном Австрии пришлось согласиться снести крепость. Горожане Граца заплатили французам много денег, чтобы Часовой башне и колокольне позволили остаться. Так эти две башни уцелели, тогда как остальные стены исчезли.
+
+У часов есть забавная особенность: большая стрелка показывает часы, а маленькая — минуты. Дело в том, что раньше была только одна стрелка — часовая, чтобы время хорошо было видно издалека. На Шлосберг можно подняться пешком по множеству ступеней, на фуникулёре или на лифте внутри горы. Сверху видны красные крыши старого города, который с 1999 года входит в список Всемирного наследия ЮНЕСКО. На берегу реки Мур бросается в глаза совершенно современное здание — Кунстхаус. Из-за его синей округлой формы жители Граца называют его «дружелюбным инопланетянином».`,
+    explain: [
+      ['zustimmen, die Festung abzureißen', 'zu + инфинитив после глагола: «согласиться снести»'],
+      ['damit … stehen bleiben durften', 'damit — «чтобы»: придаточное цели, глагол в конце'],
+      ['nämlich', '«дело в том, что; а именно» — объясняет сказанное'],
+      ['fällt … auf', 'auffallen — «бросаться в глаза»'],
+      ['Steiermark', 'Штирия — «зелёная земля» Австрии, много лесов и виноградников']
+    ],
+    words: [['hügel', 'холм'], ['abzureißen', 'снести'], ['bürger', 'горожане'], ['zahlten', 'заплатили'], ['glockenturm', 'колокольня'], ['überlebten', 'уцелели'], ['verschwanden', 'исчезли'], ['lustige', 'забавная'], ['zeiger', 'стрелка'], ['stunden', 'часы'], ['erkennen', 'различить, узнать'], ['inneren', 'внутренней части'], ['dächer', 'крыши'], ['gebäude', 'здание'], ['runden', 'круглой']],
+    links: [{ title: 'Википедия: Часовая башня (Грац)', href: 'https://ru.wikipedia.org/wiki/Часовая_башня_(Грац)' }, { title: 'Wikipedia: Grazer Uhrturm', href: 'https://de.wikipedia.org/wiki/Grazer_Uhrturm' }, { title: 'Wikipedia: Kunsthaus Graz', href: 'https://de.wikipedia.org/wiki/Kunsthaus_Graz' }]
+  },
+  {
+    id: 'sight-de-bregenz', level: 'B1', region: 'Форарльберг, Австрия', title: 'Die Seebühne in Bregenz', ru: 'Сцена на озере в Брегенце',
+    desc: 'Самая большая плавучая сцена в мире: опера под открытым небом на Боденском озере.',
+    body: `Bregenz ist die Hauptstadt von Vorarlberg, dem westlichsten Bundesland Österreichs. Die Stadt liegt am Bodensee, an dem drei Länder liegen: Österreich, Deutschland und die Schweiz. Berühmt ist Bregenz vor allem für seine Bühne auf dem Wasser.
+
+Die Bregenzer Festspiele begannen im Jahr 1946, kurz nach dem Krieg. Damals spielte man eine Oper von Mozart auf zwei Kähnen im Hafen, weil es kein passendes Theater gab. Heute steht hier die Seebühne, die größte schwimmende Bühne der Welt. Die Zuschauer sitzen am Ufer auf einer großen Tribüne mit rund 7000 Plätzen.
+
+Für jede Oper bauen Künstler ein riesiges Bühnenbild, das zwei Sommer lang im See steht. Einmal war es ein gigantisches Auge, ein anderes Mal ein Skelett, das ein Buch liest, oder ein Clownskopf. Das Bühnenbild mit dem Auge kam sogar in einem James-Bond-Film vor. Die Vorstellungen beginnen erst am Abend, wenn es dunkel wird, und das Licht spiegelt sich im Wasser. Bei Regen spielt man oft trotzdem weiter, nur bei starkem Gewitter geht das Publikum ins Festspielhaus. Wer tagsüber in Bregenz ist, kann mit der Seilbahn auf den Pfänder fahren und von dort über den ganzen Bodensee blicken.`,
+    translation: `Брегенц — столица Форарльберга, самой западной федеральной земли Австрии. Город стоит на Боденском озере, у которого лежат три страны: Австрия, Германия и Швейцария. Знаменит Брегенц прежде всего своей сценой на воде.
+
+Брегенцский фестиваль начался в 1946 году, вскоре после войны. Тогда оперу Моцарта играли на двух баржах в гавани, потому что подходящего театра не было. Сегодня здесь стоит сцена на озере — самая большая плавучая сцена в мире. Зрители сидят на берегу на большой трибуне примерно на 7000 мест.
+
+Для каждой оперы художники строят огромные декорации, которые два лета стоят в озере. Однажды это был гигантский глаз, в другой раз — скелет, читающий книгу, или голова клоуна. Декорация с глазом даже появилась в фильме о Джеймсе Бонде. Спектакли начинаются только вечером, когда темнеет, и свет отражается в воде. В дождь часто всё равно продолжают играть, и только при сильной грозе публика переходит в фестивальный дворец. Кто днём оказался в Брегенце, может подняться на канатной дороге на гору Пфендер и оттуда увидеть всё Боденское озеро.`,
+    explain: [
+      ['dem westlichsten Bundesland', 'превосходная степень в дательном падеже (приложение к von Vorarlberg)'],
+      ['Kahn, Kähne', '«баржа, лодка» — множественное число с умлаутом'],
+      ['kam … vor', 'vorkommen — «встречаться, появляться»'],
+      ['spiegelt sich', 'sich spiegeln — «отражаться»'],
+      ['trotzdem', '«всё равно, несмотря на это»']
+    ],
+    words: [['bühne', 'сцена'], ['westlichsten', 'самой западной'], ['kähnen', 'баржах'], ['hafen', 'гавань'], ['passendes', 'подходящего'], ['schwimmende', 'плавучая'], ['zuschauer', 'зрители'], ['tribüne', 'трибуна'], ['bühnenbild', 'декорации'], ['auge', 'глаз'], ['vorstellungen', 'спектакли'], ['dunkel', 'темно'], ['gewitter', 'гроза'], ['tagsüber', 'днём'], ['seilbahn', 'канатная дорога']],
+    links: [{ title: 'Википедия: Брегенцский фестиваль', href: 'https://ru.wikipedia.org/wiki/Брегенцский_фестиваль' }, { title: 'Wikipedia: Seebühne Bregenz', href: 'https://de.wikipedia.org/wiki/Seebühne_Bregenz' }, { title: 'Официальный сайт', href: 'https://bregenzerfestspiele.com/' }]
+  },
+  {
+    id: 'sight-de-neusiedlersee', level: 'B1', region: 'Бургенланд, Австрия', title: 'Der Neusiedler See', ru: 'Озеро Нойзидлер-Зе',
+    desc: 'Степное озеро глубиной по пояс на границе с Венгрией: камыши, аисты на трубах и сотни видов птиц.',
+    body: `Der Neusiedler See liegt im Burgenland, ganz im Osten Österreichs, und ist der größte See des Landes. Ein kleiner Teil im Süden gehört schon zu Ungarn. Obwohl der See sehr groß ist, ist er erstaunlich flach. An den meisten Stellen ist das Wasser nicht tiefer als etwa eineinhalb Meter, und man kann oft weit hineingehen.
+
+Der See hat keinen richtigen Abfluss und bekommt sein Wasser vor allem vom Regen. Deshalb ist er schon mehrmals fast ganz ausgetrocknet, zuletzt in den Jahren nach 1865. Rund um den See wächst ein breiter Gürtel aus Schilf, in dem viele Vögel brüten. Über 300 Vogelarten kann man hier beobachten, darum kommen Vogelfreunde aus ganz Europa. Seit 1993 gibt es den Nationalpark Neusiedler See – Seewinkel, den Österreich gemeinsam mit Ungarn schützt.
+
+Im Städtchen Rust bauen Störche ihre Nester auf den Schornsteinen der alten Häuser. Weil am See fast immer Wind weht, ist er ein Paradies für Segler und Surfer. An den sonnigen Hängen wächst Wein, und viele Weingüter laden zum Probieren ein. Das Burgenland ist übrigens das jüngste Bundesland: Erst 1921 kam es von Ungarn zu Österreich.`,
+    translation: `Озеро Нойзидлер-Зе находится в Бургенланде, на самом востоке Австрии, и это самое большое озеро страны. Небольшая южная часть уже принадлежит Венгрии. Хотя озеро очень большое, оно на удивление мелкое. В большинстве мест вода не глубже примерно полутора метров, и часто можно далеко зайти пешком.
+
+У озера нет настоящего стока, и вода поступает в него в основном с дождями. Поэтому оно уже несколько раз почти полностью пересыхало, последний раз в годы после 1865-го. Вокруг озера растёт широкий пояс камыша, в котором гнездится множество птиц. Здесь можно наблюдать больше 300 видов птиц, поэтому сюда приезжают любители птиц со всей Европы. С 1993 года существует национальный парк Нойзидлер-Зе — Зеевинкель, который Австрия охраняет вместе с Венгрией.
+
+В городке Руст аисты вьют гнёзда на дымовых трубах старых домов. Так как на озере почти всегда дует ветер, это рай для яхтсменов и сёрферов. На солнечных склонах растёт виноград, и многие винодельни приглашают на дегустацию. Кстати, Бургенланд — самая молодая федеральная земля: он перешёл от Венгрии к Австрии только в 1921 году.`,
+    explain: [
+      ['obwohl', '«хотя» — придаточное уступки, глагол в конце'],
+      ['ist … ausgetrocknet', 'Perfekt с sein: austrocknen — «пересыхать» (изменение состояния)'],
+      ['eineinhalb', '«полтора»; также говорят anderthalb'],
+      ['laden … ein', 'einladen — «приглашать», приставка уходит в конец'],
+      ['übrigens', '«кстати»']
+    ],
+    words: [['flach', 'мелкий'], ['tiefer', 'глубже'], ['abfluss', 'сток'], ['regen', 'дождь'], ['ausgetrocknet', 'пересох'], ['gürtel', 'пояс'], ['schilf', 'камыш'], ['brüten', 'высиживают птенцов, гнездятся'], ['vogelarten', 'виды птиц'], ['schützt', 'охраняет'], ['störche', 'аисты'], ['nester', 'гнёзда'], ['schornsteinen', 'дымовых трубах'], ['segler', 'яхтсмены'], ['weingüter', 'винодельни']],
+    links: [{ title: 'Википедия: Нойзидлер-Зе', href: 'https://ru.wikipedia.org/wiki/Нойзидлер-Зе' }, { title: 'Wikipedia: Neusiedler See', href: 'https://de.wikipedia.org/wiki/Neusiedler_See' }, { title: 'Национальный парк', href: 'https://www.nationalparkneusiedlersee.at/' }]
   },
   {
     id: 'sight-de-matterhorn', level: 'B1', region: 'Церматт, Швейцария', title: 'Das Matterhorn', ru: 'Маттерхорн',
