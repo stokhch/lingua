@@ -1,0 +1,69 @@
+/* Праздничная открытка на главной (js/holiday-card.js) */
+.holiday-band{padding-top:0;padding-bottom:clamp(10px,2vw,20px);perspective:1200px}
+.holiday-band.closing{transition:opacity .3s,transform .3s;opacity:0;transform:scale(.96)}
+.holiday{position:relative;overflow:hidden;border-radius:22px;color:#fff;
+  background:radial-gradient(120% 90% at 85% 0%,rgba(255,255,255,.18),transparent 55%),linear-gradient(135deg,var(--h1),var(--h2));
+  box-shadow:0 2px 4px rgba(0,0,0,.12),0 14px 36px rgba(0,0,0,.22);
+  transform-origin:50% 0;animation:hc-open .9s cubic-bezier(.2,.9,.3,1.2) both}
+.holiday.light{color:#1f2a18}
+.holiday::after{content:"";position:absolute;inset:8px;border:2px dashed rgba(255,255,255,.35);border-radius:16px;pointer-events:none}
+.holiday.light::after{border-color:rgba(40,60,30,.25)}
+@keyframes hc-open{from{opacity:0;transform:rotateX(-75deg) translateY(-10px)}60%{opacity:1}to{transform:none}}
+
+.hc-body{position:relative;z-index:2;padding:clamp(22px,3.4vw,38px) clamp(20px,4vw,48px);max-width:760px}
+.hc-when{margin:0 0 .5em;font-size:14px;opacity:.9;letter-spacing:.02em}
+.hc-when b{display:inline-block;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.2);font-weight:800}
+.holiday.light .hc-when b{background:rgba(255,255,255,.65)}
+.is-today .hc-when b{animation:hc-pulse 1.6s ease-in-out infinite}
+@keyframes hc-pulse{50%{transform:scale(1.07)}}
+.hc-name{margin:0;font-size:clamp(24px,3.4vw,34px);text-shadow:0 2px 10px rgba(0,0,0,.2)}
+.holiday.light .hc-name{text-shadow:none}
+.hc-ru{margin:.15em 0 .9em;opacity:.85;font-weight:600}
+.hc-greet{margin:0;font-size:clamp(26px,4.2vw,44px);font-weight:900;line-height:1.15;text-wrap:balance}
+.hc-greet span{display:inline-block;animation:hc-word .7s cubic-bezier(.2,.9,.3,1.4) both,hc-glow 3.5s ease-in-out infinite;
+  animation-delay:calc(.45s + var(--i) * .14s),calc(1.5s + var(--i) * .2s)}
+@keyframes hc-word{from{opacity:0;transform:translateY(18px) scale(.6) rotate(-6deg)}to{opacity:1;transform:none}}
+@keyframes hc-glow{0%,80%,100%{text-shadow:0 0 0 transparent}90%{text-shadow:0 0 18px rgba(255,236,150,.95)}}
+.holiday.light .hc-greet span{animation-name:hc-word,none}
+.hc-tr{margin:.3em 0 0;font-style:italic;opacity:.85}
+.hc-greet-ru{margin:.35em 0 0;font-size:18px;font-weight:700;opacity:.95}
+.hc-note{margin:.9em 0 0;max-width:62ch;font-size:15px;opacity:.88}
+.hc-actions{margin-top:1.1em}
+.holiday .btn{background:rgba(255,255,255,.18);color:inherit;border:1px solid rgba(255,255,255,.45);box-shadow:none;backdrop-filter:blur(2px)}
+.holiday .btn:hover{background:rgba(255,255,255,.3)}
+.holiday.light .btn{background:rgba(255,255,255,.6);border-color:rgba(40,60,30,.25)}
+.hc-close{position:absolute;z-index:3;top:12px;right:14px;width:34px;height:34px;border-radius:50%;border:0;cursor:pointer;
+  font:700 22px/1 Nunito,system-ui,sans-serif;color:inherit;background:rgba(255,255,255,.16)}
+.hc-close:hover{background:rgba(255,255,255,.32)}
+
+/* украшения по углам */
+.hc-deco span{position:absolute;z-index:1;font-size:clamp(36px,6vw,64px);filter:drop-shadow(0 4px 8px rgba(0,0,0,.2));animation:hc-float 5s ease-in-out infinite}
+.hc-deco .d0{right:clamp(16px,6vw,90px);top:46%;font-size:clamp(54px,9vw,104px);animation-duration:6s}
+.hc-deco .d1{right:clamp(90px,19vw,250px);bottom:14px;animation-delay:-2s}
+.hc-deco .d2{right:clamp(60px,12vw,160px);top:16px;animation-delay:-3.5s;font-size:clamp(28px,4vw,44px)}
+@keyframes hc-float{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-12px) rotate(6deg)}}
+@media (max-width:640px){.hc-body{padding-top:54px}.hc-deco .d0{top:auto;bottom:12px;right:14px;opacity:.9;font-size:56px}.hc-deco .d1{display:none}.hc-deco .d2{right:auto;left:22px;top:12px;font-size:30px}}
+
+/* падающие частицы */
+.hc-fx{position:absolute;inset:0;z-index:0;pointer-events:none}
+.hc-fx i{position:absolute;top:-10%;font-style:normal;font-size:calc(16px * var(--s));color:var(--c);opacity:.85;animation:hc-fall var(--d) linear var(--dl) infinite}
+.fx-snow .hc-fx i{color:#fff}
+.fx-stars .hc-fx i,.fx-lanterns .hc-fx i{animation-name:hc-twinkle;top:calc(var(--s) * 60% - 20%)}
+.fx-confetti .hc-fx i{font-size:calc(10px * var(--s))}
+@keyframes hc-fall{from{transform:translate(0,0) rotate(0)}to{transform:translate(var(--dx),420px) rotate(360deg)}}
+@keyframes hc-twinkle{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:1;transform:scale(1.15) rotate(20deg)}}
+
+/* салют по кнопке «Поздравить» */
+.hc-burst{position:absolute;inset:0;z-index:4;pointer-events:none}
+.hc-burst i{position:absolute;font-style:normal;font-size:18px;color:var(--c);opacity:0}
+.popped .hc-burst i{animation:hc-boom 1.1s cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes hc-boom{0%{opacity:1;transform:translate(-50%,-50%) scale(.4)}70%{opacity:1}
+  100%{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y) + 60px)) scale(1.1) rotate(var(--r))}}
+.popped .hc-deco span{animation:hc-jump .6s ease-out,hc-float 5s ease-in-out .6s infinite}
+@keyframes hc-jump{40%{transform:translateY(-22px) scale(1.15) rotate(10deg)}}
+
+@media (prefers-reduced-motion:reduce){
+  .holiday,.hc-greet span,.hc-deco span,.is-today .hc-when b{animation:none!important}
+  .hc-fx{display:none}
+}
+.hc-body [dir=rtl]{text-align:left}
