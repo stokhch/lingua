@@ -725,7 +725,69 @@ globalisation|глобализация
 consumerism|потребительство
 philanthropy|благотворительность
 precarious|ненадёжный, шаткий
-exploitation|эксплуатация`
+exploitation|эксплуатация`,
+
+advMedicine: `hypertension|гипертония, повышенное давление
+blood pressure|кровяное давление
+diabetes|диабет
+stroke|инсульт; удар
+tumour|опухоль
+benign|доброкачественный
+malignant|злокачественный
+inflammation|воспаление
+infection|инфекция
+asthma|астма
+migraine|мигрень
+concussion|сотрясение мозга
+fracture|перелом
+sprain|растяжение (связок)
+dislocation|вывих
+swelling|отёк, припухлость
+rash|сыпь
+nausea|тошнота
+anaesthetic|наркоз; обезболивающее средство
+painkiller|обезболивающее
+antibiotic|антибиотик
+dosage|дозировка
+side effect|побочное действие
+blood test|анализ крови
+x-ray|рентген, рентгеновский снимок
+scan|снимок (МРТ, КТ), сканирование
+ultrasound|УЗИ, ультразвук
+biopsy|биопсия
+stitches|швы (хирургические)
+scar|шрам, рубец
+transplant|пересадка (органа)
+blood transfusion|переливание крови
+donor|донор
+intensive care|реанимация, интенсивная терапия
+coma|кома
+resuscitate|реанимировать, приводить в чувство
+epidemic|эпидемия
+pandemic|пандемия
+quarantine|карантин
+immune system|иммунная система
+heart rate|пульс, частота сердечных сокращений
+cholesterol|холестерин
+insulin|инсулин
+general practitioner|терапевт, семейный врач (GP)
+specialist|врач-специалист
+referral|направление (к специалисту)
+outpatient|амбулаторный пациент
+discharge|выписывать (из больницы)
+diagnosis|диагноз
+prognosis|прогноз (течения болезни)
+remission|ремиссия
+terminal|неизлечимый, в терминальной стадии
+hereditary|наследственный
+contagious|заразный
+chronic|хронический
+psychiatrist|психиатр
+paediatrician|педиатр
+relapse|рецидив
+inpatient|стационарный пациент
+sterile|стерильный
+pneumonia|пневмония`
 };
 
 export const ADV_INFO = {
@@ -739,5 +801,6 @@ export const ADV_INFO = {
   advPhrasal: { title: 'B2–C1: фразовые глаголы', icon: 'verbs', desc: 'Rule out, iron out, boil down to и ещё 60' },
   advIdioms: { title: 'B2–C1: идиомы', icon: 'emotions', desc: 'Hit the nail on the head, a can of worms и другие' },
   advCollocations: { title: 'B2–C1: устойчивые сочетания', icon: 'education', desc: 'Pose a threat, shed light on, a vicious circle' },
-  advSociety: { title: 'B2–C1: общество и экология', icon: 'nature', desc: 'Политика, неравенство, климат, технологии' }
+  advSociety: { title: 'B2–C1: общество и экология', icon: 'nature', desc: 'Политика, неравенство, климат, технологии' },
+  advMedicine: { title: 'B2–C1: медицина и диагностика', icon: 'body', level: 'B2', desc: 'Инсульт, биопсия, наркоз, ремиссия — второй, продвинутый набор после «Здоровье и врач»' }
 };

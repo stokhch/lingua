@@ -1834,7 +1834,63 @@ ankyra|Анкира (античное название Анкары)
 kapadokya|Каппадокия
 tartışmalı|спорный
 dir|-dir: аффикс сказуемого («есть, является»)
-ıı|II — второй (римская цифра)`
+ıı|II — второй (римская цифра)`,
+
+medicine2: `yüksek tansiyon|гипертония, повышенное давление
+tansiyon|кровяное давление
+şeker hastalığı|диабет
+felç|инсульт; паралич
+tümör|опухоль
+iyi huylu|доброкачественный (об опухоли)
+kötü huylu|злокачественный
+kanser|рак (болезнь)
+iltihap|воспаление
+enfeksiyon|инфекция
+astım|астма
+migren|мигрень
+beyin sarsıntısı|сотрясение мозга
+kemik kırığı|перелом кости
+burkulma|растяжение (связок)
+çıkık|вывих
+şişlik|отёк, припухлость
+döküntü|сыпь
+narkoz|наркоз
+ağrı kesici|обезболивающее
+antibiyotik|антибиотик
+doz|доза
+yan etki|побочное действие
+kan tahlili|анализ крови
+röntgen|рентген
+ultrason|УЗИ
+tomografi|томография
+biyopsi|биопсия
+dikiş|шов
+yara izi|шрам
+organ nakli|пересадка органа
+kan nakli|переливание крови
+bağışçı|донор
+yoğun bakım|реанимация, интенсивная терапия
+koma|кома
+salgın|эпидемия
+pandemi|пандемия
+karantina|карантин
+bakteri|бактерия
+bağışıklık sistemi|иммунная система
+kolesterol|холестерин
+insülin|инсулин
+sevk|направление (к врачу)
+taburcu olmak|выписаться из больницы
+teşhis|диагноз
+kronik|хронический
+kalıtsal|наследственный
+bulaşıcı|заразный
+çocuk doktoru|педиатр
+kardiyolog|кардиолог
+psikiyatrist|психиатр
+zatürre|пневмония
+steril|стерильный
+nüks|рецидив
+ortopedist|ортопед`
 };
 
 export const MORE_INFO = {
@@ -1863,5 +1919,6 @@ export const MORE_INFO = {
   internet: { title: 'Компьютер и интернет', icon: 'work', desc: 'Сайты, пароли, приложения, файлы' },
   household: { title: 'Квартира и быт', icon: 'home', desc: 'Комнаты, мебель, ванная, аренда' },
   school: { title: 'Школа и университет', icon: 'work', desc: 'Уроки, экзамены, оценки' },
-  toponyms: { title: 'Названия мест', icon: 'travel', desc: 'Слова из текста о топонимах Турции: Eskişehir, Pamukkale, Karadeniz, İstanbul' }
+  toponyms: { title: 'Названия мест', icon: 'travel', desc: 'Слова из текста о топонимах Турции: Eskişehir, Pamukkale, Karadeniz, İstanbul' },
+  medicine2: { title: 'Медицина: диагнозы и лечение', icon: 'body', level: 'B1', desc: 'Инсульт, рентген, наркоз, переливание крови — второй, продвинутый набор после «Здоровье и врач»' }
 };

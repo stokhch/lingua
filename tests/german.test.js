@@ -118,7 +118,7 @@ test('Немецкий: новые наборы A2, B1 и B2 попадают в
   const { LEVEL_INFO } = await import('../public/js/data/de/level-sets.js');
   const c = trackContent({ id: 'de', SETS, SET_INFO, TEXTS, COURSES, ALL_LESSONS });
   const want = { A2: ['jobsDe', 'officeDe', 'notfallDe', 'phoneDe'], B1: ['umweltDe', 'charakterDe', 'urlaubDe', 'ernaehrungDe'],
-    B2: ['advHealthDe', 'advTechDe', 'advDebateDe', 'advMediaDe'] };
+    B2: ['advHealthDe', 'advTechDe', 'advDebateDe', 'advMediaDe', 'advMedizinDe'] };
   for (const [track, ids] of Object.entries(want)) for (const id of ids) {
     assert.ok(c[track].sets.includes(id), `${id} в тропе ${track}`);
     assert.ok(SETS[id].length >= 30, id);
