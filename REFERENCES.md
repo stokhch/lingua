@@ -54,3 +54,15 @@
 | [BAMF: Gesamtfragenkatalog](https://www.bamf.de/SharedDocs/Anlagen/DE/Integration/Einbuergerung/gesamtfragenkatalog-lebenindeutschland.html) (редакция от 26.05.2025) | Размер каталога: 300 общих и 160 вопросов по землям; ссылка на PDF |
 | [BAMF: Online-Testcenter](https://www.bamf.de/DE/Themen/Integration/ZugewanderteTeilnehmende/OnlineTestcenter/online-testcenter-node.html) | Ссылки на тренажёр и пробный тест на oet.bamf.de |
 | [§ 10 StAG](https://www.gesetze-im-internet.de/stag/__10.html) | Условия натурализации: 5 лет, B1, знание правового и общественного порядка; ускоренный путь (абз. 3) отменён |
+
+## Тест на австрийское гражданство (Staatsbürgerschaftsprüfung)
+
+Курс «Тест на гражданство Австрии» (`public/js/data/de/grammar-stb-at.js`) ссылается на официальные материалы Австрии и её земель. У учебников указан только копирайт, условий перепечатки нет, поэтому их вопросы в Лингву не копировались: тренировочные вопросы написаны заново по тем же темам.
+
+| Источник | Что взято |
+|---|---|
+| [Staatsbürgerschaftsgesetz 1985](https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10005579), §§ 10a, 11a (редакция июня 2026) | Требования к языку и знаниям, освобождения, пересдачи, путь через 6 лет с B2 |
+| [Staatsbürgerschaftsprüfungs-Verordnung](https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20004685) | 18 вопросов по 6 из трёх областей, варианты ответа, 2 часа, темы демократии и истории |
+| [Брошюра МВД «Mein Österreich»](https://noe.gv.at/noe/Persoenliche-Ausweise-Dokumente/Bundesbroschuere.pdf) | Главы по демократии и истории Австрии, правила подсчёта баллов |
+| [«Landesgeschichte Wien»](https://www.wien.gv.at/verwaltung/staatsbuergerschaft/ahs-info/pdf/landesgeschichte-wien-neu.pdf) (Stadt Wien, 03/2025) | Темы урока о Вене |
+| [Учебник Бургенланда](https://burgenland.at/fileadmin/user_upload/Downloads/Abt._2/2024/StbG_Skriptum_Burgenland_2025.pdf), [страница Нижней Австрии](https://noe.gv.at/noe/Persoenliche-Ausweise-Dokumente/Lernunterlagen_fuer_die_Staatsbuergerschaften.html), [oesterreich.gv.at](https://www.oesterreich.gv.at/themen/menschen_aus_anderen_staaten/staatsbuergerschaft/1/Seite.260421.html) | Ссылки на учебники земель и условия натурализации |
