@@ -472,7 +472,60 @@ die Auflage|тираж
 die Massenmedien|СМИ (мн. ч.)
 die Zielgruppe|целевая аудитория
 die Sendezeit|эфирное время
-anonym|анонимный`
+anonym|анонимный`,
+
+advMedizinDe: `der Bluthochdruck|гипертония, повышенное давление
+der Blutdruck|кровяное давление
+der Diabetes|диабет
+der Schlaganfall|инсульт|Schlaganfälle
+der Tumor|опухоль|Tumoren
+gutartig|доброкачественный
+bösartig|злокачественный
+die Entzündung|воспаление|Entzündungen
+das Asthma|астма
+die Migräne|мигрень
+die Gehirnerschütterung|сотрясение мозга
+der Knochenbruch|перелом кости|Knochenbrüche
+die Verstauchung|растяжение (связок)
+die Schwellung|отёк, припухлость
+der Ausschlag|сыпь
+die Übelkeit|тошнота
+die Narkose|наркоз
+das Schmerzmittel|обезболивающее
+das Antibiotikum|антибиотик|Antibiotika
+die Dosierung|дозировка
+die Blutuntersuchung|анализ крови
+das Röntgenbild|рентгеновский снимок
+der Ultraschall|УЗИ, ультразвук
+die Biopsie|биопсия
+die Naht|шов|Nähte
+die Narbe|шрам, рубец
+die Transplantation|пересадка (органа)
+die Bluttransfusion|переливание крови
+der Organspender|донор органов
+die Intensivstation|реанимация, отделение интенсивной терапии
+das Koma|кома
+wiederbeleben|реанимировать|wiederbelebt
+die Epidemie|эпидемия
+die Pandemie|пандемия
+die Quarantäne|карантин
+die Bakterien|бактерии (мн. ч.)
+der Cholesterinspiegel|уровень холестерина
+das Insulin|инсулин
+ambulant|амбулаторный
+stationär|стационарный (о лечении)
+einweisen|направлять, класть в больницу|wies ein,eingewiesen
+entlassen|выписывать (из больницы)|entließ
+die Prognose|прогноз
+erblich|наследственный
+unheilbar|неизлечимый
+der Kinderarzt|педиатр
+der Psychiater|психиатр
+der Kardiologe|кардиолог
+die Lungenentzündung|воспаление лёгких, пневмония
+die Blutvergiftung|заражение крови
+keimfrei|стерильный
+der Orthopäde|ортопед`
 };
 
 export const LEVEL_INFO = {
@@ -487,5 +540,6 @@ export const LEVEL_INFO = {
   advHealthDe: { title: 'B2–C1: медицина и психика', icon: 'body', level: 'B2', desc: 'Диагноз, побочное действие, выгорание, профилактика' },
   advTechDe: { title: 'B2–C1: наука и технологии', icon: 'brain', level: 'B2', desc: 'Алгоритм, шифрование, гипотеза, прорыв' },
   advDebateDe: { title: 'B2–C1: дискуссия и аргументы', icon: 'core', level: 'B2', desc: 'Тезис, возражение, вывод — для эссе и устной части экзамена' },
-  advMediaDe: { title: 'B2–C1: СМИ и общество', icon: 'globe', level: 'B2', desc: 'Освещение событий, фейки, цензура, проверка фактов' }
+  advMediaDe: { title: 'B2–C1: СМИ и общество', icon: 'globe', level: 'B2', desc: 'Освещение событий, фейки, цензура, проверка фактов' },
+  advMedizinDe: { title: 'B2–C1: клиника и диагностика', icon: 'body', level: 'B2', desc: 'Инсульт, биопсия, наркоз, реанимация — дополняет «Медицину и психику»' }
 };
