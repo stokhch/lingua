@@ -12,7 +12,7 @@ import { renderVerbs } from './views/verbs.js';
 import { renderFriends } from './views/friends.js';
 import { renderClasses, renderClass, renderJoin, resumeJoin } from './views/teacher.js';
 import { renderStudents } from './views/students.js';
-import { renderMessages, renderReports, watchUnread } from './views/messages.js';
+import { renderMessages, renderReports, watchUnread, showMyReactions } from './views/messages.js';
 import { renderExtension } from './views/extension.js';
 import { renderExam } from './views/exam.js';
 import { renderCitizenship } from './views/citizenship.js';
@@ -445,9 +445,9 @@ function renderProfile(main, param = '') {
       <div class="goal-line" style="bottom:calc(${(s.goal / max).toFixed(3)} * (100% - 22px) + 22px)"><span>цель ${s.goal}</span></div>
     </div>
   </section>
-  <section class="band">
-    <h2>Достижения</h2>
-    <div class="badges">${G.BADGES.map(b => `<div class="badge ${s.badges[b.id] ? 'got' : ''}">${icon('trophy')}<b>${b.title}</b><span>${b.desc}</span>${s.badges[b.id] ? `<time class="got-at">${G.badgeTime(s.badges[b.id])}</time>` : ''}</div>`).join('')}</div>
+  <section class="band" id="my-badges">
+    <h2>Достижения</h2>${store.mode === 'server' ? `<p class="muted small">Друзья и одноклассники могут отмечать ваши достижения реакциями ❤️ 👍 🔥 👏 🎉 ⭐ — они появятся здесь.</p>` : ''}
+    <div class="badges">${G.BADGES.map(b => `<div class="badge ${s.badges[b.id] ? 'got' : ''}" data-badge-id="${b.id}">${icon('trophy')}<b>${b.title}</b><span>${b.desc}</span>${s.badges[b.id] ? `<time class="got-at">${G.badgeTime(s.badges[b.id])}</time>` : ''}</div>`).join('')}</div>
   </section>
   ${installSettings()}
   ${reminderSettings()}
@@ -501,6 +501,7 @@ function renderProfile(main, param = '') {
     (el, close) => { $('#yes', el).onclick = async () => { await store.resetProgress(); close(); toast('Прогресс сброшен'); renderProfile(main); }; });
   bindInstallSettings();
   bindReminderSettings();
+  showMyReactions($('#my-badges'));
   $('#logout') && ($('#logout').onclick = logoutNow);
   $('#login') && ($('#login').onclick = () => { location.hash = ''; renderAuth(); });
 

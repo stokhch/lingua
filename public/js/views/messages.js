@@ -5,7 +5,7 @@
 // Правила безопасности — в messages.js на сервере.
 import { store } from '../store.js';
 import { esc, $, $$, icon, toast, modal, plural } from '../ui.js';
-import { GIFTS, giftById, BADGE_TITLES, CHEERS } from '../kudos.js';
+import { GIFTS, giftById, BADGE_TITLES, CHEERS, REACTIONS, reactionById } from '../kudos.js';
 import { reqButton, bindReqButtons } from '../friendreq.js';
 import { badgeTime } from '../stats.js';
 
@@ -32,6 +32,7 @@ function needAccount(main) {
 // ---------- Счётчик непрочитанных в шапке ----------
 let unreadTimer = null, unreadTick = null, listening = false;
 let seenReqs = -1; // -1: первый опрос — о старых запросах тостом не напоминаем, их видно по сердечку
+let seenReacts = 0;
 export function watchUnread() {
   const tick = async () => {
     const el = $('#hud-msg');
@@ -40,7 +41,10 @@ export function watchUnread() {
     if (el.hidden && $('#hud-fr')) $('#hud-fr').hidden = true;
     if (store.mode !== 'server' || document.hidden) return;
     try {
-      const { n, reqs = 0 } = await store.api('GET', 'api/messages/unread');
+      const { n, reqs = 0, reacts = 0 } = await store.api('GET', 'api/messages/unread');
+      // новые реакции на мои достижения: тост один раз, пока не открыли профиль
+      if (reacts > seenReacts && location.hash !== '#profile') toast(reacts === 1 ? 'Кто-то оценил ваше достижение 🎉 Загляните в профиль' : `Новые реакции на ваши достижения: ${reacts} 🎉 Загляните в профиль`);
+      seenReacts = reacts;
       const b = $('b', el); b.textContent = n > 99 ? '99+' : n; b.hidden = !n;
       el.title = n ? `Сообщения: ${n} ${plural(n, 'непрочитанное', 'непрочитанных', 'непрочитанных')}` : 'Сообщения';
       // входящие запросы в друзья: сердечко со счётчиком и тост, когда пришёл новый
@@ -60,6 +64,40 @@ export function watchUnread() {
   tick();
 }
 const refreshUnread = () => window.dispatchEvent(new Event('lingva:unread'));
+
+// ---------- Реакции на достижения ----------
+// Полоска реакций: все варианты, у выбранных — счётчик, моя подсвечена; нажатие ставит, повторное — снимает
+export function reactBar(sum = {}, code, badge) {
+  const counts = sum.counts || {};
+  return `<div class="reacts" role="group" aria-label="Реакции">${REACTIONS.map(x => `<button type="button" class="react${sum.mine === x.id ? ' on' : ''}" data-react="${x.id}" data-code="${esc(code)}" data-badge="${esc(badge)}" title="${esc(x.t)}" aria-label="${esc(x.t)}" aria-pressed="${sum.mine === x.id}"><span>${x.e}</span>${counts[x.id] ? `<b>${counts[x.id]}</b>` : ''}</button>`).join('')}</div>`;
+}
+export function bindReactBars(root) {
+  $$('[data-react]', root).forEach(b => b.onclick = async () => {
+    const bar = b.closest('.reacts'), r = b.classList.contains('on') ? null : b.dataset.react;
+    $$('[data-react]', bar).forEach(x => x.disabled = true);
+    try {
+      const { reactions } = await store.api('POST', 'api/messages/react', { code: b.dataset.code, badge: b.dataset.badge, r });
+      bar.outerHTML = reactBar(reactions, b.dataset.code, b.dataset.badge);
+      bindReactBars(root);
+      if (r) toast(`${reactionById(r).e} Реакция отправлена`);
+    } catch (e) { $$('[data-react]', bar).forEach(x => x.disabled = false); toast(e.message); }
+  });
+}
+// Мои достижения в профиле: под каждым полученным — кто как отреагировал
+export async function showMyReactions(root) {
+  if (store.mode !== 'server' || !root) return;
+  try {
+    const { badges } = await store.api('GET', 'api/messages/reactions');
+    for (const [id, x] of Object.entries(badges)) {
+      const el = root.querySelector(`[data-badge-id="${CSS.escape(id)}"]`);
+      if (!el) continue;
+      const who = x.who.map(w => `${w.name} ${reactionById(w.r)?.e || ''}`).join(', ');
+      const many = x.total > 3;
+      el.insertAdjacentHTML('beforeend', `${many ? `<span class="my-reacts">${Object.entries(x.counts).map(([r, n]) => `<i>${reactionById(r)?.e || ''}<b>${n}</b></i>`).join('')}</span>` : ''}<small class="my-reacts-who">${esc(many ? x.who.slice(0, 3).map(w => w.name).join(', ') + ` и ещё ${x.total - 3}` : who)}</small>`);
+    }
+    refreshUnread();
+  } catch {}
+}
 
 // ---------- Окно поздравления и подарка ----------
 // badge — id достижения (поздравление) или null (просто подарок)
@@ -104,14 +142,14 @@ export function renderMessages(main, code) {
   const draw = d => {
     const talked = new Set(d.convs.map(c => c.with.code));
     const fresh = d.contacts.filter(c => !talked.has(c.code));
-    const news = d.news.filter(n => !n.done);
+    const news = d.news;
     const gifts = Object.entries(d.gifts || {}).filter(([id]) => giftById(id));
     main.innerHTML = `
     <section class="band narrow">
       <div class="toolbar"><h1>Сообщения</h1><span class="row gap"><a class="btn ghost small" href="#friends">${icon('heart')} Друзья</a>${d.admin ? `<a class="btn ghost small" href="#reports">Жалобы</a>` : ''}</span></div>
-      <p class="lead">Пишите друзьям и одноклассникам, поздравляйте с достижениями и дарите картинки.</p>
+      <p class="lead">Пишите друзьям и одноклассникам, поздравляйте с достижениями, ставьте реакции и дарите картинки.</p>
       ${d.muted ? `<p class="note bad">Отправка сообщений у вас временно отключена после жалоб других учеников. Читать переписки можно, а отправку вернёт модератор.</p>` : ''}
-      ${news.length ? `<h2 class="sets-h">${icon('trophy')} Поздравьте</h2><ul class="kudos-news">${news.map(n => `<li${n.done ? ' class="done"' : ''}><div><b>${esc(n.name)}</b><span>получил(а) достижение «${esc(n.title)}»</span><time>${badgeTime(n.at)}</time></div>${n.done ? `<span class="cong-done">${icon('check')} Вы поздравили</span>` : `<button class="btn small" data-cong="${esc(n.code)}" data-badge="${esc(n.badge)}" data-name="${esc(n.name)}">Поздравить</button>`}</li>`).join('')}</ul>` : ''}
+      ${news.length ? `<h2 class="sets-h">${icon('trophy')} Достижения друзей</h2><ul class="kudos-news">${news.map(n => `<li><div><b>${esc(n.name)}</b><span>получил(а) достижение «${esc(n.title)}»</span><time>${badgeTime(n.at)}</time></div>${n.done ? `<span class="cong-done">${icon('check')} Вы поздравили</span>` : n.can === false ? '<span></span>' : `<button class="btn small" data-cong="${esc(n.code)}" data-badge="${esc(n.badge)}" data-name="${esc(n.name)}">Поздравить</button>`}${reactBar(n.reactions, n.code, n.badge)}</li>`).join('')}</ul>` : ''}
       <h2 class="sets-h">Переписки</h2>
       ${d.convs.length ? `<ul class="convs">${d.convs.map(c => `<li><a href="#messages-${esc(c.with.code)}" class="${c.unread ? 'unread' : ''}${c.blocked ? ' blocked' : ''}">
           <span class="ava">${esc(c.with.name.slice(0, 1).toUpperCase())}</span>
@@ -138,6 +176,7 @@ export function renderMessages(main, code) {
     };
     $$('[data-unblock]').forEach(b => b.onclick = async () => { try { await store.api('POST', 'api/messages/block', { code: b.dataset.unblock, block: false }); toast('Разблокировано'); load(); } catch (e) { toast(e.message); } });
     $$('[data-cong]').forEach(b => b.onclick = () => kudosModal({ code: b.dataset.cong, name: b.dataset.name, badge: b.dataset.badge, onSent: load }));
+    bindReactBars(main);
     $$('[data-gift]').forEach(b => b.onclick = () => kudosModal({ code: b.dataset.gift, name: b.dataset.name, onSent: load }));
   };
   load();
