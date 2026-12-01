@@ -3,6 +3,7 @@ import { lianas, fernBush, fernRow } from './jungle.js';
 import { sideScenery, postcard } from './scenery.js';
 import { store } from './store.js';
 import { esc, $, $$, icon, mascot, toast, modal, plural, setMascotWear } from './ui.js';
+import { isRareBadge, badgeIcon, rareAttrs } from './kudos.js';
 import { wearSvg } from './gifts.js';
 import { COIN } from './fx.js';
 import * as G from './game.js';
@@ -450,7 +451,7 @@ function renderProfile(main, param = '') {
   </section>
   <section class="band" id="my-badges">
     <h2>Достижения</h2>${store.mode === 'server' ? `<p class="muted small">Друзья и одноклассники могут отмечать ваши достижения реакциями ❤️ 👍 🔥 👏 🎉 ⭐ — они появятся здесь.</p>` : ''}
-    <div class="badges">${G.BADGES.map(b => `<div class="badge ${s.badges[b.id] ? 'got' : ''}" data-badge-id="${b.id}">${icon('trophy')}<b>${b.title}</b><span>${b.desc}</span>${s.badges[b.id] ? `<time class="got-at">${G.badgeTime(s.badges[b.id])}</time>` : ''}</div>`).join('')}</div>
+    <div class="badges">${G.BADGES.map(b => `<div class="badge ${s.badges[b.id] ? 'got' : ''}" data-badge-id="${b.id}"${rareAttrs(b.id)}>${icon(badgeIcon(b.id))}${isRareBadge(b.id) ? '<i class="rare-tag">редкое</i>' : ''}<b>${b.title}</b><span>${b.desc}</span>${s.badges[b.id] ? `<time class="got-at">${G.badgeTime(s.badges[b.id])}</time>` : ''}</div>`).join('')}</div>
   </section>
   ${installSettings()}
   ${reminderSettings()}

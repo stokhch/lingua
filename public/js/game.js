@@ -2,6 +2,7 @@
 import { store } from './store.js';
 import { newCard, review, isDue } from './srs.js';
 import { toast } from './ui.js';
+import { isRareBadge, badgeIcon } from './kudos.js';
 import { lower, L } from './lang.js';
 import { TRAININGS, wordStatus, asKnown, unKnown, dayKey, emptyDay, pruneDays, badgeTime } from './stats.js';
 import { chunkWords } from './trail.js';
@@ -206,6 +207,6 @@ export const BADGES = [
 export function checkBadges() {
   const s = S();
   for (const b of BADGES) {
-    if (!s.badges[b.id] && b.test(s)) { s.badges[b.id] = Date.now(); toast(`Достижение: ${b.title}`, 'badge'); store.save(); }
+    if (!s.badges[b.id] && b.test(s)) { s.badges[b.id] = Date.now(); isRareBadge(b.id) ? toast(`Редкое достижение: ${b.title}!`, 'badge rare', badgeIcon(b.id)) : toast(`Достижение: ${b.title}`, 'badge'); store.save(); }
   }
 }

@@ -41,6 +41,10 @@ const P = {
   logout: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
   login: '<path d="M14 4h5v16h-5M9 8l4 4-4 4M3 12h10"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
+  crown: '<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/><path d="M5 19h14"/>',
+  books: '<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="9" y="6" width="5" height="14" rx="1"/><path d="m15 7 4-1 2 13-4 1z"/><path d="M3 8h5M9 10h5"/>',
+  glasses: '<circle cx="6.5" cy="14" r="3.5"/><circle cx="17.5" cy="14" r="3.5"/><path d="M10 14c1-1 3-1 4 0M3 14 4 7h2M21 14l-1-7h-2"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
   gift: '<rect x="3" y="9" width="18" height="5" rx="1"/><path d="M5 14v6h14v-6M12 9v11M12 9c-2-5-7-5-7-2s4 2 7 2c3 0 7 1 7-2s-5-3-7 2"/>'
 };
 export const icon = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[name] || ''}</svg>`;
@@ -100,11 +104,12 @@ export function mascot(mood = 'calm', size = 160) {
 }
 
 let toastBox;
-export function toast(text, kind = 'info') {
+// ic — своя иконка (например, у редкого достижения), иначе по виду уведомления
+export function toast(text, kind = 'info', ic = null) {
   if (!toastBox) { toastBox = document.createElement('div'); toastBox.className = 'toasts'; toastBox.setAttribute('role', 'status'); document.body.append(toastBox); }
   const el = document.createElement('div');
   el.className = `toast ${kind}`;
-  el.innerHTML = (kind === 'xp' ? icon('star') : kind === 'badge' ? icon('trophy') : kind === 'goal' || kind === 'learned' ? icon('check') : '') + `<span>${esc(text)}</span>`;
+  el.innerHTML = (ic ? icon(ic) : kind === 'xp' ? icon('star') : kind === 'badge' ? icon('trophy') : kind === 'goal' || kind === 'learned' ? icon('check') : '') + `<span>${esc(text)}</span>`;
   toastBox.append(el);
   setTimeout(() => el.classList.add('out'), 2600);
   setTimeout(() => el.remove(), 3100);

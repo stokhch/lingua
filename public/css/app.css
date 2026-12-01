@@ -1247,3 +1247,26 @@ a.pill{text-decoration:none;color:inherit}.top a.pill:hover{background:rgba(255,
 .feed-item .cong-done{display:flex;align-items:center;gap:4px;color:var(--muted);font-size:13px;white-space:nowrap}
 .more-link{font-weight:500;margin-left:8px}
 @media (max-width:520px){.feed-item{grid-template-columns:36px minmax(0,1fr)}.feed-item>.btn,.feed-item>.cong-done{grid-column:2;justify-self:start}.feed-ic{width:36px;height:36px}}
+/* Редкие достижения: своя иконка, свои цвета и мягкий блеск */
+.badge{position:relative;overflow:hidden}
+.badge[data-rare] .ic{color:var(--rare2)}
+.badge .rare-tag{position:absolute;top:8px;right:8px;padding:1px 7px;border-radius:99px;background:var(--rare2);color:#fff;font:800 11px Nunito,sans-serif;font-style:normal;letter-spacing:.02em}
+.badge[data-rare]:not(.got) .rare-tag{background:var(--muted)}
+.badge.got[data-rare]{background:linear-gradient(135deg,var(--rare1),var(--rare2));color:#fff;box-shadow:0 3px 0 color-mix(in srgb,var(--rare2) 70%,#000),0 6px 18px color-mix(in srgb,var(--rare2) 35%,transparent)}
+.badge.got[data-rare] .ic{color:#fff;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+.badge.got[data-rare] span,.badge.got[data-rare] .got-at,.badge.got[data-rare] .my-reacts-who{color:rgba(255,255,255,.92)}
+.badge.got[data-rare] .rare-tag{background:rgba(255,255,255,.95);color:var(--rare2)}
+.badge.got[data-rare]::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.45) 50%,transparent 65%);transform:translateX(-100%);animation:rare-shine 4.5s ease-in-out 1s infinite;pointer-events:none}
+@keyframes rare-shine{0%{transform:translateX(-100%)}30%,100%{transform:translateX(100%)}}
+@media (prefers-reduced-motion:reduce){.badge.got[data-rare]::after{animation:none;display:none}}
+.toast.badge.rare{background:linear-gradient(135deg,#c79bff,#7b4fd6);color:#fff}
+.kudos-news li{grid-template-columns:34px minmax(0,1fr) auto}
+.kudos-news .news-ic{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#fff4cc;color:#c98f00}
+.kudos-news .news-ic .ic{width:20px;height:20px}
+.kudos-news li[data-rare]{box-shadow:inset 3px 0 0 var(--rare2)}
+.kudos-news li[data-rare] .news-ic{background:linear-gradient(135deg,var(--rare1),var(--rare2));color:#fff}
+.kudos-badge[data-rare]{color:var(--rare2)}
+.cong-row .chip[data-rare]{border-color:var(--rare2);color:var(--rare2)}
+.cong-row .chip .ic{width:16px;height:16px;margin-right:4px;vertical-align:-3px}
+.feed-item[data-rare]{box-shadow:inset 3px 0 0 var(--rare2)}
+.feed-item[data-rare] .feed-ic{background:linear-gradient(135deg,var(--rare1),var(--rare2));color:#fff}

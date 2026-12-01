@@ -9,6 +9,21 @@ export const BADGE_TITLES = {
   reader: 'Читатель', bookworm: 'Книжный червь', grammar: 'Грамотей', 'xp-1000': 'Тысячник'
 };
 
+// Редкие достижения: у каждого своя иконка (имя из ui.js icon), эмодзи для уведомлений и свои цвета.
+// Остальные достижения показываются с общим кубком.
+export const RARE_BADGES = {
+  'streak-30': { icon: 'fire', emoji: '🔥', c1: '#ff9a3c', c2: '#e5484d' },
+  'words-200': { icon: 'books', emoji: '📚', c1: '#6fb1ff', c2: '#3a6fd1' },
+  'xp-1000': { icon: 'crown', emoji: '👑', c1: '#c79bff', c2: '#7b4fd6' },
+  bookworm: { icon: 'glasses', emoji: '🤓', c1: '#5fd39a', c2: '#1f9d63' },
+  perfect: { icon: 'target', emoji: '🎯', c1: '#ff8fb8', c2: '#d6336c' }
+};
+export const isRareBadge = id => Object.hasOwn(RARE_BADGES, id);
+export const badgeIcon = id => RARE_BADGES[id]?.icon || 'trophy';
+export const badgeEmoji = id => RARE_BADGES[id]?.emoji || '🏆';
+// Атрибуты для элемента с редким достижением: класс rare и его цвета (для обычных — пусто)
+export const rareAttrs = id => { const r = RARE_BADGES[id]; return r ? ` data-rare style="--rare1:${r.c1};--rare2:${r.c2}"` : ''; };
+
 // Реакции на достижения друзей и одноклассников: только позитивные, по одной от человека на достижение
 export const REACTIONS = [
   { id: 'heart', e: '❤️', t: 'Сердечко' }, { id: 'like', e: '👍', t: 'Класс' }, { id: 'fire', e: '🔥', t: 'Огонь' },
