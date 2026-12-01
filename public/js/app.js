@@ -5,6 +5,7 @@ import { store } from './store.js';
 import { esc, $, $$, icon, mascot, toast, modal, plural, setMascotWear } from './ui.js';
 import { isRareBadge, rareAttrs } from './kudos.js';
 import { badgeArt } from './badge-art.js';
+import { badgeSummary } from './badge-summary.js';
 import { wearSvg } from './gifts.js';
 import { COIN } from './fx.js';
 import * as G from './game.js';
@@ -352,6 +353,7 @@ function renderHome(main) {
       <a class="action" href="#sets">${icon('sets')}<div><b>Наборы слов</b><span>${Object.keys(SET_INFO).length} тем — добавьте в словарь одним кликом</span></div></a>
     </div>
   </section>
+  ${homeBadges()}
   <section class="band">
     <h2>Мой словарь</h2>
     <div class="dict-meter">
@@ -366,6 +368,17 @@ function renderHome(main) {
   fillHomeRating();
   fillReminderCard();
   return fillInstallCard();
+}
+
+// Кратко о достижениях на главной: счётчик, последние полученные и следующее на очереди
+function homeBadges() {
+  const s = store.state, { got, total, recent, next } = badgeSummary(G.BADGES, s.badges);
+  const tile = (b, on) => `<a class="hb ${on ? 'got' : 'next'}" href="#profile-badges"${on ? rareAttrs(b.id) : ''} title="${esc(on ? `${b.title}: ${G.badgeTime(s.badges[b.id])}` : `${b.title}: ${b.desc}`)}">${badgeArt(b.id)}<span><b>${esc(b.title)}</b><small>${on ? (isRareBadge(b.id) ? 'редкое' : 'получено') : `далее: ${esc(b.desc.charAt(0).toLowerCase() + b.desc.slice(1))}`}</small></span></a>`;
+  return `<section class="band home-badges">
+    <div class="sec-head"><h2>Достижения</h2><a class="link" href="#profile-badges">Все достижения</a></div>
+    <div class="hb-count"><b>${got}</b><span>из ${total}</span><i class="bar"><i style="width:${Math.round(got / total * 100)}%"></i></i></div>
+    <div class="hb-row">${recent.map(b => tile(b, true)).join('')}${next ? tile(next, false) : ''}</div>
+  </section>`;
 }
 
 // Пояснение к уровням на главной: что умеет ученик на каждой тропе и сколько слов примерно нужно знать
@@ -507,6 +520,7 @@ function renderProfile(main, param = '') {
   bindInstallSettings();
   bindReminderSettings();
   showMyReactions($('#my-badges'));
+  if (param === 'badges') requestAnimationFrame(() => $('#my-badges')?.scrollIntoView({ block: 'start' }));
   $('#logout') && ($('#logout').onclick = logoutNow);
   $('#login') && ($('#login').onclick = () => { location.hash = ''; renderAuth(); });
 
