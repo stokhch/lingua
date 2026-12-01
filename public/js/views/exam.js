@@ -1,5 +1,6 @@
 // Итоговый тест курса грамматики: 10 случайных заданий из всех уроков курса, оценка и сертификат.
 import { store } from '../store.js';
+import { listenBtn, bindListen } from '../listen-ex.js';
 import { esc, $, $$, icon, shuffle, mascot } from '../ui.js';
 import * as G from '../game.js';
 import { L, lower, keysBar } from '../lang.js';
@@ -58,9 +59,10 @@ export function renderExam(main, param) {
       const ex = items[i];
       box.innerHTML = `<div class="exercise"><div class="ex-top"><span class="muted">Задание ${i + 1} из ${items.length} · ${esc(ex.lesson)}</span></div>
         <i class="bar"><i style="width:${(i / items.length) * 100}%"></i></i>
-        <p class="q">${esc(ex.q).replace('___', '<span class="gap-fill">___</span>')}</p>
+        ${ex.audio ? listenBtn() : ''}<p class="q">${esc(ex.q).replace('___', '<span class="gap-fill">___</span>')}</p>
         ${ex.type === 'choice' ? `<div class="opts row-opts">${ex.options.map((o, k) => `<button class="opt" data-v="${esc(o)}"><i>${k + 1}</i>${esc(o)}</button>`).join('')}</div>`
           : `<form class="type-form"><input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Ответ"><button class="btn">Ответить</button></form>${keysBar()}`}</div>`;
+      bindListen(box, ex);
       const take = v => { answers.push(v); i++; step(); };
       if (ex.type === 'choice') $('.opts', box).onclick = e => { const b = e.target.closest('.opt'); if (b) take(b.dataset.v); };
       else { $('#ans').focus(); $('.type-form', box).onsubmit = e => { e.preventDefault(); const v = $('#ans').value.trim(); if (v) take(v); }; }

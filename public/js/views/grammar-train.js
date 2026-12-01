@@ -1,6 +1,7 @@
 // Грамматические тренировки: «Выбери форму», «Фраза по правилу», «Найди ошибку» и повторение правил.
 // Задания строятся из упражнений уроков текущего языка (см. grammar-drill.js).
 import { store } from '../store.js';
+import { listenBtn, bindListen } from '../listen-ex.js';
 import { esc, $, $$, icon, plural, shuffle } from '../ui.js';
 import * as G from '../game.js';
 import * as D from '../grammar-drill.js';
@@ -155,9 +156,10 @@ const Q = {
   form(stage, it, answer) {
     const q = esc(it.q).replace('___', '<span class="gap-fill">___</span>');
     const a = it.a.split('/')[0];
-    stage.innerHTML = `<p class="muted center small">${esc(it.title)}</p><p class="q g-q">${q}</p>
+    stage.innerHTML = `<p class="muted center small">${esc(it.title)}</p>${it.audio ? listenBtn() : ''}<p class="q g-q">${q}</p>
       ${it.type === 'choice' ? `<div class="opts row-opts">${shuffle(it.options).map((o, k) => `<button class="opt" data-v="${esc(o)}"><i>${k + 1}</i>${esc(o)}</button>`).join('')}</div>`
         : `<form class="type-form"><input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Ответ"><button class="btn">Проверить</button></form>${keysBar()}`}`;
+    bindListen(stage, it);
     const check = val => {
       const answers = it.a.split('/').map(norm);
       const exact = answers.includes(norm(val));

@@ -223,6 +223,31 @@ ${BROCHURE_NOTE('Geschichte Österreichs, главы 5–9')}`,
           { type: 'choice', q: '«Welche Aussagen sind richtig?» — что это подсказывает?', options: ['Верных может быть несколько', 'Верен ровно один', 'Все неверны'], a: 'Верных может быть несколько' },
           { type: 'input', q: '«Картофель» по-австрийски: der ___', a: 'Erdapfel' }
         ]
+      },
+      {
+        id: 'de-stb-at-probe', title: 'Пробный тест: 18 вопросов (6 + 6 + 6, земля — Вена)',
+        theory: `<p>Пробный тест в формате австрийского: <b>18 вопросов</b>, по 6 о демократическом строе, истории Австрии и истории земли (здесь — <b>Вена</b>). Засекайте 2 часа; сдано, если в каждой области не меньше 3 верных или всего не меньше 12.</p>
+<p>В настоящем тесте в вопросе бывает <b>от одного до трёх</b> верных ответов; здесь в каждом вопросе верен один — так удобнее тренироваться. Вопросы написаны для Лингвы заново. Официальные учебные материалы — в ${a(L.brochure, 'брошюре «Mein Österreich»')} и ${a(L.wienHistory, 'учебнике по истории Вены')}. Языковой экзамен ÖIF B1 — в курсе «Экзамен B1 для гражданства: DTZ и ÖIF».</p>`,
+        exercises: [
+          { type: 'choice', q: "Wer wählt den österreichischen Bundespräsidenten?", options: ["der Nationalrat", "die Landeshauptleute", "das Volk in einer direkten Wahl", "der Bundesrat"], a: "das Volk in einer direkten Wahl" },
+          { type: 'choice', q: "Wie heißen die beiden Kammern des österreichischen Parlaments?", options: ["Bundestag und Bundesrat", "Landtag und Gemeinderat", "Nationalrat und Bundesrat", "Senat und Kongress"], a: "Nationalrat und Bundesrat" },
+          { type: 'choice', q: "Welche Farben hat die österreichische Flagge?", options: ["Schwarz-Rot-Gold", "Weiß-Grün-Weiß", "Rot-Weiß-Rot", "Rot-Weiß-Blau"], a: "Rot-Weiß-Rot" },
+          { type: 'choice', q: "Wer ernennt den Bundeskanzler / die Bundeskanzlerin?", options: ["der Bundespräsident", "der Verfassungsgerichtshof", "der Nationalrat", "die Landeshauptleute"], a: "der Bundespräsident" },
+          { type: 'choice', q: "Wie oft wird der Nationalrat normalerweise gewählt?", options: ["alle 4 Jahre", "alle 5 Jahre", "alle 6 Jahre", "alle 7 Jahre"], a: "alle 5 Jahre" },
+          { type: 'choice', q: "Was ist eine Volksabstimmung?", options: ["Die Wahlberechtigten entscheiden direkt über ein Gesetz.", "Das Parlament wählt den Präsidenten.", "Eine Umfrage in der Zeitung", "Eine Wahl im Verein"], a: "Die Wahlberechtigten entscheiden direkt über ein Gesetz." },
+          { type: 'choice', q: "In welchem Jahr wurde Österreich an das nationalsozialistische Deutsche Reich angeschlossen?", options: ["1918", "1934", "1938", "1945"], a: "1938" },
+          { type: 'choice', q: "Wann endete in Österreich die Monarchie?", options: ["1867", "1918", "1934", "1955"], a: "1918" },
+          { type: 'choice', q: "Wer war die einzige Herrscherin aus dem Haus Habsburg?", options: ["Maria Anna", "Marie Antoinette", "Maria Theresia", "Kaiserin Elisabeth (Sisi)"], a: "Maria Theresia" },
+          { type: 'choice', q: "Wann wurde die Zweite Republik gegründet?", options: ["1918", "1934", "1945", "1955"], a: "1945" },
+          { type: 'choice', q: "In welchem Jahr verließen die letzten Besatzungssoldaten Österreich?", options: ["1945", "1949", "1955", "1995"], a: "1955" },
+          { type: 'choice', q: "Seit wann dürfen Frauen in Österreich wählen?", options: ["1848", "1907", "1918", "1945"], a: "1918" },
+          { type: 'choice', q: "Welcher Fluss fließt durch Wien?", options: ["die Elbe", "der Rhein", "der Inn", "die Donau"], a: "die Donau" },
+          { type: 'choice', q: "Welches Organ ist in Wien zugleich der Landtag?", options: ["der Gemeinderat", "der Bundesrat", "der Stadtsenat", "der Nationalrat"], a: "der Gemeinderat" },
+          { type: 'choice', q: "Wann belagerten die Osmanen Wien zum zweiten Mal?", options: ["1529", "1683", "1809", "1848"], a: "1683" },
+          { type: 'choice', q: "Wo tagt das österreichische Parlament?", options: ["im Parlamentsgebäude an der Ringstraße", "im Schloss Schönbrunn", "im Belvedere", "im Stephansdom"], a: "im Parlamentsgebäude an der Ringstraße" },
+          { type: 'choice', q: "Welches große Ereignis fand 1873 im Wiener Prater statt?", options: ["die Weltausstellung", "der Wiener Kongress", "die Olympischen Spiele", "die erste Nationalratswahl"], a: "die Weltausstellung" },
+          { type: 'choice', q: "Welche Kirche ist das bekannteste Wahrzeichen Wiens?", options: ["die Votivkirche", "der Kölner Dom", "die Frauenkirche", "der Stephansdom"], a: "der Stephansdom" }
+        ]
       }
     ]
   }
