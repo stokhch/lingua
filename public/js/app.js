@@ -370,14 +370,12 @@ function renderHome(main) {
   return fillInstallCard();
 }
 
-// Кратко о достижениях на главной: счётчик, последние полученные и следующее на очереди
+// Кратко о достижениях на главной: полученные значки в один ряд (новые сначала), каждый ведёт в профиль
 function homeBadges() {
-  const s = store.state, { got, total, recent, next } = badgeSummary(G.BADGES, s.badges);
-  const tile = (b, on) => `<a class="hb ${on ? 'got' : 'next'}" href="#profile-badges"${on ? rareAttrs(b.id) : ''} title="${esc(on ? `${b.title}: ${G.badgeTime(s.badges[b.id])}` : `${b.title}: ${b.desc}`)}">${badgeArt(b.id)}<span><b>${esc(b.title)}</b><small>${on ? (isRareBadge(b.id) ? 'редкое' : 'получено') : `далее: ${esc(b.desc.charAt(0).toLowerCase() + b.desc.slice(1))}`}</small></span></a>`;
+  const s = store.state, { got, total, recent } = badgeSummary(G.BADGES, s.badges, Infinity);
   return `<section class="band home-badges">
-    <div class="sec-head"><h2>Достижения</h2><a class="link" href="#profile-badges">Все достижения</a></div>
-    <div class="hb-count"><b>${got}</b><span>из ${total}</span><i class="bar"><i style="width:${Math.round(got / total * 100)}%"></i></i></div>
-    <div class="hb-row">${recent.map(b => tile(b, true)).join('')}${next ? tile(next, false) : ''}</div>
+    <div class="sec-head"><h2>Достижения <small>${got} из ${total}</small></h2><a class="link" href="#profile-badges">Все достижения</a></div>
+    ${got ? `<div class="hb-row">${recent.map(b => `<a class="hb" href="#profile-badges" title="${esc(`${b.title}: ${G.badgeTime(s.badges[b.id])}`)}" aria-label="${esc(b.title)}">${badgeArt(b.id)}</a>`).join('')}</div>` : '<p class="muted small">Пока нет — первое даётся за первое слово в словаре.</p>'}
   </section>`;
 }
 

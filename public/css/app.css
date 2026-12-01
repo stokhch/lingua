@@ -1293,18 +1293,9 @@ a.pill{text-decoration:none;color:inherit}.top a.pill:hover{background:rgba(255,
 @media (prefers-reduced-motion:reduce){.mic-btn.on{animation:none;outline:4px solid var(--coral)}}
 .say-box{display:grid;gap:10px;justify-items:center}
 
-/* Достижения на главной: счётчик и несколько последних иконками */
-.home-badges .sec-head{margin-bottom:10px}
-.hb-count{display:flex;align-items:center;gap:8px;max-width:360px;margin-bottom:12px}
-.hb-count b{font:900 26px Nunito,sans-serif;color:var(--gold-ink)}.hb-count span{color:var(--muted);font-weight:700;white-space:nowrap}
-.hb-count .bar{flex:1;height:8px}.hb-count .bar>i{background:linear-gradient(90deg,#ffd34d,var(--gold))}
-.hb-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
-.hb{position:relative;overflow:hidden;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:#fff4cc;color:#3a2a00;text-decoration:none;min-width:0}
-.hb .badge-art{width:44px;height:44px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.12))}
-.hb span{display:grid;min-width:0}.hb b{font-size:15px;line-height:1.2}
-.hb small{font-size:12px;font-weight:700;color:#8a6a00;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hb.got[data-rare]{background:linear-gradient(135deg,var(--rare1),var(--rare2));color:#fff}.hb.got[data-rare] small{color:rgba(255,255,255,.92)}
-.hb.next{background:var(--bg2);color:var(--ink);border:2px dashed var(--line)}.hb.next small{color:var(--muted);white-space:normal}
-.hb.next .badge-art{filter:grayscale(1) contrast(.85);opacity:.7}
-.hb:hover{transform:translateY(-1px)}.hb:focus-visible{outline:3px solid var(--brand-ink);outline-offset:2px}
-@media (max-width:560px){.hb.got:nth-child(4){display:none}.hb-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.hb{padding:8px 10px;gap:8px}.hb .badge-art{width:36px;height:36px}.hb b{font-size:14px}}
+/* Достижения на главной: значки в один ряд */
+.home-badges .sec-head{margin-bottom:8px}.home-badges h2 small{font-size:15px;font-weight:700;color:var(--muted);margin-left:6px}
+.hb-row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0 4px}
+.hb{flex:none;border-radius:12px}.hb .badge-art{width:52px;height:52px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.15));transition:transform .15s}
+.hb:hover .badge-art{transform:translateY(-2px) scale(1.06)}.hb:focus-visible{outline:3px solid var(--brand-ink);outline-offset:2px}
+@media (max-width:560px){.hb .badge-art{width:44px;height:44px}}
