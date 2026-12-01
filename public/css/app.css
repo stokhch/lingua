@@ -1274,3 +1274,20 @@ a.pill{text-decoration:none;color:inherit}.top a.pill:hover{background:rgba(255,
 .toast .badge-art{width:30px;height:30px;margin:-4px 0}
 .feed-item[data-rare]{box-shadow:inset 3px 0 0 var(--rare2)}
 .feed-item .feed-ic:has(.badge-art){background:none}.feed-ic .badge-art{width:40px;height:40px}
+
+/* Тренировки-задания: пары, микрофон, сердечки урока-микса */
+.train-card.mix{border-color:var(--brand);background:linear-gradient(135deg,var(--card),var(--brand-soft))}
+.train-card.mix .ic{background:var(--brand);color:#fff}.train-card.pairs .ic{background:#fff1c7;color:#7a5a00}
+.train-card.lsel .ic{background:#dff0ff;color:#1662a8}.train-card.trans .ic{background:#e2f7ec;color:#11683f}.train-card.speak .ic{background:#ffe3dc;color:#a8361a}
+.pairs{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:560px}
+.pair-col{display:grid;gap:10px;align-content:start}
+.pair{min-height:54px;padding:8px 12px;border-radius:14px;border:2px solid var(--line);border-bottom-width:4px;background:var(--card);color:var(--ink);font:800 17px Nunito,sans-serif;cursor:pointer;overflow-wrap:anywhere}
+.pair.sel{border-color:var(--brand);background:var(--brand-soft)}
+.pair.matched{border-color:#18a564;background:var(--ok-soft);opacity:.45;cursor:default}
+.pair.miss{animation:shake .3s;border-color:var(--coral)}
+.mic-btn{width:96px;height:96px;border-radius:50%;border:0;background:var(--coral);color:#fff;cursor:pointer;box-shadow:0 6px 0 #b54532}
+.mic-btn .ic{width:42px;height:42px}
+.mic-btn.on{animation:mic-pulse 1s infinite}
+@keyframes mic-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+.lives{display:flex;justify-content:center;gap:4px;margin:6px 0}
+@media (prefers-reduced-motion:reduce){.mic-btn.on{animation:none;outline:4px solid var(--coral)}}

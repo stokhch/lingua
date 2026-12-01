@@ -1,4 +1,5 @@
 // Тренировки: слово-перевод, перевод-слово, аудирование, конструктор слов, карточки (SRS) и спринт.
+// Урок-микс, пары, «Послушай и выбери», «Собери перевод» и «Скажи вслух» — в train-mix.js.
 import { store } from '../store.js';
 import { esc, $, $$, icon, shuffle, plural, mascot } from '../ui.js';
 import * as G from '../game.js';
@@ -9,22 +10,27 @@ import { EXTRA, EXTRA_INFO, extraPlan, EXTRA_QUESTIONS } from './train-extra.js'
 import { focusBar, bindFocusBar } from './mysets.js';
 import { pleaBlock, resultBlock, say } from '../pimfx.js';
 import { grammarCards } from './grammar-train.js';
+import { MIX_INFO, mixPlan, MIX_QUESTIONS } from './train-mix.js';
 
 const SESSION = 10;
 export const TRAIN_INFO = {
+  mix: MIX_INFO.mix,
   wt: { title: 'Слово — перевод', desc: 'Выберите правильный перевод слова', ic: 'swap' },
   tw: { title: 'Перевод — слово', desc: 'Найдите иностранное слово по переводу', ic: 'swap' },
   au: { title: 'Аудирование', desc: 'Прослушайте слово и напишите его', ic: 'ear' },
   co: { title: 'Конструктор слов', desc: 'Соберите слово из букв', ic: 'puzzle' },
   cards: { title: 'Карточки', desc: 'Интервальное повторение изученных слов', ic: 'cards' },
   sprint: { title: 'Спринт', desc: '60 секунд: верно или неверно?', ic: 'bolt' },
-  ...EXTRA_INFO
+  ...EXTRA_INFO,
+  ...MIX_INFO
 };
 
 // План тренировки: список шагов { word, q }, где q — тип вопроса
 function buildPlan(kind) {
   const extra = extraPlan(kind);
   if (extra !== undefined) return extra;
+  const mixed = mixPlan(kind);
+  if (mixed !== undefined) return mixed;
   let pool, practice = false;
   if (kind === 'cards') {
     pool = G.dueWords().slice(0, 20);
@@ -60,7 +66,7 @@ export function renderTrainings(main) {
 }
 
 // ---------- Кирпи рядом с вопросом: подпрыгивает от радости на верный ответ ----------
-const PIM_KINDS = ['wt', 'tw'];
+const PIM_KINDS = ['wt', 'tw', 'mix', 'lsel'];
 const CHEERS = ['Верно!', 'Ура!', 'Так держать!', 'Точно!', 'Молодец!', 'Здорово!', 'В яблочко!'];
 const STREAK_CHEERS = ['Три подряд!', 'Ты в ударе!', 'Какая серия!', 'Не остановить!'];
 const OOPS = ['Ничего, запомним', 'Почти! В другой раз', 'Ой… бывает', 'Посмотри внимательно'];
@@ -107,6 +113,7 @@ export function renderTraining(main, kind) {
     return;
   }
   const { steps, practice } = plan;
+  let lives = plan.lives || 0; // в уроке-миксе ошибки отнимают сердечки
 
   const results = [];
   let i = 0, timer;
@@ -116,9 +123,12 @@ export function renderTraining(main, kind) {
     <i class="bar"><i id="progress" style="width:0"></i></i>
     ${practice === 'free' ? '<p class="note">Новых слов для этой тренировки нет — повторяем все слова вперемешку.</p>' : practice === 'learn' ? '<p class="note">Повторять пока нечего — учим новые слова карточками.</p>' : ''}
     ${PIM_KINDS.includes(kind) ? `<div class="trainer-pim" id="tpim" aria-hidden="true"><div class="tp-body">${mascot('calm', 84)}</div><span class="tp-say"></span></div>` : ''}
+    ${plan.lives ? '<div class="lives center" id="lives"></div>' : ''}
     <div id="stage" class="stage"></div>
   </section>`;
   const stage = $('#stage');
+  const hearts = () => { const el = $('#lives'); if (el) el.innerHTML = Array.from({ length: plan.lives }, (_, k) => `<span class="heart ${k < lives ? 'on' : ''}">${icon('heart')}</span>`).join(''); };
+  hearts();
   const pim = trainerPim($('#tpim'));
 
   const answer = (word, ok, extra = '') => {
@@ -126,13 +136,14 @@ export function renderTraining(main, kind) {
     G.recordAnswer(ok);
     const q = steps[i].q;
     if (ok) { if (practice !== 'free' && G.TRAININGS.includes(q) && G.hasWord(word.w)) G.markTrained(word.w, q); G.addXp(practice === 'free' ? 1 : 2); }
+    if (!ok && lives) { lives--; hearts(); }
     stage.classList.add(ok ? 'right' : 'wrong');
     pim.react(ok);
     const fb = document.createElement('div');
     fb.className = 'feedback ' + (ok ? 'ok' : 'bad');
     fb.innerHTML = `${icon(ok ? 'check' : 'x')}<div><b>${esc(word.w)}</b>${translitHtml(word.w)} — ${esc(word.t)}${extra}</div><button class="btn" id="next">Дальше</button>`;
     stage.append(fb);
-    speak(word.w, store.state.rate);
+    if (!word.silent) speak(word.w, store.state.rate);
     $('#next').focus();
     $('#next').onclick = next;
     if (ok) timer = setTimeout(next, 1100);
@@ -141,7 +152,7 @@ export function renderTraining(main, kind) {
   const next = () => {
     clearTimeout(timer);
     i++;
-    if (i >= steps.length) return finish();
+    if (i >= steps.length || (plan.lives && !lives)) return finish();
     show();
   };
 
@@ -150,7 +161,7 @@ export function renderTraining(main, kind) {
     G.finishTraining(ok, results.length, kind);
     main.innerHTML = `
     <section class="band narrow">
-      <h1>${ok === results.length ? 'Без единой ошибки!' : 'Тренировка завершена'}</h1>
+      <h1>${plan.lives && !lives ? 'Сердечки закончились' : ok === results.length ? 'Без единой ошибки!' : 'Тренировка завершена'}</h1>
       <p class="lead">${ok} из ${results.length} верно · +${5 + (results.length >= 5 && ok === results.length ? 5 : 0)} XP бонус</p>
       ${resultBlock()}
       <ul class="results">${results.map(r => `<li class="${r.ok ? 'ok' : 'bad'}">${icon(r.ok ? 'check' : 'x')}<b>${esc(r.word.w)}</b><span>${esc(r.word.t)}</span></li>`).join('')}</ul>
@@ -256,7 +267,7 @@ export const QUESTIONS = {
   }
 };
 
-Object.assign(QUESTIONS, EXTRA_QUESTIONS);
+Object.assign(QUESTIONS, EXTRA_QUESTIONS, MIX_QUESTIONS);
 
 export function choice(stage, word, field, answer, head) {
   const right = word[field];
