@@ -7,6 +7,7 @@ import { TRAININGS, wordStatus, asKnown, unKnown, dayKey, emptyDay, pruneDays, b
 import { chunkWords } from './trail.js';
 import { bump } from './dayplan.js';
 import { fanfare } from './sfx.js';
+import { starShower } from './fx.js';
 
 export { TRAININGS, wordStatus, badgeTime };
 const S = () => store.state;
@@ -165,7 +166,25 @@ export function planTick(kind) {
 export function finishTraining(correct, total, kind) {
   const st = S().stats; countTraining(kind);
   if (total >= 5 && correct === total) st.perfect++;
-  addXp(5 + (total >= 5 && correct === total ? 5 : 0), 'тренировка завершена');
+  const perfect = total >= 5 && correct === total;
+  addXp(5 + (perfect ? 5 : 0), 'тренировка завершена');
+  addCoins(perfect ? 3 : 1);
+  starShower(null, { count: perfect ? 40 : 22, gold: perfect });
+}
+
+// Монетки: копятся за шаги тропы, тренировки и сундуки, тратятся на подарки для Кирпи
+export function addCoins(n) {
+  if (!(n > 0)) return;
+  const s = S();
+  s.coins = (s.coins || 0) + n;
+  store.save();
+}
+export function spendCoins(n) {
+  const s = S();
+  if ((s.coins || 0) < n) return false;
+  s.coins -= n;
+  store.save();
+  return true;
 }
 
 // ---------- достижения ----------

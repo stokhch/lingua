@@ -4,7 +4,7 @@
 // Выключаются в профиле: store.state.mute = true.
 import { store } from './store.js';
 
-const RANK = { chime: 1, catch: 1, done: 2, big: 3 };
+const RANK = { coin: 1, chime: 1, catch: 1, done: 2, step: 2, chest: 3, big: 3, gold: 4 };
 let ctx = null, pending = null, timer = null;
 
 export const soundOn = () => !store.state?.mute;
@@ -76,6 +76,27 @@ export function play(kind, a = audio()) {
     [[79, 0], [84, 0.055], [88, 0.11]].forEach(([n, t]) => bell(a, out, n, t, 0.22, 0.15));
     note(a, out, { n: 91, t: 0.165, d: 0.4, vol: 0.13, type: 'triangle' });
     bell(a, out, 96, 0.2, 0.35, 0.06);
+    return;
+  }
+  if (kind === 'coin') { // «дзинь» монетки: два коротких колокольчика вверх
+    bell(a, out, 88, 0, 0.12, 0.16); bell(a, out, 95, 0.06, 0.3, 0.14); bell(a, out, 100, 0.06, 0.25, 0.05);
+    return;
+  }
+  if (kind === 'step') { // шаг тропы пройден: быстрый пробег вверх и аккорд с искрами
+    [[72, 0], [76, 0.07], [79, 0.14], [84, 0.21]].forEach(([n, t]) => brass(a, out, n, t, 0.14, 0.26));
+    [76, 79, 84].forEach(n => brass(a, out, n, 0.32, 0.7, 0.18));
+    [91, 96, 100, 103].forEach((n, i) => bell(a, out, n, 0.34 + i * 0.06, 0.5, 0.08));
+    return;
+  }
+  if (kind === 'chest' || kind === 'gold') { // скрип крышки → глиссандо из колокольчиков → торжественный аккорд
+    const g = kind === 'gold';
+    for (let i = 0; i < (g ? 12 : 8); i++) bell(a, out, 72 + i * 2 + (i % 2), i * 0.045, 0.35, 0.1);
+    const t = g ? 0.6 : 0.42;
+    brass(a, out, 67, t, 0.12); brass(a, out, 67, t + 0.13, 0.12); brass(a, out, 72, t + 0.26, 0.2);
+    [72, 76, 79, 84].forEach(n => brass(a, out, n, t + 0.5, g ? 1.4 : 1, 0.18));
+    brass(a, out, 48, t + 0.5, g ? 1.3 : 0.9, 0.2);
+    if (g) { brass(a, out, 55, t + 0.5, 1.3, 0.14); [79, 84, 88, 91].forEach(n => brass(a, out, n, t + 1.05, 1, 0.12)); }
+    [96, 100, 103, 108, 103, 108].forEach((n, i) => bell(a, out, n, t + 0.55 + i * 0.08, 0.6, 0.07));
     return;
   }
   if (kind === 'done') { // соль-до-ми-соль → аккорд до мажор
