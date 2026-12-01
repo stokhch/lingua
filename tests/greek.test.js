@@ -119,3 +119,34 @@ test('Греческий: курс к экзамену на гражданств
     assert.ok(course.lessons.some(l => l.theory.includes(PEGP_LINKS[key])), key);
   }
 });
+
+test('Греческий: тренировка ΠΕΓΠ — тексты с переводом в тропе B1, уроки ссылаются на них, вопросы не повторяют первый курс', async () => {
+  const { trackContent } = await import('../public/js/trail.js');
+  const { COURSES } = await import('../public/js/data/el/grammar.js');
+  const b1 = trackContent({ id: 'el', SETS, SET_INFO, TEXTS, COURSES, ALL_LESSONS }).B1;
+  const texts = TEXTS.filter(t => t.topic === 'Экзамен на гражданство');
+  assert.ok(texts.length >= 10);
+  for (const t of texts) assert.ok(t.level === 'B1' && b1.texts.includes(t) && t.translation && t.explain?.length >= 5, t.id);
+  const course = COURSES.find(c => c.id === 'el-pegp-practice');
+  assert.ok(course && course.level === 'B1');
+  const ids = new Set(TEXTS.map(t => t.id)), linked = new Set();
+  for (const l of course.lessons) {
+    assert.ok(b1.lessons.some(x => x.id === l.id), l.id);
+    assert.ok(l.exercises.length >= 8, l.id);
+    for (const ex of l.exercises) if (ex.type === 'choice') assert.ok(ex.options.includes(ex.a), `${l.id}: ${ex.q}`);
+    for (const m of l.theory.matchAll(/#read-([\w-]+)/g)) { assert.ok(ids.has(m[1]), `${l.id} → ${m[1]}`); linked.add(m[1]); }
+    for (const [, href] of l.theory.matchAll(/href="(https?:[^"]+)"/g)) assert.match(href, /^https:\/\/([\w-]+\.)*(ypes\.gr|gov\.gr)\//, `${l.id}: ${href}`);
+  }
+  for (const t of texts) assert.ok(linked.has(t.id), `текст без задания: ${t.id}`);
+  // формат экзамена: аудирование — 10 вопросов на запись, пробный тест — 20 вопросов 4/4/6/6
+  for (const id of ['el-pegp-p-listening1', 'el-pegp-p-listening2']) assert.equal(course.lessons.find(l => l.id === id).exercises.length, 10, id);
+  const mock = course.lessons.find(l => l.id === 'el-pegp-p-mock').exercises;
+  const count = p => mock.filter(ex => ex.q.startsWith(p)).length;
+  assert.deepEqual([mock.length, count('Γεωγραφία'), count('Πολιτισμός'), count('Ιστορία'), count('Θεσμοί')], [20, 4, 4, 6, 6]);
+  const first = new Set(COURSES.find(c => c.id === 'el-pegp').lessons.flatMap(l => l.exercises.map(ex => ex.q)));
+  const seen = new Set();
+  for (const ex of course.lessons.flatMap(l => l.exercises)) {
+    assert.ok(!first.has(ex.q), `повтор из el-pegp: ${ex.q}`);
+    assert.ok(!seen.has(ex.q), `повтор: ${ex.q}`); seen.add(ex.q);
+  }
+});
