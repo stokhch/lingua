@@ -93,3 +93,37 @@ export function speak(text, rate = 0.9) {
     return speakFrom(text, rate, variants(L()));
   } catch { return false; }
 }
+
+// Говорит ли сейчас что-нибудь (озвучка слова или похвала)
+export const busy = () => { try { return speechSynthesis.speaking || !!(audio && !audio.paused && !audio.ended); } catch { return false; } };
+
+// Похвала Кирпи по-русски («Молодец!») — тонким голосом ёжика. Русский голос системы, если он есть,
+// иначе онлайн-озвучка. Возвращает false, если сказать нечем (тогда играет запасной звук).
+// after: сказать после текущей озвучки слова, не обрывая её.
+export function praise(text, onFail, after = false) {
+  try {
+    if (after && busy()) {
+      const id = playId, t0 = Date.now();
+      const wait = () => { if (id !== playId) return; if (busy() && Date.now() - t0 < 4000) return setTimeout(wait, 150); praise(text, onFail); };
+      setTimeout(wait, 150);
+      return true;
+    }
+    const list = window.speechSynthesis?.getVoices?.() || [];
+    const ru = list.find(v => /^ru/i.test(v.lang) && /google|natural|milena|irina|svetlana|dariya/i.test(v.name)) || list.find(v => /^ru/i.test(v.lang));
+    if (ru) {
+      stopAll();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = ru.lang; u.voice = ru; u.pitch = 1.6; u.rate = 1.05;
+      speechSynthesis.speak(u);
+      return true;
+    }
+    if (typeof Audio === 'undefined' || fails >= 3) return false;
+    stopAll();
+    const a = audio = new Audio(`api/tts?lang=ru&q=${encodeURIComponent(text)}`);
+    a.preservesPitch = false; a.mozPreservesPitch = false; a.webkitPreservesPitch = false;
+    a.playbackRate = 1.25; // чуть выше и быстрее — голос маленького ёжика
+    a.onerror = () => { audio = null; onFail?.(); };
+    a.play()?.catch?.(e => { if (e?.name !== 'AbortError') onFail?.(); });
+    return true;
+  } catch { return false; }
+}

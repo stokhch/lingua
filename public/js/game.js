@@ -8,7 +8,7 @@ import { lower, L } from './lang.js';
 import { TRAININGS, wordStatus, phraseMastered, asKnown, unKnown, dayKey, emptyDay, pruneDays, badgeTime } from './stats.js';
 import { chunkWords } from './trail.js';
 import { bump } from './dayplan.js';
-import { fanfare } from './sfx.js';
+import { fanfare, kirpiSay } from './sfx.js';
 import { levelOf } from './feed-events.js';
 import { starShower } from './fx.js';
 
@@ -172,7 +172,8 @@ export function finishTraining(correct, total, kind) {
   if (total >= 5 && correct === total) st.perfect++;
   const perfect = total >= 5 && correct === total;
   addXp(5 + (perfect ? 5 : 0), 'тренировка завершена');
-  if (perfect) fanfare('yahoo'); // без единой ошибки — Кирпи кричит «йу-ху!»
+  if (perfect) fanfare('bravo'); // без единой ошибки — Кирпи хвалит: «Молодец!», «Огонь!»…
+  else if (total >= 3) setTimeout(() => kirpiSay('done'), 900); // с ошибками — подбадривает после фанфар
   addCoins(perfect ? 3 : 1);
   starShower(null, { count: perfect ? 40 : 22, gold: perfect });
 }
