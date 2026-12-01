@@ -165,48 +165,81 @@ export const MIX_QUESTIONS = {
     draw();
   },
 
-  // Скажи вслух: распознавание речи, а без него — самопроверка после образца
+  // Скажи вслух: распознавание речи, а без него — самопроверка после образца.
+  // Если браузер распознавание объявляет, но оно не работает (Яндекс Браузер, Safari без Siri, нет связи с сервисом
+  // распознавания, микрофон запрещён) — после ошибки или 8 секунд тишины переходим на самопроверку.
   speak(stage, word, answer, next) {
     const Rec = canListen() ? Recognition() : null;
     stage.innerHTML = `
       <p class="muted center">Скажите вслух</p>
       <button class="big-word say ${word.phrase ? 'phrase-ru' : ''}"${dirAttr()}>${esc(word.w)}${translitHtml(word.w)} ${icon('sound')}</button>
       <p class="muted center">${esc(word.t)}</p>
-      ${Rec ? `<button class="mic-btn" id="mic" aria-label="Говорить">${icon('mic')}</button><p class="center small" id="heard">Нажмите на микрофон и говорите</p>`
-        : `<p class="note">${L().id === 'krc' ? 'Для карачаево-балкарского распознавания речи нет' : 'Этот браузер не распознаёт речь'} — произнесите вслух, послушайте образец и оцените себя сами.</p>
-           <div class="row gap center"><button class="btn ghost" id="self-no">Не получилось</button><button class="btn" id="self-ok">Сказал(а) похоже</button></div>`}
+      <div id="say-box" class="say-box"></div>
       <button class="link" id="skip">Не могу сейчас говорить</button>`;
+    const box = $('#say-box', stage);
+    let rec = null, tries = 0, silent = 0, watchdog, finished = false;
+    const stop = () => { clearTimeout(watchdog); const r = rec; rec = null; try { r?.abort(); } catch {} };
+    const done = (ok, extra) => { if (finished) return; finished = true; stop(); answer(word, ok, extra); };
     $('.say', stage).onclick = () => speak(word.w, store.state.rate);
-    $('#skip', stage).onclick = () => { stop(); next(); };
-    let rec = null, tries = 0;
-    const stop = () => { try { rec?.abort(); } catch {} rec = null; };
-    if (!Rec) {
-      $('#self-ok', stage).onclick = () => answer(word, true);
-      $('#self-no', stage).onclick = () => answer(word, false);
-      return;
-    }
-    const mic = $('#mic', stage), heard = $('#heard', stage);
+    $('#skip', stage).onclick = () => { finished = true; stop(); next(); };
+
+    const selfCheck = why => {
+      stop();
+      box.innerHTML = `<p class="note">${why} Произнесите вслух, послушайте образец ${icon('sound')} и оцените себя сами.</p>
+        <div class="row gap center"><button class="btn ghost" id="self-no">Не получилось</button><button class="btn" id="self-ok">Сказал(а) похоже</button></div>`;
+      $('#self-ok', box).onclick = () => done(true);
+      $('#self-no', box).onclick = () => done(false);
+    };
+    if (!Rec) return selfCheck(L().id === 'krc' ? 'Для карачаево-балкарского распознавания речи нет.' : 'Этот браузер не распознаёт речь.');
+
+    box.innerHTML = `<button class="mic-btn" id="mic" aria-label="Говорить">${icon('mic')}</button>
+      <p class="center small" id="heard">Нажмите на микрофон и говорите</p>
+      <button class="link small" id="self">Проверить себя без микрофона</button>`;
+    const mic = $('#mic', box), heard = $('#heard', box);
+    $('#self', box).onclick = () => selfCheck('');
+    const ERR = {
+      'not-allowed': 'Браузер не дал доступ к микрофону.',
+      'service-not-allowed': 'Распознавание речи выключено в этом браузере или на устройстве.',
+      'audio-capture': 'Микрофон не найден.',
+      network: 'Нет связи с сервисом распознавания речи.',
+      'language-not-supported': 'Браузер не распознаёт речь на этом языке.'
+    };
     mic.onclick = () => {
-      if (rec) return stop();
-      rec = new Rec();
-      rec.lang = L().tts; rec.interimResults = false; rec.maxAlternatives = 5;
+      if (finished) return;
+      if (rec) { stop(); mic.classList.remove('on'); heard.textContent = 'Нажмите на микрофон и говорите'; return; }
+      let r;
+      try { r = new Rec(); } catch { return selfCheck('Распознавание речи не запускается в этом браузере.'); }
+      rec = r;
+      r.lang = L().tts; r.interimResults = false; r.maxAlternatives = 5; r.continuous = false;
       mic.classList.add('on'); heard.textContent = 'Слушаю…';
-      let got = false;
-      rec.onresult = e => {
+      let got = false, alive = false;
+      const mine = () => rec === r && !finished;
+      // если за 8 секунд браузер не сообщил ни о старте, ни о звуке — распознавание на деле не работает
+      watchdog = setTimeout(() => { if (mine() && !alive) selfCheck('Браузер не отвечает на запрос распознавания речи.'); }, 8000);
+      r.onstart = r.onaudiostart = r.onsoundstart = () => { alive = true; };
+      r.onresult = e => {
+        if (!mine()) return;
         got = true;
-        const alts = [...e.results[0]].map(r => r.transcript);
+        const alts = [...e.results[0]].map(x => x.transcript);
         const m = spokenMatch(alts, word.w, lower);
         tries++;
-        if (m.ok) { stop(); mic.classList.remove('on'); answer(word, true, `<br><small>Распознано: ${esc(m.said)}</small>`); return; }
-        heard.innerHTML = `Распознано: <b>${esc(m.said || '…')}</b> · похоже на ${Math.round(m.score * 100)}%. ${tries < 3 ? 'Попробуйте ещё раз' : ''}`;
-        if (tries >= 3) { stop(); answer(word, false, `<br><small>Распознано: ${esc(m.said)}</small>`); }
+        if (m.ok) return done(true, `<br><small>Распознано: ${esc(m.said)}</small>`);
+        if (tries >= 3) return done(false, `<br><small>Распознано: ${esc(m.said)}</small>`);
+        heard.innerHTML = `Распознано: <b>${esc(m.said || '…')}</b> · похоже на ${Math.round(m.score * 100)}%. Попробуйте ещё раз`;
       };
-      rec.onerror = e => {
+      r.onerror = e => {
+        if (!mine()) return;
         mic.classList.remove('on');
-        heard.textContent = e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Нет доступа к микрофону — разрешите его в браузере или нажмите «Не могу сейчас говорить»' : e.error === 'no-speech' ? 'Ничего не слышно — попробуйте ещё раз' : 'Не удалось распознать — попробуйте ещё раз';
+        if (e.error === 'aborted') return;
+        if (e.error === 'no-speech') { silent++; heard.textContent = 'Ничего не слышно — нажмите на микрофон и попробуйте ещё раз'; if (silent >= 2) selfCheck('Микрофон ничего не слышит.'); return; }
+        selfCheck(ERR[e.error] || `Распознавание речи не сработало (${esc(e.error || 'ошибка')}).`);
       };
-      rec.onend = () => { mic.classList.remove('on'); if (!got && heard.textContent === 'Слушаю…') heard.textContent = 'Нажмите на микрофон и говорите'; rec = null; };
-      try { rec.start(); } catch { mic.classList.remove('on'); rec = null; }
+      r.onend = () => {
+        if (!mine()) return;
+        clearTimeout(watchdog); rec = null; mic.classList.remove('on');
+        if (!got && heard.textContent === 'Слушаю…') heard.textContent = 'Нажмите на микрофон и говорите';
+      };
+      try { r.start(); } catch { selfCheck('Распознавание речи не запускается в этом браузере.'); }
     };
   }
 };
