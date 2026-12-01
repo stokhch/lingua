@@ -206,7 +206,8 @@ const social = createSocial({ getDb: () => db, persist, send, readJson, weekXp }
 // Модераторы жалоб на сообщения: e-mail через запятую в LINGVA_ADMINS
 const ADMINS = String(process.env.LINGVA_ADMINS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
 const messages = createMessages({ getDb: () => db, persist, send, readJson, codeOf: social.codeOf, byCode: social.byCode, admins: ADMINS,
-  friendReqs: social.incomingCount, relOf: social.relOf, pidOf: social.pidOf });
+  friendReqs: social.incomingCount, relOf: social.relOf, pidOf: social.pidOf,
+  notify: (user, message) => push.notifyUser(user, message) });
 const teacher = createTeacher({ getDb: () => db, persist, send, readJson });
 const ext = createExtensionApi({ root: ROOT, send, readJson, translate, persist });
 const push = createPush({ getDb: () => db, persist, send, readJson });

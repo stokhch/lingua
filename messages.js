@@ -14,13 +14,17 @@
 //   GET  /api/messages/thread?with=КОД     -> { with, msgs, canSend, reason, blocked } (отмечает прочитанным)
 //   POST /api/messages/send     { to, text, gift?, badge? }  -> gift — id встроенной картинки-подарка (kudos.js),
 //                                badge — поздравление с достижением, которое у получателя действительно есть (один раз за достижение)
+//   POST /api/messages/react    { code, badge, r }  -> реакция (REACTIONS в kudos.js) на достижение друга или одноклассника;
+//                                r = null снимает реакцию. Одна реакция от человека на достижение, push — только на первую
+//   GET  /api/messages/reactions           -> { badges: { id: { counts, total, who: [{ name, r }] } } } — реакции на мои достижения
+//                                             (отмечает их просмотренными; новые считаются в /unread как reacts)
 //   POST /api/messages/block    { code, block }
 //   POST /api/messages/report   { code, reason }
 //   POST /api/messages/settings { dmFrom: 'contacts' | 'friends' | 'nobody' }
 //   GET  /api/reports                       -> жалобы (только модераторам)
 //   POST /api/reports/resolve   { id, action: 'dismiss' | 'mute' | 'unmute' }
 import crypto from 'node:crypto';
-import { GIFTS, BADGE_TITLES } from './public/js/kudos.js';
+import { GIFTS, BADGE_TITLES, reactionById } from './public/js/kudos.js';
 import { dropRequests } from './social.js';
 
 export const MAX_LEN = 1000;
@@ -76,8 +80,31 @@ export function denyReason(db, from, to) {
   return null;
 }
 
-export function createMessages({ getDb, persist, send, readJson, codeOf, byCode, admins = [], friendReqs = () => 0, relOf = () => null, pidOf = null }) {
-  const db = () => { const d = getDb(); d.dms ||= {}; d.reports ||= []; return d; };
+// Можно ли from поставить реакцию на достижение to: только друзья и общий класс, без блокировок.
+// Настройка «кто может мне писать» реакции не запрещает: это не переписка, текста в реакции нет.
+export function reactDeny(db, from, to) {
+  if (!to || to.id === from.id) return 'Ученик не найден';
+  if (from.dmMuted) return 'Реакции у вас временно отключены после жалоб';
+  if ((from.blocked || []).includes(to.id) || (to.blocked || []).includes(from.id)) return 'Реакции недоступны';
+  if (!relation(db, from, to)) return 'Реакции можно ставить только друзьям и одноклассникам';
+  return null;
+}
+
+// Сводка реакций на одно достижение: { counts: { heart: 2 }, total, mine }
+export function reactSummary(list = {}, meId = null) {
+  const counts = {};
+  let total = 0;
+  for (const x of Object.values(list)) if (x.r && reactionById(x.r)) { counts[x.r] = (counts[x.r] || 0) + 1; total++; }
+  return { counts, total, mine: (meId && list[meId]?.r) || null };
+}
+
+const REACT_PER_MINUTE = 40;
+
+export function createMessages({ getDb, persist, send, readJson, codeOf, byCode, admins = [], friendReqs = () => 0, relOf = () => null, pidOf = null, notify = null }) {
+  const db = () => { const d = getDb(); d.dms ||= {}; d.reports ||= []; d.reactions ||= {}; return d; };
+  // db.reactions[id владельца][id достижения][id того, кто отреагировал] = { r, at, pinged }
+  const reactsOn = (owner, badge) => db().reactions[owner.id]?.[badge] || {};
+  const reacted = new Map(); // id ученика -> метки времени реакций (в памяти)
   const users = () => db().users;
   const isAdmin = u => admins.includes(String(u.email || '').toLowerCase());
   const sent = new Map(); // id ученика -> метки времени отправки (в памяти)
@@ -102,19 +129,31 @@ export function createMessages({ getDb, persist, send, readJson, codeOf, byCode,
 
   const view = (m, me) => ({ id: m.id, text: m.text, at: m.at, mine: m.from === me.id, ...(m.gift && { gift: m.gift }), ...(m.badge && { badge: m.badge }) });
 
-  // Свежие достижения тех, кому можно написать, и отметка, поздравили ли уже
+  // Свежие достижения друзей и одноклассников: поздравили ли уже (can — можно ли написать) и реакции
   function news(me, now = Date.now()) {
     const out = [];
     for (const ct of contacts(me)) {
-      if (!ct.can) continue;
       const u = byCode(ct.code);
+      if (!u || reactDeny(db(), me, u)) continue;
       const c = db().dms[convId(me.id, u.id)];
       const done = new Set((c?.msgs || []).filter(m => m.from === me.id && m.badge).map(m => m.badge));
       for (const [id, at] of Object.entries(u.state?.badges || {})) {
-        if (BADGE_TITLES[id] && typeof at === 'number' && now - at < NEWS_DAYS * DAY) out.push({ ...person(u), badge: id, title: BADGE_TITLES[id], at, done: done.has(id) });
+        if (BADGE_TITLES[id] && typeof at === 'number' && now - at < NEWS_DAYS * DAY) {
+          out.push({ ...person(u), badge: id, title: BADGE_TITLES[id], at, done: done.has(id), can: ct.can, reactions: reactSummary(reactsOn(u, id), me.id) });
+        }
       }
     }
     return out.sort((a, b) => a.done - b.done || b.at - a.at).slice(0, 30);
+  }
+
+  // Новые (после последнего просмотра) реакции на мои достижения
+  function newReacts(me) {
+    let n = 0;
+    for (const [badge, list] of Object.entries(db().reactions[me.id] || {})) {
+      if (!me.state?.badges?.[badge]) continue;
+      for (const [by, x] of Object.entries(list)) if (x.r && x.at > (me.reactSeen || 0) && !(me.blocked || []).includes(by)) n++;
+    }
+    return n;
   }
 
   // Полученные подарки: { id картинки: сколько }
@@ -141,7 +180,21 @@ export function createMessages({ getDb, persist, send, readJson, codeOf, byCode,
     if (!route.includes(' /api/messages') && !route.includes(' /api/reports')) return false;
     const me = session.user;
 
-    if (route === 'GET /api/messages/unread') return send(res, 200, { n: totalUnread(me), reqs: friendReqs(me) });
+    if (route === 'GET /api/messages/unread') return send(res, 200, { n: totalUnread(me), reqs: friendReqs(me), reacts: newReacts(me) });
+
+    if (route === 'GET /api/messages/reactions') {
+      const badges = {};
+      for (const [badge, list] of Object.entries(db().reactions[me.id] || {})) {
+        if (!BADGE_TITLES[badge] || !me.state?.badges?.[badge]) continue;
+        const live = Object.fromEntries(Object.entries(list).filter(([by]) => users()[by] && !(me.blocked || []).includes(by)));
+        const sum = reactSummary(live);
+        if (!sum.total) continue;
+        badges[badge] = { counts: sum.counts, total: sum.total,
+          who: Object.entries(live).filter(([, x]) => x.r && reactionById(x.r)).sort((a, b) => b[1].at - a[1].at).slice(0, 20).map(([by, x]) => ({ name: users()[by].name, r: x.r })) };
+      }
+      if (newReacts(me)) { me.reactSeen = Date.now(); persist(); }
+      return send(res, 200, { badges });
+    }
 
     if (route === 'GET /api/messages') {
       const convs = Object.values(db().dms).filter(c => (c.a === me.id || c.b === me.id) && c.msgs.length)
@@ -216,6 +269,33 @@ export function createMessages({ getDb, persist, send, readJson, codeOf, byCode,
       if (sent.size > 20000) sent.clear();
       persist();
       return send(res, 201, { msg: view(m, me) });
+    }
+
+    if (route === 'POST /api/messages/react') {
+      const o = byCode(body.code);
+      const deny = reactDeny(db(), me, o);
+      if (deny) return send(res, 403, { error: deny });
+      const badge = String(body.badge || '');
+      if (!(BADGE_TITLES[badge] && o.state?.badges?.[badge])) return send(res, 400, { error: 'У ученика нет такого достижения' });
+      const r = body.r == null || body.r === '' ? null : String(body.r);
+      if (r && !reactionById(r)) return send(res, 400, { error: 'Такой реакции нет' });
+      const now = Date.now();
+      const times = (reacted.get(me.id) || []).filter(t => now - t < MINUTE);
+      if (times.length >= REACT_PER_MINUTE) return send(res, 429, { error: 'Слишком быстро — подождите минуту' });
+      times.push(now); reacted.set(me.id, times);
+      if (reacted.size > 20000) reacted.clear();
+      const list = ((db().reactions[o.id] ||= {})[badge] ||= {});
+      const prev = list[me.id];
+      if (r) list[me.id] = { r, at: prev?.r === r ? prev.at : now, ...(prev?.pinged && { pinged: true }) };
+      else if (prev) prev.r = null; // запись остаётся, чтобы повторная реакция не присылала push ещё раз
+      const first = r && !prev?.pinged;
+      if (first) list[me.id].pinged = true;
+      persist();
+      if (first && notify) {
+        const e = reactionById(r).e;
+        Promise.resolve(notify(o, { title: `${e} ${me.name} оценил(а) ваше достижение`, body: `«${BADGE_TITLES[badge]}» — так держать!`, url: '/#profile', tag: 'lingva-react' })).catch(() => {});
+      }
+      return send(res, 200, { reactions: reactSummary(list, me.id) });
     }
 
     if (route === 'POST /api/messages/block') {

@@ -144,3 +144,59 @@ test('Подарки: у каждого есть id, название и кар�
   assert.ok(badges.length >= 12);
   assert.deepEqual(Object.fromEntries(badges), BADGE_TITLES);
 });
+
+test('Реакции на достижения: друзья и одноклассники, одна от человека, push только на первую', async () => {
+  const { db, call } = world();
+  const pings = [];
+  // отдельный экземпляр с notify, чтобы проверить уведомление
+  const { createMessages: cm } = await import('../messages.js');
+  const { createSocial } = await import('../social.js');
+  let out, body = {};
+  const send = (res, status, data) => (out = { status, data });
+  const social = createSocial({ getDb: () => db, persist() {}, send, readJson: async () => body, weekXp: () => 0 });
+  const m = cm({ getDb: () => db, persist() {}, send, readJson: async () => body, codeOf: social.codeOf, byCode: social.byCode, notify: (u, msg) => pings.push([u.id, msg]) });
+  const go = async (who, route, b = {}) => { body = b; out = null; await m.handle(route, {}, {}, { user: db.users[who] }, new URL('http://x' + route.split(' ')[1])); return out; };
+
+  db.users.bob.state.badges = { 'streak-3': Date.now() - 1000 };
+  db.users.bob.dmFrom = 'nobody'; // писать нельзя, а реакции можно
+  // нет такого достижения / реакции / незнакомец
+  assert.equal((await go('ann', 'POST /api/messages/react', { code: 'CBOB', badge: 'streak-7', r: 'heart' })).status, 400);
+  assert.equal((await go('ann', 'POST /api/messages/react', { code: 'CBOB', badge: 'streak-3', r: 'angry' })).status, 400);
+  assert.equal((await go('dan', 'POST /api/messages/react', { code: 'CBOB', badge: 'streak-3', r: 'heart' })).status, 403);
+  assert.equal((await go('bob', 'POST /api/messages/react', { code: 'CBOB', badge: 'streak-3', r: 'heart' })).status, 403);
+
+  const r1 = await go('ann', 'POST /api/messages/react', { code: 'CBOB', badge: 'streak-3', r: 'heart' });
+  assert.equal(r1.status, 200);
+  assert.deepEqual(r1.data.reactions, { counts: { heart: 1 }, total: 1, mine: 'heart' });
+  assert.equal(pings.length, 1); assert.equal(pings[0][0], 'bob'); assert.match(pings[0][1].title, /ANN/);
+  // сменить реакцию: по-прежнему одна, push не повторяется
+  const r2 = await go('ann', 'POST /api/messages/react', { code: 'CBOB', badge: 'streak-3', r: 'fire' });
+  assert.deepEqual(r2.data.reactions.counts, { fire: 1 });
+  // снять и поставить снова — push тоже не повторяется
+  assert.equal((await go('ann', 'POST /api/messages/react', { code: 'CBOB', badge: 'streak-3', r: null })).data.reactions.total, 0);
+  await go('ann', 'POST /api/messages/react', { code: 'CBOB', badge: 'streak-3', r: 'clap' });
+  assert.equal(pings.length, 1);
+
+  // лента у друга: достижение видно с реакциями, хотя писать bob не принимает
+  const feed = (await go('ann', 'GET /api/messages')).data.news;
+  assert.equal(feed[0].badge, 'streak-3'); assert.equal(feed[0].can, false); assert.equal(feed[0].reactions.mine, 'clap');
+
+  // владелец видит новые реакции, кто и какие; после просмотра счётчик новых обнуляется
+  assert.equal((await go('bob', 'GET /api/messages/unread')).data.reacts, 1);
+  const mine = (await go('bob', 'GET /api/messages/reactions')).data.badges['streak-3'];
+  assert.deepEqual(mine.counts, { clap: 1 }); assert.deepEqual(mine.who, [{ name: 'ANN', r: 'clap' }]);
+  assert.equal((await go('bob', 'GET /api/messages/unread')).data.reacts, 0);
+
+  // заблокированный не может реагировать, а его реакции не видны
+  db.users.bob.blocked = ['ann'];
+  assert.equal((await go('ann', 'POST /api/messages/react', { code: 'CBOB', badge: 'streak-3', r: 'heart' })).status, 403);
+  assert.deepEqual((await go('bob', 'GET /api/messages/reactions')).data.badges, {});
+  void call;
+});
+
+test('Реакции: у каждой есть id, эмодзи и подпись', async () => {
+  const { REACTIONS } = await import('../public/js/kudos.js');
+  assert.ok(REACTIONS.length >= 4);
+  for (const r of REACTIONS) assert.ok(r.id && r.e && r.t);
+  assert.equal(new Set(REACTIONS.map(r => r.id)).size, REACTIONS.length);
+});
