@@ -36,6 +36,7 @@ import { BOARDS, standing, nudgeText, reminderFor } from './rating.js';
 import { reqButton, bindReqButtons } from './friendreq.js';
 import { tick as restTick, onBreak, breakLeft, normRest, mmss, STUDY_VIEWS, IDLE_MS, TICK_MS, BREAK_MS } from './rest.js';
 import { initInstall, installCard, fillInstallCard, installSettings, bindInstallSettings } from './install.js';
+import { reminderCard, fillReminderCard, reminderSettings, bindReminderSettings, syncReminders } from './notify.js';
 
 const NAV = [
   ['home', 'Главная', 'home'], ['dictionary', 'Словарь', 'dict'], ['sets', 'Наборы', 'sets'],
@@ -303,6 +304,7 @@ function renderHome(main) {
   ${placementBanner()}
   ${levelGuideHtml(myLevel())}
   ${installCard()}
+  ${reminderCard()}
   <section class="band">
     <div class="grid-3 grid-4">
       <a class="action primary" href="${c.due ? '#train-cards' : '#train'}">
@@ -325,6 +327,7 @@ function renderHome(main) {
   pimSings($('.hero-pic'), mood);
   bindHolidayCard(main);
   fillHomeRating();
+  fillReminderCard();
   return fillInstallCard();
 }
 
@@ -415,6 +418,7 @@ function renderProfile(main, param = '') {
     <div class="badges">${G.BADGES.map(b => `<div class="badge ${s.badges[b.id] ? 'got' : ''}">${icon('trophy')}<b>${b.title}</b><span>${b.desc}</span>${s.badges[b.id] ? `<time class="got-at">${G.badgeTime(s.badges[b.id])}</time>` : ''}</div>`).join('')}</div>
   </section>
   ${installSettings()}
+  ${reminderSettings()}
   <section class="band"><a class="action friends-link" href="#friends">${icon('heart')}<div><b>Друзья и дуэли</b><span>Добавляйте друзей по коду или запросом, сравнивайте опыт за неделю и вызывайте на дуэль по словам</span></div></a><a class="action friends-link" href="#messages">${icon('mail')}<div><b>Сообщения</b><span>Переписка с друзьями и одноклассниками, поздравления с достижениями и подарки-картинки</span></div></a><a class="action friends-link" href="#students">${icon('chart')}<div><b>Все ученики</b><span>Уровни, опыт, стрики и языки всех учеников Лингвы${s.hideFromAll ? ' · вы сейчас скрыты' : ''}</span></div></a><a class="action friends-link" href="#classes">${icon('user')}<div><b>Классы</b><span>Вступайте в класс по коду учителя и соревнуйтесь с одноклассниками. Учителю — панель с прогрессом учеников</span></div></a><a class="action friends-link" href="#extension">${icon('globe')}<div><b>Расширение для браузера</b><span>Перевод по двойному клику на любом сайте и сохранение слов в словарь</span></div></a></section>
   <section class="band">
     <h2>Настройки</h2>
@@ -464,6 +468,7 @@ function renderProfile(main, param = '') {
   $('#reset').onclick = () => modal(`<h2>Сбросить прогресс?</h2><p>Словарь, опыт, стрик и достижения будут удалены. Отменить это нельзя.</p><div class="row gap"><button class="btn danger" id="yes">Да, сбросить</button><button class="btn ghost" data-close>Отмена</button></div>`,
     (el, close) => { $('#yes', el).onclick = async () => { await store.resetProgress(); close(); toast('Прогресс сброшен'); renderProfile(main); }; });
   bindInstallSettings();
+  bindReminderSettings();
   $('#logout') && ($('#logout').onclick = logoutNow);
   $('#login') && ($('#login').onclick = () => { location.hash = ''; renderAuth(); });
 
@@ -531,6 +536,7 @@ function start() {
   route();
   pullInbox();
   remindRating();
+  syncReminders();
   acceptInvite().then(name => { if (name && location.hash === '#friends') route(); });
 }
 
