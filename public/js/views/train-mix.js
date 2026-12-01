@@ -1,0 +1,212 @@
+// Тренировки-задания: найди пары, послушай и выбери, собери перевод, скажи вслух и урок-микс,
+// где задания всех видов идут вперемешку, а ошибки отнимают сердечки.
+import { store } from '../store.js';
+import { esc, $, $$, icon, shuffle } from '../ui.js';
+import * as G from '../game.js';
+import { speak, canSpeak } from '../speech.js';
+import { L, lower, lettersOnly, translitHtml, dirAttr } from '../lang.js';
+import { distractors } from './train.js';
+import { spokenMatch, cleanRu, ruTokens, sameTokens } from '../drill-check.js';
+import { fanfare } from '../sfx.js';
+
+export const MIX_INFO = {
+  mix: { title: 'Урок-микс', desc: 'Все виды заданий вперемешку, три сердечка на ошибки', ic: 'star' },
+  pairs: { title: 'Найди пары', desc: 'Соедините слова с переводами на скорость', ic: 'grid' },
+  lsel: { title: 'Послушай и выбери', desc: 'Узнайте слово на слух среди похожих', ic: 'ear' },
+  trans: { title: 'Собери перевод', desc: 'Переведите фразу на русский из слов-плиток', ic: 'swap' },
+  speak: { title: 'Скажи вслух', desc: 'Произнесите слово или фразу в микрофон', ic: 'mic' }
+};
+
+const PAIRS = 5;
+const phrasesFor = (max = 7) => L().PHRASES.filter(p => p.en.split(' ').length <= max && ruTokens(p.ru).length <= max && ruTokens(p.ru).length >= 2);
+const phraseWord = p => ({ w: p.en, t: cleanRu(p.ru), phrase: true });
+
+// Распознавание речи браузером: Chrome, Edge, Safari. Для карачаево-балкарского распознавания нет.
+const Recognition = () => (typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition)) || null;
+export const canListen = () => !!Recognition() && L().id !== 'krc' && !!L().tts;
+
+// Группа из пяти слов для «Найди пары» — одно задание
+function pairsStep(words) {
+  const group = words.slice(0, PAIRS);
+  return { word: { w: group.map(w => w.w).join(', '), t: `${group.length} пар`, group, silent: true }, q: 'pairs' };
+}
+
+export function mixPlan(kind) {
+  if (!MIX_INFO[kind]) return undefined;
+  const all = G.trainWords();
+  const phrases = phrasesFor();
+  if (kind === 'trans') return phrases.length ? { practice: false, steps: shuffle(phrases).slice(0, 8).map(p => ({ word: phraseWord(p), q: 'trans' })) } : null;
+  if (kind === 'speak') {
+    const words = shuffle(all).slice(0, 4).map(w => ({ word: w, q: 'speak' }));
+    const ph = shuffle(phrasesFor(5)).slice(0, 8 - words.length).map(p => ({ word: phraseWord(p), q: 'speak' }));
+    const steps = shuffle([...words, ...ph]);
+    return steps.length ? { practice: false, steps } : null;
+  }
+  if (all.length < 4) return null;
+  if (kind === 'pairs') {
+    const src = shuffle(all);
+    const steps = [];
+    for (let k = 0; k < 3; k++) {
+      let g = src.slice(k * PAIRS, k * PAIRS + PAIRS);
+      if (g.length < PAIRS) g = [...g, ...shuffle(all.filter(w => !g.includes(w)))].slice(0, PAIRS);
+      if (g.length >= 4) steps.push(pairsStep(g));
+      if (src.length <= (k + 1) * PAIRS) break;
+    }
+    return { practice: false, steps };
+  }
+  if (kind === 'lsel') {
+    const pool = [...all.filter(w => !w.srs), ...shuffle(all.filter(w => w.srs))].slice(0, 10);
+    return { practice: false, steps: shuffle(pool).map(word => ({ word, q: 'lsel' })) };
+  }
+  // Урок-микс: 12 заданий разных видов, сначала новые слова
+  const fresh = all.filter(w => !w.srs).sort((a, b) => a.added - b.added);
+  const words = [...fresh, ...shuffle(all.filter(w => w.srs))].slice(0, 8);
+  const forWord = w => {
+    const kinds = ['wt', 'tw', 'au'];
+    if (lettersOnly(w.w).length <= 14) kinds.push('co');
+    if (canSpeak()) kinds.push('lsel', 'lsel');
+    if (canListen()) kinds.push('speak');
+    const missing = G.TRAININGS.filter(k => kinds.includes(k) && !w.trained?.[k]);
+    return missing.length && Math.random() < 0.7 ? missing[0] : kinds[Math.floor(Math.random() * kinds.length)];
+  };
+  const steps = words.map(word => ({ word, q: forWord(word) }));
+  steps.splice(Math.min(3, steps.length), 0, pairsStep(shuffle(all)));
+  for (const p of shuffle(phrases).slice(0, 3)) steps.push({ word: phraseWord(p), q: Math.random() < 0.5 && canListen() ? 'speak' : 'trans' });
+  return { practice: false, lives: 3, steps: [...steps.slice(0, 4), ...shuffle(steps.slice(4))] };
+}
+
+export const MIX_QUESTIONS = {
+  // Найди пары: слева слова, справа переводы; верная пара исчезает
+  pairs(stage, word, answer) {
+    const group = word.group;
+    const left = shuffle(group.map((w, k) => ({ k, v: w.w }))), right = shuffle(group.map((w, k) => ({ k, v: w.t })));
+    let sel = null, done = 0, mistakes = 0;
+    stage.innerHTML = `
+      <p class="muted center">Нажмите на слово, а потом на его перевод</p>
+      <div class="pairs">
+        <div class="pair-col"${dirAttr()}>${left.map(x => `<button class="pair" data-side="l" data-k="${x.k}">${esc(x.v)}</button>`).join('')}</div>
+        <div class="pair-col">${right.map(x => `<button class="pair" data-side="r" data-k="${x.k}">${esc(x.v)}</button>`).join('')}</div>
+      </div>`;
+    $('.pairs', stage).onclick = e => {
+      const b = e.target.closest('.pair'); if (!b || b.disabled) return;
+      if (b.dataset.side === 'l') speak(group[b.dataset.k].w, store.state.rate);
+      if (!sel || sel.dataset.side === b.dataset.side) { sel?.classList.remove('sel'); sel = b; b.classList.add('sel'); return; }
+      const a = sel; sel = null; a.classList.remove('sel');
+      if (a.dataset.k === b.dataset.k) {
+        [a, b].forEach(x => { x.disabled = true; x.classList.add('matched'); });
+        done++; fanfare('catch');
+        if (done === group.length) setTimeout(() => answer(word, mistakes <= 1, mistakes ? `<br><small>Ошибок: ${mistakes}</small>` : ''), 300);
+      } else {
+        mistakes++;
+        [a, b].forEach(x => { x.classList.remove('miss'); void x.offsetWidth; x.classList.add('miss'); });
+      }
+    };
+  },
+
+  // Послушай и выбери: только звук, варианты — иностранные слова
+  lsel(stage, word, answer) {
+    if (!canSpeak()) return MIX_QUESTIONS.fallback(stage, word, answer);
+    const opts = shuffle([word.w, ...distractors(word, 'w', 3)]);
+    stage.innerHTML = `
+      <div class="row gap center"><button class="play say" aria-label="Прослушать">${icon('sound')}</button><button class="btn ghost" id="slow">Медленнее</button></div>
+      <p class="muted center">Какое слово прозвучало?</p>
+      <div class="opts"${dirAttr()}>${opts.map((o, k) => `<button class="opt" data-v="${esc(o)}"><i>${k + 1}</i>${esc(o)}${translitHtml(o)}</button>`).join('')}</div>`;
+    speak(word.w, store.state.rate);
+    $('.say', stage).onclick = () => speak(word.w, store.state.rate);
+    $('#slow').onclick = () => speak(word.w, 0.6);
+    $('.opts', stage).onclick = e => {
+      const b = e.target.closest('.opt'); if (!b || b.disabled) return;
+      $$('.opt', stage).forEach(x => { x.disabled = true; if (x.dataset.v === word.w) x.classList.add('right'); else if (x === b) x.classList.add('wrong'); });
+      answer(word, b.dataset.v === word.w);
+    };
+  },
+
+  // Без озвучки «Послушай и выбери» превращается в выбор слова по переводу
+  fallback(stage, word, answer) {
+    const opts = shuffle([word.w, ...distractors(word, 'w', 3)]);
+    stage.innerHTML = `<div class="big-word">${esc(word.t)}</div><div class="opts"${dirAttr()}>${opts.map((o, k) => `<button class="opt" data-v="${esc(o)}"><i>${k + 1}</i>${esc(o)}</button>`).join('')}</div>`;
+    $('.opts', stage).onclick = e => {
+      const b = e.target.closest('.opt'); if (!b || b.disabled) return;
+      $$('.opt', stage).forEach(x => { x.disabled = true; if (x.dataset.v === word.w) x.classList.add('right'); else if (x === b) x.classList.add('wrong'); });
+      answer(word, b.dataset.v === word.w);
+    };
+  },
+
+  // Собери перевод: иностранная фраза → русский перевод из плиток (с лишними словами)
+  trans(stage, word, answer) {
+    const target = ruTokens(word.t);
+    const extra = shuffle([...new Set(L().PHRASES.flatMap(p => ruTokens(p.ru)))].filter(x => !target.some(t => t.toLowerCase() === x.toLowerCase()))).slice(0, Math.min(4, Math.max(2, Math.round(target.length / 2))));
+    const tiles = shuffle([...target, ...extra].map((t, k) => ({ t, k })));
+    const picked = [];
+    stage.innerHTML = `
+      <button class="big-word say phrase-ru"${dirAttr()}>${esc(word.w)} ${icon('sound')}</button>
+      <div class="phrase-line" id="line" aria-label="Ваш перевод"></div>
+      <div class="tiles words-tiles" id="pool">${tiles.map(x => `<button class="tile word-tile" data-k="${x.k}">${esc(x.t)}</button>`).join('')}</div>
+      <div class="row gap center"><button class="btn ghost" id="clear">Сбросить</button><button class="btn" id="check" disabled>Проверить</button></div>`;
+    const all = [...target, ...extra];
+    const line = $('#line', stage), pool = $('#pool', stage);
+    speak(word.w, store.state.rate);
+    $('.say', stage).onclick = () => speak(word.w, store.state.rate);
+    const draw = () => {
+      line.innerHTML = picked.map((k, n) => `<button class="tile word-tile in" data-n="${n}">${esc(all[k])}</button>`).join('');
+      $$('.tile', pool).forEach(b => b.classList.toggle('used', picked.includes(Number(b.dataset.k))));
+      $('#check', stage).disabled = !picked.length;
+    };
+    pool.onclick = e => { const b = e.target.closest('.tile'); if (!b || b.classList.contains('used') || stage.dataset.done) return; picked.push(Number(b.dataset.k)); draw(); };
+    line.onclick = e => { const b = e.target.closest('.tile'); if (!b || stage.dataset.done) return; picked.splice(Number(b.dataset.n), 1); draw(); };
+    $('#clear', stage).onclick = () => { picked.length = 0; draw(); };
+    $('#check', stage).onclick = () => {
+      stage.dataset.done = 1;
+      const said = picked.map(k => all[k]);
+      const ok = sameTokens(said, target);
+      $('#check', stage).disabled = true; $('#clear', stage).disabled = true;
+      answer(word, ok, ok ? '' : `<br><small>Вы собрали: ${esc(said.join(' '))}</small>`);
+    };
+    draw();
+  },
+
+  // Скажи вслух: распознавание речи, а без него — самопроверка после образца
+  speak(stage, word, answer, next) {
+    const Rec = canListen() ? Recognition() : null;
+    stage.innerHTML = `
+      <p class="muted center">Скажите вслух</p>
+      <button class="big-word say ${word.phrase ? 'phrase-ru' : ''}"${dirAttr()}>${esc(word.w)}${translitHtml(word.w)} ${icon('sound')}</button>
+      <p class="muted center">${esc(word.t)}</p>
+      ${Rec ? `<button class="mic-btn" id="mic" aria-label="Говорить">${icon('mic')}</button><p class="center small" id="heard">Нажмите на микрофон и говорите</p>`
+        : `<p class="note">${L().id === 'krc' ? 'Для карачаево-балкарского распознавания речи нет' : 'Этот браузер не распознаёт речь'} — произнесите вслух, послушайте образец и оцените себя сами.</p>
+           <div class="row gap center"><button class="btn ghost" id="self-no">Не получилось</button><button class="btn" id="self-ok">Сказал(а) похоже</button></div>`}
+      <button class="link" id="skip">Не могу сейчас говорить</button>`;
+    $('.say', stage).onclick = () => speak(word.w, store.state.rate);
+    $('#skip', stage).onclick = () => { stop(); next(); };
+    let rec = null, tries = 0;
+    const stop = () => { try { rec?.abort(); } catch {} rec = null; };
+    if (!Rec) {
+      $('#self-ok', stage).onclick = () => answer(word, true);
+      $('#self-no', stage).onclick = () => answer(word, false);
+      return;
+    }
+    const mic = $('#mic', stage), heard = $('#heard', stage);
+    mic.onclick = () => {
+      if (rec) return stop();
+      rec = new Rec();
+      rec.lang = L().tts; rec.interimResults = false; rec.maxAlternatives = 5;
+      mic.classList.add('on'); heard.textContent = 'Слушаю…';
+      let got = false;
+      rec.onresult = e => {
+        got = true;
+        const alts = [...e.results[0]].map(r => r.transcript);
+        const m = spokenMatch(alts, word.w, lower);
+        tries++;
+        if (m.ok) { stop(); mic.classList.remove('on'); answer(word, true, `<br><small>Распознано: ${esc(m.said)}</small>`); return; }
+        heard.innerHTML = `Распознано: <b>${esc(m.said || '…')}</b> · похоже на ${Math.round(m.score * 100)}%. ${tries < 3 ? 'Попробуйте ещё раз' : ''}`;
+        if (tries >= 3) { stop(); answer(word, false, `<br><small>Распознано: ${esc(m.said)}</small>`); }
+      };
+      rec.onerror = e => {
+        mic.classList.remove('on');
+        heard.textContent = e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Нет доступа к микрофону — разрешите его в браузере или нажмите «Не могу сейчас говорить»' : e.error === 'no-speech' ? 'Ничего не слышно — попробуйте ещё раз' : 'Не удалось распознать — попробуйте ещё раз';
+      };
+      rec.onend = () => { mic.classList.remove('on'); if (!got && heard.textContent === 'Слушаю…') heard.textContent = 'Нажмите на микрофон и говорите'; rec = null; };
+      try { rec.start(); } catch { mic.classList.remove('on'); rec = null; }
+    };
+  }
+};
