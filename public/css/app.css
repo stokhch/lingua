@@ -1054,6 +1054,8 @@ a.pill{text-decoration:none;color:inherit}.top a.pill:hover{background:rgba(255,
 @media (max-width:520px){.pill.offline span{display:none}}
 /* Видеоматериалы: карточки фильмов и мультфильмов */
 .video-filter{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 16px}
+.level-filter{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.level-filter .chip{display:inline-flex;align-items:center;gap:4px;flex:none}.level-filter .chip small{font-weight:800;font-size:12px;color:var(--green,var(--muted))}.level-filter .chip.on small{color:inherit;opacity:.8}.level-filter .chip.mine:not(.on){border-color:var(--green,var(--line))}
+@media (max-width:640px){.level-filter{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}.level-filter .chip{min-height:44px;padding:0 4px;font-size:14px;flex-direction:column;justify-content:center;gap:0;line-height:1.1}.level-filter .chip i{margin:0;font-size:12px}.level-filter .chip small{display:none}}
 .video-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
 .video-card{display:grid;gap:4px;align-content:start;padding:0 0 16px;border-radius:var(--r);background:var(--card);border:2px solid var(--line);text-decoration:none;color:var(--ink);overflow:hidden;transition:transform .12s,border-color .12s}
 .video-card:hover{transform:translateY(-2px);border-color:var(--brand)}
