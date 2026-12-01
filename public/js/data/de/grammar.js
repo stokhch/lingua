@@ -598,4 +598,4 @@ export const COURSES = [
   ...DTZ_COURSES
 ];
 
-export const ALL_LESSONS = COURSES.flatMap(c => c.lessons.map(l => ({ ...l, course: c.id })));
+export const ALL_LESSONS = COURSES.flatMap(c => c.lessons.map(l => ({ ...l, course: c.id, level: l.level || c.level })));

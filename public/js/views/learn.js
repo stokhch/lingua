@@ -9,11 +9,13 @@ import { examRow } from './exam.js';
 import { L, lower, splitRe, keysBar, fold, translitHtml, dirAttr } from '../lang.js';
 import { KINDS, SHELVES, youtubeId } from '../materials.js';
 import { openMaterialEditor, deleteMaterial } from './materials.js';
-import { allTexts, sightTexts } from './library.js';
+import { allTexts, sightTexts, getLv, levelChips, bindLevelChips } from './library.js';
 import { textArt } from '../text-art.js';
 import { songListen } from '../data/hit-links.js';
 import * as D from '../grammar-drill.js';
 import { grammarCards, grammarState } from './grammar-train.js';
+import { grammarByLevel, lessonLevel, trackOf } from '../trail.js';
+import { myLevel } from './placement.js';
 
 // Словоформы из упражнений → уроки (для подсказок в текстах), строится один раз на язык
 const ruleCache = {};
@@ -162,10 +164,15 @@ function ruleLink(word) {
 }
 
 // ---------- Грамматика ----------
+// Фильтр по уровню общий с текстами: выбранная тропа (A0–A1, A2, B1, B2–C1) запоминается для каждого языка.
+// Курсы идут от простого к сложному; без фильтра пройденные целиком курсы — в конце.
 export function renderGrammar(main) {
-  const { COURSES } = L(), { g } = grammarState(), now = Date.now();
-  const due = l => g[l.id]?.srs && g[l.id].srs.due <= now;
-  main.innerHTML = `
+  const draw = () => {
+    const { COURSES, ALL_LESSONS } = L(), { g } = grammarState(), now = Date.now(), lv = getLv();
+    const due = l => g[l.id]?.srs && g[l.id].srs.due <= now;
+    const mine = trackOf(myLevel());
+    const list = grammarByLevel(COURSES, g, lv);
+    main.innerHTML = `
   <section class="band">
     <h1>Грамматика</h1>
     <p class="lead">${L().name}: короткие уроки: объяснение по-русски и упражнения с проверкой. Урок засчитывается, если верно выполнено не меньше 70% заданий. В конце каждого курса — итоговый тест с оценкой и сертификатом.</p>
@@ -173,13 +180,18 @@ export function renderGrammar(main) {
     <p class="muted">Пройденные уроки возвращаются на повторение через день, три дня, неделю, месяц — как слова в карточках. Задания берутся из упражнений уроков.</p>
     ${grammarCards()}
     <h2 class="sub">Уроки</h2>
-    <div class="courses">${COURSES.map(c => {
-      const done = c.lessons.filter(l => g[l.id]?.passed).length;
-      return `<div class="course"><div class="course-head"><span class="lv">${c.level}</span><h2>${esc(c.title)}</h2><span class="muted">${done} из ${c.lessons.length}</span></div>
-        <i class="bar"><i style="width:${(done / c.lessons.length) * 100}%"></i></i>
-        <ol class="lessons">${c.lessons.map(l => `<li><a href="#lesson-${l.id}" class="${g[l.id]?.passed ? 'passed' : ''}">${g[l.id]?.passed ? icon('check') : '<i class="dot"></i>'}<span>${esc(l.title)}</span>${due(l) ? `<em class="due" title="Правило пора повторить">↻</em>` : ''}${g[l.id] ? `<em>${g[l.id].best}%</em>` : ''}</a></li>`).join('')}</ol>${examRow(c)}</div>`;
-    }).join('')}</div>
+    ${levelChips(ALL_LESSONS, lv)}
+    <div class="courses">${list.map(({ course: c, lessons }) => {
+      const done = lessons.filter(l => g[l.id]?.passed).length;
+      const forYou = mine && trackOf(c.level) === mine && done < lessons.length;
+      return `<div class="course lv-${c.level}"><div class="course-head"><span class="lv">${c.level}</span><h2>${esc(c.title)}</h2>${forYou ? '<em class="for-you">ваш уровень</em>' : ''}<span class="muted">${done} из ${lessons.length}${lessons.length < c.lessons.length ? ` · в курсе ${c.lessons.length}` : ''}</span></div>
+        <i class="bar"><i style="width:${(done / lessons.length) * 100}%"></i></i>
+        <ol class="lessons">${lessons.map(l => { const own = lessonLevel(l, c) !== c.level ? lessonLevel(l, c) : ''; return `<li><a href="#lesson-${l.id}" class="${g[l.id]?.passed ? 'passed' : ''}">${g[l.id]?.passed ? icon('check') : '<i class="dot"></i>'}<span>${esc(l.title)}</span>${own ? `<small class="lv-tag" title="Уровень урока">${own}</small>` : ''}${due(l) ? `<em class="due" title="Правило пора повторить">↻</em>` : ''}${g[l.id] ? `<em>${g[l.id].best}%</em>` : ''}</a></li>`; }).join('')}</ol>${examRow(c)}</div>`;
+    }).join('') || '<div class="empty"><p>Уроков этого уровня пока нет — выберите другой уровень.</p></div>'}</div>
   </section>`;
+    bindLevelChips(draw);
+  };
+  draw();
 }
 
 const norm = s => lower(s).replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
@@ -187,7 +199,8 @@ const norm = s => lower(s).replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
 export function renderLesson(main, id) {
   const { ALL_LESSONS } = L();
   const lesson = ALL_LESSONS.find(l => l.id === id); if (!lesson) { location.hash = 'grammar'; return; }
-  const idx = ALL_LESSONS.indexOf(lesson), nextL = ALL_LESSONS[idx + 1];
+  const order = grammarByLevel(L().COURSES).flatMap(x => x.lessons.map(l => l.id));
+  const nextL = ALL_LESSONS.find(l => l.id === order[order.indexOf(lesson.id) + 1]); // следующий — от простого к сложному
   main.innerHTML = `
   <section class="band narrow">
     <a class="back" href="#grammar">${icon('back')} Все уроки</a>

@@ -199,7 +199,7 @@ export const COURSES = [
     id: 'tr-verbs', title: 'Глагол: настоящее, прошлое, будущее', level: 'A2',
     lessons: [
       {
-        id: 'tr-present', title: 'Настоящее время -iyor',
+        id: 'tr-present', title: 'Настоящее время -iyor', level: 'A1',
         theory: `<p>Настоящее время (то, что происходит сейчас или в последнее время): основа глагола + <b>-ıyor / -iyor / -uyor / -üyor</b> + личное окончание.</p>
 <p>Основа — инфинитив без <b>-mak / -mek</b>: <i>gel-mek → gel<b>iyor</b>um, oku-mak → oku<b>yor</b>um</i>.</p>
 <p>Личные окончания: <b>-um</b> (ben), <b>-sun</b> (sen), — (o), <b>-uz</b> (biz), <b>-sunuz</b> (siz), <b>-lar</b> (onlar): <i>geliyor<b>um</b>, geliyor<b>sun</b>, geliyor, geliyor<b>uz</b></i>.</p>
@@ -243,7 +243,7 @@ export const COURSES = [
         ]
       },
       {
-        id: 'tr-negative-question', title: 'Отрицание -ma / -me и вопрос mi',
+        id: 'tr-negative-question', title: 'Отрицание -ma / -me и вопрос mi', level: 'A1',
         theory: `<p>Отрицание глагола — аффикс <b>-ma / -me</b> сразу после основы: <i>gel<b>me</b>di — не пришёл, iç<b>me</b>yeceğim — не буду пить</i>. С -iyor: <i>gel<b>mi</b>yorum, anla<b>mı</b>yorum</i>.</p>
 <p>Общий вопрос — частица <b>mı / mi / mu / mü</b>, пишется отдельно, но подчиняется гармонии: <i>Çay <b>mı</b>? Geldin <b>mi</b>? Yorgun <b>musun</b>?</i></p>
 <p>С -iyor личное окончание переходит на частицу: <i>Geliyor <b>musun</b>? Anlıyor <b>musunuz</b>?</i></p>`,
@@ -260,4 +260,4 @@ export const COURSES = [
   }
 ];
 
-export const ALL_LESSONS = COURSES.flatMap(c => c.lessons.map(l => ({ ...l, course: c.id })));
+export const ALL_LESSONS = COURSES.flatMap(c => c.lessons.map(l => ({ ...l, course: c.id, level: l.level || c.level })));

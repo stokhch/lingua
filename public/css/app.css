@@ -770,6 +770,7 @@ a.pill{text-decoration:none;color:inherit}.top a.pill:hover{background:rgba(255,
 .g-mark{background:var(--brand-soft);color:var(--brand-ink);padding:0 6px;border-radius:8px;font-weight:800}
 .g-mark.ok{background:var(--ok-soft);color:var(--ok)}.g-mark.bad{background:var(--bad-soft);color:var(--bad);text-decoration:line-through}
 .lessons em.due{color:var(--coral);font-weight:900;font-size:18px}
+.lessons small.lv-tag{font-weight:800;font-size:12px;padding:2px 7px;border-radius:999px;background:var(--line);color:var(--muted)}.course-head em.for-you{font-style:normal;font-weight:800;font-size:14px;color:var(--gold-ink)}
 .g-in-text{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 16px}
 .g-in-text .ic{width:16px;height:16px;vertical-align:-3px}
 .g-in-text .g-chip{display:inline-flex;gap:6px;align-items:baseline;padding:5px 12px;border-radius:99px;background:var(--bg2);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14px}
