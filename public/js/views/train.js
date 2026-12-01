@@ -10,6 +10,7 @@ import { EXTRA, EXTRA_INFO, extraPlan, EXTRA_QUESTIONS } from './train-extra.js'
 import { focusBar, bindFocusBar } from './mysets.js';
 import { pleaBlock, resultBlock, say } from '../pimfx.js';
 import { grammarCards } from './grammar-train.js';
+import { blip, fanfare } from '../sfx.js';
 import { MIX_INFO, mixPlan, MIX_QUESTIONS } from './train-mix.js';
 
 const SESSION = 10;
@@ -289,7 +290,7 @@ export function choice(stage, word, field, answer, head) {
 function sprint(main) {
   const own = G.trainWords();
   const src = own.length >= 8 ? own.map(w => ({ w: w.w, t: w.t })) : [...L().DICT.entries()].map(([w, t]) => ({ w, t }));
-  let score = 0, combo = 0, time = 60, total = 0, item, truth, tick;
+  let score = 0, combo = 0, time = 60, total = 0, wrong = 0, item, truth, tick;
   main.innerHTML = `
   <section class="band narrow trainer">
     <div class="train-top"><a class="back" href="#train">${icon('x')} <span>Закончить</span></a><b>Спринт</b><span class="count" id="time">60</span></div>
@@ -309,9 +310,12 @@ function sprint(main) {
   };
   const reply = said => {
     if (time <= 0) return;
-    const ok = said === truth; total++;
+    const ok = said === truth; total++; if (!ok) wrong++;
     G.recordAnswer(ok);
+    const mult = c => 1 + Math.min(3, Math.floor(c / 4));
+    const up = ok && mult(combo + 1) > mult(combo);
     combo = ok ? combo + 1 : 0;
+    blip(up ? 'combo' : ok ? 'right' : 'wrong');
     if (ok) score += 10 * (1 + Math.min(3, Math.floor(combo / 4)));
     $('#score').textContent = score;
     $('#combo').textContent = combo >= 4 ? `×${1 + Math.min(3, Math.floor(combo / 4))}` : '';
@@ -322,11 +326,15 @@ function sprint(main) {
   const onKey = e => { if (e.key === 'ArrowRight') reply(true); if (e.key === 'ArrowLeft') reply(false); };
   document.addEventListener('keydown', onKey);
   nextPair();
+  blip('go');
   tick = setInterval(() => {
     time--; $('#time').textContent = time;
+    if (time > 0 && time <= 5) blip('tick');
     if (time <= 0) {
       clearInterval(tick); document.removeEventListener('keydown', onKey);
       const xp = Math.round(score / 20);
+      if (!xp) blip('timeup'); // с опытом играют фанфары addXp
+      else if (total >= 5 && !wrong) fanfare('yahoo');
       G.addXp(xp, 'спринт'); G.countTraining('sprint');
       main.innerHTML = `<section class="band narrow"><h1>Время вышло</h1><p class="lead">${score} очков · ${total} ${plural(total, 'ответ', 'ответа', 'ответов')} · +${xp} XP</p>${resultBlock()}<div class="row gap"><button class="btn" id="again">Ещё раз</button><a class="btn ghost" href="#train">Другие тренировки</a></div></section>`;
       $('#again').onclick = () => sprint(main);
