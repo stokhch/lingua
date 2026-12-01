@@ -6,7 +6,7 @@ import { speak } from '../speech.js';
 import { L } from '../lang.js';
 import { BANKS, LEVEL_NAMES, PURPOSES, PACES } from '../data/leveltest.js';
 import { BLOCK, PASS, nextStep, pickByLevel, levelRank } from '../placement.js';
-import { levelUp, TRACKS } from '../trail.js';
+import { levelUp, TRACKS, grammarByLevel, lessonLevel } from '../trail.js';
 
 export const myLevel = () => store.state.placement?.[L().id]?.level || null;
 export const hasPlacement = () => !!BANKS[L().id];
@@ -158,8 +158,9 @@ function showResult(main, level, score) {
   const s = store.state, { TEXTS, COURSES, SET_INFO, firstSet } = L();
   let purpose = s.purpose || null, goal = s.goal;
   const texts = pickByLevel(TEXTS, level, 3);
-  const course = pickByLevel(COURSES.filter(c => c.lessons.some(l => !s.grammar[l.id]?.passed)), level, 1)[0] || COURSES[0];
-  const lesson = course.lessons.find(l => !s.grammar[l.id]?.passed) || course.lessons[0];
+  // Урок грамматики — первый не пройденный своего уровня (по уровню урока, а не всего курса), курсы от простого к сложному
+  const lessons = grammarByLevel(COURSES).flatMap(x => x.lessons.map(l => ({ ...l, level: lessonLevel(l, x.course) })));
+  const lesson = pickByLevel(lessons.filter(l => !s.grammar[l.id]?.passed), level, 1)[0] || lessons[0];
   const setFor = () => {
     const p = PURPOSES.find(x => x.id === purpose);
     const id = levelRank(level) <= 1 ? firstSet : p ? (typeof p.set === 'string' ? p.set : p.set[L().id]) : firstSet;
@@ -198,7 +199,7 @@ function showResult(main, level, score) {
     const set = setFor();
     $('#recs').innerHTML = `
       <a class="action" href="#set-${set}">${icon('sets')}<div><b>${esc(SET_INFO[set].title)}</b><span>Набор слов · ${esc(SET_INFO[set].desc)}</span></div></a>
-      <a class="action" href="#lesson-${lesson.id}">${icon('grammar')}<div><b>${esc(lesson.title)}</b><span>Грамматика · ${esc(course.level)}</span></div></a>
+      <a class="action" href="#lesson-${lesson.id}">${icon('grammar')}<div><b>${esc(lesson.title)}</b><span>Грамматика · ${esc(lesson.level)}</span></div></a>
       ${texts.map(t => `<a class="action" href="#read-${t.id}">${icon('read')}<div><b>${esc(t.title)}</b><span>Текст · ${t.level} · ${esc(t.topic)}</span></div></a>`).join('')}`;
   };
   drawRecs();

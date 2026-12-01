@@ -85,10 +85,10 @@ export const COURSES = [
     ]
   },
   {
-    id: 'words', title: 'Артикли, сравнения и модальные глаголы', level: 'A2–B1',
+    id: 'words', title: 'Артикли, сравнения и модальные глаголы', level: 'A2',
     lessons: [
       {
-        id: 'articles', title: 'Артикли a / an / the',
+        id: 'articles', title: 'Артикли a / an / the', level: 'A1',
         theory: `<p><b>a / an</b> — «один из», впервые упоминаемый исчисляемый предмет в единственном числе: <i>I have <b>a</b> cat. She is <b>an</b> engineer.</i> <b>an</b> ставится перед гласным звуком: <i>an apple, an hour</i>.</p>
 <p><b>the</b> — конкретный, уже известный или единственный в своём роде: <i><b>The</b> cat is on the table. <b>The</b> sun is hot.</i></p>
 <p>Без артикля: имена, большинство стран и городов, неисчисляемые и множественное число в общем смысле — <i>I like music. Dogs are friendly.</i></p>`,
@@ -102,7 +102,7 @@ export const COURSES = [
         ]
       },
       {
-        id: 'comparatives', title: 'Степени сравнения',
+        id: 'comparatives', title: 'Степени сравнения', level: 'A2',
         theory: `<p>Короткие прилагательные: <b>-er / the -est</b> — <i>cheap → cheaper → the cheapest; big → bigger → the biggest; easy → easier → the easiest</i>.</p>
 <p>Длинные: <b>more / the most</b> — <i>interesting → more interesting → the most interesting</i>.</p>
 <p>Исключения: <i>good → better → the best; bad → worse → the worst; far → further → the furthest</i>.</p>
@@ -116,7 +116,7 @@ export const COURSES = [
         ]
       },
       {
-        id: 'modals', title: 'Модальные глаголы can, must, should',
+        id: 'modals', title: 'Модальные глаголы can, must, should', level: 'A2',
         theory: `<p><b>can</b> — умею / могу: <i>I <b>can</b> swim. <b>Can</b> you help me?</i> Отрицание — <b>can't</b>.</p>
 <p><b>must</b> — должен (внутренняя необходимость, правило): <i>You <b>must</b> wear a seat belt.</i> <b>mustn't</b> — нельзя.</p>
 <p><b>should</b> — следует, совет: <i>You <b>should</b> sleep more.</i></p>
@@ -136,4 +136,4 @@ export const COURSES = [
 // Курсы B1–C1 — после базовых
 COURSES.push(...ADV_COURSES);
 
-export const ALL_LESSONS = COURSES.flatMap(c => c.lessons.map(l => ({ ...l, course: c.id })));
+export const ALL_LESSONS = COURSES.flatMap(c => c.lessons.map(l => ({ ...l, course: c.id, level: l.level || c.level })));

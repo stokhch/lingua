@@ -512,4 +512,4 @@ const BASE_COURSES = [
 const ORDER = { A1: 1, A2: 2, B1: 3, B2: 4 };
 export const COURSES = [...BASE_COURSES, ALGYSH_COURSE, ...MORE_COURSES].sort((a, b) => ORDER[a.level] - ORDER[b.level]);
 
-export const ALL_LESSONS = COURSES.flatMap(c => c.lessons.map(l => ({ ...l, course: c.id })));
+export const ALL_LESSONS = COURSES.flatMap(c => c.lessons.map(l => ({ ...l, course: c.id, level: l.level || c.level })));

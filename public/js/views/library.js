@@ -28,11 +28,11 @@ const F = { kind: 'all', status: 'all', topic: 'all', sort: 'level' };
 // ---------- фильтр по уровню (тропе) ----------
 const LV_KEY = 'lingva.textLevel';
 const lvSel = (() => { try { return JSON.parse(localStorage.getItem(LV_KEY)) || {}; } catch { return {}; } })();
-const getLv = () => lvSel[L().id] || 'all';
+export const getLv = () => lvSel[L().id] || 'all';
 const setLv = v => { lvSel[L().id] = v; try { localStorage.setItem(LV_KEY, JSON.stringify(lvSel)); } catch { /* приватный режим */ } };
 export const inLevel = (sel, level) => sel === 'all' || trackOf(level) === sel;
 // Ряд кнопок «Все уровни · A0–A1 · A2 · B1 · B2–C1» с числом материалов; тропа ученика помечена «ваш»
-const levelChips = (items, sel) => {
+export const levelChips = (items, sel) => {
   const mine = trackOf(myLevel());
   const tracks = TRACKS.filter(t => t.id === sel || items.some(x => trackOf(x.level) === t.id));
   if (tracks.length < 2 && sel === 'all') return '';
@@ -42,7 +42,7 @@ const levelChips = (items, sel) => {
         ${tracks.map(t => `<button class="chip${sel === t.id ? ' on' : ''}${t.id === mine ? ' mine' : ''}" data-lv="${t.id}" aria-pressed="${sel === t.id}"${t.id === mine ? ' title="Ваш уровень"' : ''}>${esc(t.label)}${t.id === mine ? ' <small>ваш</small>' : ''} <i>${n(t.id)}</i></button>`).join('')}
       </div>`;
 };
-const bindLevelChips = draw => $$('[data-lv]').forEach(b => b.onclick = () => { setLv(b.dataset.lv); const y = scrollY; draw(); scrollTo(0, y); });
+export const bindLevelChips = draw => $$('[data-lv]').forEach(b => b.onclick = () => { setLv(b.dataset.lv); const y = scrollY; draw(); scrollTo(0, y); });
 const queries = {}; // поиск запоминается для каждого языка отдельно
 
 // Все тексты текущего языка: встроенная библиотека + свои материалы ученика (с полкой и форматом)

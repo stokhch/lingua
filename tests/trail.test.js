@@ -205,3 +205,35 @@ test('У каждой тропы есть пояснение уровня и п�
     assert.ok(g?.can && /\d/.test(g.words), t.id);
   }
 });
+
+test('Грамматика по уровню: у каждого урока уровень попадает в тропу, курсы идут от простого к сложному', async () => {
+  const { grammarByLevel, lessonLevel, trackContent } = await import('../public/js/trail.js');
+  const files = { en: 'grammar.js', de: 'de/grammar.js', el: 'el/grammar.js', tr: 'tr/grammar.js', krc: 'krc/grammar.js', ar: 'ar/grammar.js' };
+  const LANGS = {};
+  for (const [id, f] of Object.entries(files)) LANGS[id] = { id, SETS: {}, ...(await import(`../public/js/data/${f}`)) };
+  const rank = lv => ['A0', 'A1', 'A2', 'B1', 'B2', 'C1'].indexOf(String(lv).slice(0, 2));
+  for (const lang of Object.values(LANGS)) {
+    for (const c of lang.COURSES) for (const l of c.lessons) assert.ok(trackOf(lessonLevel(l, c)), `${l.id}: уровень «${lessonLevel(l, c)}»`);
+    for (const l of lang.ALL_LESSONS) assert.ok(trackOf(l.level), `${l.id}: нет уровня в ALL_LESSONS`);
+    const levels = grammarByLevel(lang.COURSES).map(x => rank(x.course.level));
+    assert.deepEqual(levels, [...levels].sort((a, b) => a - b), `${lang.id}: курсы не по возрастанию уровня`);
+    for (const t of TRACKS) {
+      const shown = grammarByLevel(lang.COURSES, {}, t.id).flatMap(x => x.lessons.map(l => l.id));
+      assert.deepEqual(shown.sort(), trackContent(lang)[t.id].lessons.map(l => l.id).sort(), `${lang.id} ${t.id}: страница и тропа расходятся`);
+    }
+  }
+});
+
+test('Грамматика по уровню: фильтр оставляет уроки своей тропы, пройденные курсы — в конце', async () => {
+  const { grammarByLevel } = await import('../public/js/trail.js');
+  const courses = [
+    { id: 'hard', level: 'B2', lessons: [{ id: 'h1' }] },
+    { id: 'mix', level: 'A2', lessons: [{ id: 'm1', level: 'A1' }, { id: 'm2' }] },
+    { id: 'easy', level: 'A1', lessons: [{ id: 'e1' }] }
+  ];
+  assert.deepEqual(grammarByLevel(courses).map(x => x.course.id), ['easy', 'mix', 'hard']);
+  assert.deepEqual(grammarByLevel(courses, { e1: { passed: true } }).map(x => x.course.id), ['mix', 'hard', 'easy']);
+  const a1 = grammarByLevel(courses, {}, 'A1');
+  assert.deepEqual(a1.map(x => [x.course.id, x.lessons.map(l => l.id)]), [['easy', ['e1']], ['mix', ['m1']]]);
+  assert.deepEqual(grammarByLevel(courses, {}, 'B1'), []);
+});

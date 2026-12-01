@@ -80,6 +80,18 @@ export function trackContent(lang) {
   for (const l of lang.ALL_LESSONS || []) out[trackOf(l.level || courseLevel[l.course]) || 'A2'].lessons.push(l);
   return out;
 }
+// Уровень урока грамматики: свой (если урок проще или сложнее курса), иначе — уровень курса
+export const lessonLevel = (l, course) => l.level || course?.level;
+// Курсы грамматики для страницы «Грамматика» с фильтром по тропе lv ('all' или id тропы).
+// Курсы — от простого к сложному (A0 → C1), внутри уровня — в исходном порядке.
+// Без фильтра пройденные целиком курсы уходят в конец. С фильтром в курсе остаются только уроки этой тропы.
+export function grammarByLevel(courses, grammar = {}, lv = 'all') {
+  const rank = c => ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'].indexOf(String(c.level).slice(0, 2));
+  const out = courses.map((c, i) => ({ course: c, i, lessons: c.lessons.filter(l => lv === 'all' || trackOf(lessonLevel(l, c)) === lv) }))
+    .filter(x => x.lessons.length);
+  const done = x => lv === 'all' && x.lessons.every(l => grammar[l.id]?.passed) ? 1 : 0;
+  return out.sort((a, b) => done(a) - done(b) || rank(a.course) - rank(b.course) || a.i - b.i);
+}
 // Тропы, в которых есть хоть один шаг
 export function availableTracks(lang) {
   const c = trackContent(lang);
