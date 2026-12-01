@@ -24,7 +24,7 @@
 //   GET  /api/reports                       -> жалобы (только модераторам)
 //   POST /api/reports/resolve   { id, action: 'dismiss' | 'mute' | 'unmute' }
 import crypto from 'node:crypto';
-import { GIFTS, BADGE_TITLES, reactionById } from './public/js/kudos.js';
+import { GIFTS, BADGE_TITLES, reactionById, badgeEmoji } from './public/js/kudos.js';
 import { dropRequests } from './social.js';
 
 export const MAX_LEN = 1000;
@@ -38,7 +38,7 @@ const GIFT_IDS = new Set(GIFTS.map(g => g.id));
 // Короткая подпись сообщения для списка переписок
 export function preview(m) {
   const gift = m.gift && GIFTS.find(g => g.id === m.gift);
-  const head = m.badge ? `🏆 Поздравление: «${BADGE_TITLES[m.badge] || 'достижение'}»` : gift ? `🎁 Подарок: ${gift.title}` : '';
+  const head = m.badge ? `${badgeEmoji(m.badge)} Поздравление: «${BADGE_TITLES[m.badge] || 'достижение'}»` : gift ? `🎁 Подарок: ${gift.title}` : '';
   return [head, m.text].filter(Boolean).join(' · ').slice(0, 120);
 }
 
