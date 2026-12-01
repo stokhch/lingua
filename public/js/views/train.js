@@ -175,6 +175,7 @@ export function renderTraining(main, kind) {
     $('#cnt').textContent = `${i + 1} / ${steps.length}`;
     $('#progress').style.width = `${(i / steps.length) * 100}%`;
     stage.className = 'stage';
+    delete stage.dataset.done; // флаг «ответ дан» от прошлого шага (конструктор фраз, собери перевод)
     pim.idle();
     QUESTIONS[q](stage, word, answer, next);
   };
