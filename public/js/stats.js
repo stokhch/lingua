@@ -170,3 +170,15 @@ export function badgeTime(at, now = new Date()) {
   const time = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
   return `${date}, ${time}`;
 }
+
+// Фраза целиком выучена: каждое её слово (форма или начальная форма) есть в словаре со статусом
+// «Изучено», «Пора повторить» или «Знаю». Такие фразы не предлагаем в тренировках с фразами.
+const MASTERED = new Set(['learned', 'due', 'known']);
+export function phraseMastered(text, { tokenRe, lemma, lower }, words, now = Date.now()) {
+  const toks = String(text).match(new RegExp(tokenRe.source, 'g')) || [];
+  if (!toks.length) return false;
+  return toks.every(tok => {
+    const w = words[lower(tok)] || words[lemma(tok)];
+    return !!w && MASTERED.has(wordStatus(w, now));
+  });
+}

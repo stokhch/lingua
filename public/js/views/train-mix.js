@@ -18,7 +18,7 @@ export const MIX_INFO = {
 };
 
 const PAIRS = 5;
-const phrasesFor = (max = 7) => L().PHRASES.filter(p => p.en.split(' ').length <= max && ruTokens(p.ru).length <= max && ruTokens(p.ru).length >= 2);
+const phrasesFor = (max = 7) => G.freshPhrases().filter(p => p.en.split(' ').length <= max && ruTokens(p.ru).length <= max && ruTokens(p.ru).length >= 2);
 const phraseWord = p => ({ w: p.en, t: cleanRu(p.ru), phrase: true });
 
 // Распознавание речи браузером: Chrome, Edge, Safari. Для карачаево-балкарского распознавания нет.

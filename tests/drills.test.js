@@ -48,3 +48,15 @@ test('Для «Собери перевод» и «Скажи вслух» хва
     for (const p of ok) assert.ok(ruTokens(p.ru).every(Boolean), `${id}: ${p.ru}`);
   }
 });
+
+test('Фразы, где все слова выучены, не попадают в тренировки', async () => {
+  const { phraseMastered } = await import('../public/js/stats.js');
+  const { lemma } = await import('../public/js/data/dictionary.js');
+  const lang = { tokenRe: /[A-Za-z’'-]+/, lemma, lower: s => s.toLowerCase() };
+  const learned = { srs: { due: Date.now() + 864e5, ivl: 3, reps: 2 } };
+  const words = { my: learned, mother: { known: 1 }, be: learned, a: learned, doctor: learned };
+  assert.ok(phraseMastered('My mother is a doctor.', lang, words), 'is → be по начальной форме');
+  assert.ok(!phraseMastered('My father is a doctor.', lang, words), 'father нет в словаре');
+  assert.ok(!phraseMastered('My mother is a doctor.', lang, { ...words, doctor: { trained: { wt: true } } }), 'doctor ещё изучается');
+  assert.ok(!phraseMastered('!!!', lang, words));
+});
