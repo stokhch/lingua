@@ -22,6 +22,7 @@ test('Сводка достижений: старые записи без вре
   assert.deepEqual(s.recent.map(b => b.id), ['b', 'a', 'c']);
   assert.equal(s.next, null);
   assert.equal(badgeSummary(L, { toString: 1 }).got, 0);
+  assert.equal(badgeSummary(L, { a: 1, b: 2, c: 3, d: 4, e: 5, f: 6 }, Infinity).recent.length, 6);
 });
 
 test('Главная показывает блок достижений со ссылкой на профиль', () => {
