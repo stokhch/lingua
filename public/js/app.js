@@ -349,7 +349,7 @@ function levelGuideHtml(level) {
 function renderAuth() {
   app.innerHTML = `
   <div class="auth">
-    <div class="auth-pic">${lianas(7, 13)}${fernBush(160, 4)}${fernBush(140, 17, 'right')}${mascot('happy', 220)}<h1>Лингва</h1><p>Личный словарь, тренировки, тексты и грамматика — английский и турецкий каждый день по 15 минут.</p></div>
+    <div class="auth-pic">${lianas(7, 13)}${fernBush(160, 4)}${fernBush(140, 17, 'right')}${mascot('happy', 220)}<h1>Лингва</h1><p>Новый язык за 15 минут в день. Шесть языков, от английского до карачаево-балкарского: личный словарь, тренировки, тексты и грамматика.</p></div>
     <form class="auth-form" id="auth-form" novalidate>
       <p class="invite-note" id="invite-note" hidden></p>
       <div class="tabs" role="tablist"><button type="button" class="on" data-k="login">Вход</button><button type="button" data-k="register">Регистрация</button></div>
