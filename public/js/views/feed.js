@@ -4,7 +4,8 @@
 // Кто что видит — на сервере (messages.js, GET /api/feed): только друзья и общий класс, без блокировок.
 import { store } from '../store.js';
 import { esc, $, $$, icon } from '../ui.js';
-import { reactionById, badgeIcon, rareAttrs } from '../kudos.js';
+import { reactionById, rareAttrs } from '../kudos.js';
+import { badgeArt } from '../badge-art.js';
 import { badgeTime } from '../stats.js';
 import { feedText } from '../feed-events.js';
 import { reactBar, bindReactBars, kudosModal } from './messages.js';
@@ -25,7 +26,7 @@ function myReacts(it) {
 }
 
 const item = it => `<li class="feed-item t-${it.t}${it.mine ? ' mine' : ''}"${it.t === 'badge' ? rareAttrs(it.key) : ''}>
-  <span class="feed-ic" aria-hidden="true">${icon(it.t === 'badge' ? badgeIcon(it.key) : ICON[it.t] || 'trophy')}</span>
+  <span class="feed-ic" aria-hidden="true">${it.t === 'badge' ? badgeArt(it.key) : icon(ICON[it.t] || 'trophy')}</span>
   <div class="feed-body">
     <p><b>${it.mine ? 'Вы' : esc(it.name)}</b> ${esc(feedText(it, it.mine))}</p>
     <time>${badgeTime(it.at)}</time>
