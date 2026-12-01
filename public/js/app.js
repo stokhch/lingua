@@ -15,6 +15,8 @@ import { renderStudents } from './views/students.js';
 import { renderMessages, renderReports, watchUnread } from './views/messages.js';
 import { renderExtension } from './views/extension.js';
 import { renderExam } from './views/exam.js';
+import { renderCitizenship } from './views/citizenship.js';
+import { citizenshipOf, isCitizenshipCourse } from './citizenship.js';
 import { pullInbox } from './inbox.js';
 import { captureInvite, pendingInvite, inviter, acceptInvite } from './invite.js';
 import { rankFor, RANKS } from './ranks.js';
@@ -45,6 +47,9 @@ const NAV = [
   ['train', 'Тренировки', 'train'], ['texts', 'Тексты', 'read'], ['grammar', 'Грамматика', 'grammar'],
   ['progress', 'Прогресс', 'chart']
 ];
+// «Гражданство» — только у языков, где есть материалы к экзамену; пункт стоит после «Грамматики»
+const navItems = () => citizenshipOf(L().id) ? NAV.flatMap(n => n[0] === 'grammar' ? [n, ['citizenship', 'Гражданство', 'flag']] : [n]) : NAV;
+const navHtml = () => navItems().map(([id, t, ic]) => `<a href="#${id}" data-nav="${id}">${icon(ic)}<span>${t}</span></a>`).join('');
 
 const app = $('#app');
 let cleanup = null;
@@ -54,7 +59,7 @@ function shell() {
   <div class="scenery" id="scenery"></div>
   <header class="top">
     <a class="logo" href="#home" aria-label="Лингва — на главную">${mascot('happy', 40)}<span>Лингва</span></a>
-    <nav class="nav" aria-label="Разделы">${NAV.map(([id, t, ic]) => `<a href="#${id}" data-nav="${id}">${icon(ic)}<span>${t}</span></a>`).join('')}</nav>
+    <nav class="nav" aria-label="Разделы">${navHtml()}</nav>
     <div class="hud">
       <button class="pill lang" id="hud-lang" title="Изучаемый язык — сменить" aria-label="Сменить изучаемый язык">${icon('globe')}<b></b></button>
       <a class="pill streak" href="#progress" title="Дней подряд — открыть прогресс">${icon('fire')}<b id="hud-streak">0</b></a>
@@ -185,7 +190,11 @@ function route() {
   cleanup?.(); cleanup = null;
   setMascotWear(wearSvg(store.state?.kirpiWear));
   const main = $('#view');
-  $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === view || (['set', 'myset', 'verbs'].includes(view) && a.dataset.nav === 'sets') || (['read', 'shelf'].includes(view) && a.dataset.nav === 'texts') || (['lesson', 'exam', 'gtrain'].includes(view) && a.dataset.nav === 'grammar') || (view === 'path' && a.dataset.nav === 'progress')));
+  const nav = $('.nav'); if (nav && nav.dataset.lang !== L().id) { nav.innerHTML = navHtml(); nav.dataset.lang = L().id; }
+  // урок или итоговый тест курса из раздела «Гражданство» подсвечивает этот раздел, а не грамматику
+  const czCourse = view === 'lesson' ? L().ALL_LESSONS.find(l => l.id === param)?.course : view === 'exam' ? param.replace(/-cert$/, '') : '';
+  const learnNav = czCourse && isCitizenshipCourse(L().id, czCourse) ? 'citizenship' : 'grammar';
+  $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === view || (['set', 'myset', 'verbs'].includes(view) && a.dataset.nav === 'sets') || (['read', 'shelf'].includes(view) && a.dataset.nav === 'texts') || (['lesson', 'exam', 'gtrain'].includes(view) && a.dataset.nav === learnNav) || (view === 'path' && a.dataset.nav === 'progress')));
   offlineShown = isOffline() && (ONLINE_ONLY.has(view) || raw === 'profile-leaders');
   curView = view;
   if (offlineShown) { renderOffline(main); main.focus({ preventScroll: true }); return; }
@@ -211,6 +220,7 @@ function route() {
     shelf: () => renderShelf(main, param),
     read: () => renderReader(main, param),
     grammar: () => renderGrammar(main),
+    citizenship: () => renderCitizenship(main),
     lesson: () => renderLesson(main, param),
     gtrain: () => renderGrammarTraining(main, param),
     profile: () => renderProfile(main, param),

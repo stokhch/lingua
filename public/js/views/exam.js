@@ -4,6 +4,10 @@ import { listenBtn, bindListen } from '../listen-ex.js';
 import { esc, $, $$, icon, shuffle, mascot } from '../ui.js';
 import * as G from '../game.js';
 import { L, lower, keysBar } from '../lang.js';
+import { isCitizenshipCourse } from '../citizenship.js';
+
+// Куда возвращаться: курсы гражданства живут в своём разделе
+const home = id => isCitizenshipCourse(L().id, id) ? ['#citizenship', 'Гражданство'] : ['#grammar', 'Грамматика'];
 
 const SIZE = 10;
 // Подставить ответ в пропуск; «'ll», «'s» пишутся слитно с предыдущим словом
@@ -30,12 +34,13 @@ export function renderExam(main, param) {
   const [id, mode] = [param.replace(/-cert$/, ''), param.endsWith('-cert') ? 'cert' : ''];
   const course = L().COURSES.find(c => c.id === id);
   if (!course) { location.hash = 'grammar'; return; }
+  const [back, backTitle] = home(id);
   if (mode === 'cert' && exams()[id]?.passed) return certificate(main, course, exams()[id]);
   const pool = course.lessons.flatMap(l => l.exercises.map(ex => ({ ...ex, lesson: l.title })));
   const items = shuffle(pool).slice(0, Math.min(SIZE, pool.length));
   main.innerHTML = `
   <section class="band narrow">
-    <a class="back" href="#grammar">${icon('back')} Грамматика</a>
+    <a class="back" href="${back}">${icon('back')} ${backTitle}</a>
     <h1>Итоговый тест</h1>
     <p class="lead">${esc(course.title)} · ${items.length} заданий из всех уроков курса. Подсказок не будет, правильные ответы — в конце. Оценка: 90% — «отлично», 75% — «хорошо», 60% — «зачёт».</p>
     <button class="btn big" id="go">Начать тест</button>
@@ -81,20 +86,21 @@ export function renderExam(main, param) {
     G.addXp(right + (passed && !prev?.passed ? 20 : 0), passed && !prev?.passed ? 'итоговый тест сдан' : 'итоговый тест', passed ? 'done' : 'none');
     main.innerHTML = `
     <section class="band narrow">
-      <a class="back" href="#grammar">${icon('back')} Грамматика</a>
+      <a class="back" href="${back}">${icon('back')} ${backTitle}</a>
       <div class="exam-result"><span class="exam-mark big m${g.mark}">${g.title}</span><h1>${right} из ${items.length} · ${pct}%</h1>
         <p class="lead">${passed ? 'Тест сдан. Знания курса подтверждены, а сертификат можно открыть и распечатать.' : 'Чтобы сдать тест, нужно 60%. Повторите уроки, в которых были ошибки, и попробуйте снова.'}</p></div>
       <ul class="results exam-answers">${res.map(r => `<li class="${r.ok ? 'ok' : 'bad'}">${icon(r.ok ? 'check' : 'x')}<div><b>${esc(fill(r.ex.q, r.ex.a.split('/')[0]))}</b>${r.ok ? '' : `<span>Ваш ответ: ${esc(r.given)} · правильно: ${esc(r.ex.a.split('/')[0])} · урок «${esc(r.ex.lesson)}»</span>`}</div></li>`).join('')}</ul>
-      <div class="row gap">${passed ? `<a class="btn" href="#exam-${id}-cert">${icon('trophy')} Сертификат</a>` : ''}<button class="btn ${passed ? 'ghost' : ''}" id="again">Пройти ещё раз</button><a class="btn ghost" href="#grammar">К курсам</a></div>
+      <div class="row gap">${passed ? `<a class="btn" href="#exam-${id}-cert">${icon('trophy')} Сертификат</a>` : ''}<button class="btn ${passed ? 'ghost' : ''}" id="again">Пройти ещё раз</button><a class="btn ghost" href="${back}">К курсам</a></div>
     </section>`;
     $('#again').onclick = () => renderExam(main, id);
   }
 }
 
 function certificate(main, course, r) {
+  const [back, backTitle] = home(course.id);
   main.innerHTML = `
   <section class="band narrow">
-    <a class="back no-print" href="#grammar">${icon('back')} Грамматика</a>
+    <a class="back no-print" href="${back}">${icon('back')} ${backTitle}</a>
     <div class="cert">
       <div class="cert-top">${mascot('happy', 90)}<div><span>Лингва · ${esc(L().name)}</span><h1>Сертификат</h1></div></div>
       <p>подтверждает, что</p>
@@ -104,7 +110,7 @@ function certificate(main, course, r) {
       <p class="cert-grade">Результат: <b>${r.best}%</b> · ${gradeOf(r.best).title} · уровень ${esc(course.level)}</p>
       <p class="muted">${new Date(r.at).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
     </div>
-    <div class="row gap no-print"><button class="btn" id="print">Распечатать или сохранить в PDF</button><a class="btn ghost" href="#grammar">К курсам</a></div>
+    <div class="row gap no-print"><button class="btn" id="print">Распечатать или сохранить в PDF</button><a class="btn ghost" href="${back}">К курсам</a></div>
   </section>`;
   $('#print').onclick = () => window.print();
 }
