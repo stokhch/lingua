@@ -15,6 +15,7 @@ import { renderClasses, renderClass, renderJoin, resumeJoin } from './views/teac
 import { renderStudents } from './views/students.js';
 import { renderMessages, renderReports, watchUnread, showMyReactions } from './views/messages.js';
 import { renderExtension } from './views/extension.js';
+import { renderFeed } from './views/feed.js';
 import { renderExam } from './views/exam.js';
 import { renderCitizenship } from './views/citizenship.js';
 import { citizenshipOf, isCitizenshipCourse } from './citizenship.js';
@@ -67,6 +68,7 @@ function shell() {
       <a class="pill xp" id="hud-xpbar" href="#progress" title="Опыт за сегодня / цель — открыть прогресс">${icon('star')}<span class="xb" aria-hidden="true"><i class="xb-fill"></i></span><b id="hud-xp">0</b></a>
       <a class="pill coins" href="#path" title="Монетки — за шаги тропы и сундуки. На них покупают подарки для Кирпи">${COIN}<b id="hud-coins">0</b></a>
       <a class="pill msg" href="#friends" title="Запросы в друзья" id="hud-fr" aria-label="Запросы в друзья" hidden>${icon('heart')}<b>0</b></a>
+      <a class="pill msg" href="#feed" title="Лента событий друзей" id="hud-feed" aria-label="Лента событий друзей" hidden>${icon('trophy')}<b>0</b></a>
       <a class="pill msg" href="#messages" title="Сообщения" id="hud-msg" aria-label="Сообщения" hidden>${icon('mail')}<b hidden>0</b></a>
       <a class="avatar" href="#profile" title="Профиль" id="hud-avatar"></a>
       <span class="who" id="hud-who"></span>
@@ -176,7 +178,7 @@ function updateHud() {
 // Без интернета: аккаунт ждёт связи с сервером, или браузер сам говорит, что сети нет
 const isOffline = () => store.offline || navigator.onLine === false;
 // Разделы, которым нужен сервер: друзья, рейтинг, сообщения, классы
-const ONLINE_ONLY = new Set(['friends', 'classes', 'class', 'join', 'students', 'messages', 'reports', 'extension']);
+const ONLINE_ONLY = new Set(['friends', 'classes', 'class', 'join', 'students', 'messages', 'reports', 'extension', 'feed']);
 function renderOffline(main) {
   main.innerHTML = `<section class="band narrow"><div class="empty">${mascot('calm', 110)}<h1>Нужен интернет</h1><p>Рейтинг, друзья, сообщения и классы работают только онлайн. Без сети можно учить слова, тренироваться, читать тексты и проходить уроки грамматики — прогресс сохранится на устройстве и отправится, когда появится связь.</p><div class="row gap"><a class="btn" href="#train">Тренировки</a><a class="btn ghost" href="#texts">Тексты</a></div></div></section>`;
 }
@@ -214,6 +216,7 @@ function route() {
     students: () => renderStudents(main),
     messages: () => renderMessages(main, param),
     reports: () => renderReports(main),
+    feed: () => renderFeed(main, param),
     extension: () => renderExtension(main),
     exam: () => renderExam(main, param),
     train: () => (param ? renderTraining(main, param) : renderTrainings(main)),
@@ -452,7 +455,7 @@ function renderProfile(main, param = '') {
   </section>
   ${installSettings()}
   ${reminderSettings()}
-  <section class="band"><a class="action friends-link" href="#friends">${icon('heart')}<div><b>Друзья и дуэли</b><span>Добавляйте друзей по коду или запросом, сравнивайте опыт за неделю и вызывайте на дуэль по словам</span></div></a><a class="action friends-link" href="#messages">${icon('mail')}<div><b>Сообщения</b><span>Переписка с друзьями и одноклассниками, поздравления с достижениями и подарки-картинки</span></div></a><a class="action friends-link" href="#students">${icon('chart')}<div><b>Все ученики</b><span>Уровни, опыт, стрики и языки всех учеников Лингвы${s.hideFromAll ? ' · вы сейчас скрыты' : ''}</span></div></a><a class="action friends-link" href="#classes">${icon('user')}<div><b>Классы</b><span>Вступайте в класс по коду учителя и соревнуйтесь с одноклассниками. Учителю — панель с прогрессом учеников</span></div></a><a class="action friends-link" href="#extension">${icon('globe')}<div><b>Расширение для браузера</b><span>Перевод по двойному клику на любом сайте и сохранение слов в словарь</span></div></a></section>
+  <section class="band"><a class="action friends-link" href="#friends">${icon('heart')}<div><b>Друзья и дуэли</b><span>Добавляйте друзей по коду или запросом, сравнивайте опыт за неделю и вызывайте на дуэль по словам</span></div></a><a class="action friends-link" href="#feed">${icon('trophy')}<div><b>Лента событий</b><span>Достижения, новые уровни и серии дней друзей и одноклассников — ставьте реакции и смотрите, кто отметил ваши</span></div></a><a class="action friends-link" href="#messages">${icon('mail')}<div><b>Сообщения</b><span>Переписка с друзьями и одноклассниками, поздравления с достижениями и подарки-картинки</span></div></a><a class="action friends-link" href="#students">${icon('chart')}<div><b>Все ученики</b><span>Уровни, опыт, стрики и языки всех учеников Лингвы${s.hideFromAll ? ' · вы сейчас скрыты' : ''}</span></div></a><a class="action friends-link" href="#classes">${icon('user')}<div><b>Классы</b><span>Вступайте в класс по коду учителя и соревнуйтесь с одноклассниками. Учителю — панель с прогрессом учеников</span></div></a><a class="action friends-link" href="#extension">${icon('globe')}<div><b>Расширение для браузера</b><span>Перевод по двойному клику на любом сайте и сохранение слов в словарь</span></div></a></section>
   <section class="band">
     <h2>Настройки</h2>
     <form class="settings" id="settings">

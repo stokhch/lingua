@@ -1231,6 +1231,22 @@ a.pill{text-decoration:none;color:inherit}.top a.pill:hover{background:rgba(255,
 .cz-mocks{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-bottom:8px}
 .cz-mocks .action{padding:16px}.cz-mocks .action b{font-size:16px}
 .cz-texts small{font-weight:600;font-size:13px}
+/* Лента событий друзей и одноклассников */
+.feed-tabs{display:flex;gap:6px;margin:4px 0 12px}
+.feed-tabs a{padding:6px 14px;border-radius:999px;background:var(--bg2);color:inherit;text-decoration:none;font-weight:600}
+.feed-tabs a.on{background:var(--ink);color:var(--bg)}
+.feed{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:10px}
+.feed-item{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px 12px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--bg2)}
+.feed-ic{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:light-dark(#ffe9a8,#4a3a10);color:var(--gold-ink)}
+.feed-ic .ic{width:22px;height:22px}
+.t-level .feed-ic{background:light-dark(#dbe8ff,#1c2c4a);color:light-dark(#1f4fa8,#9cc0ff)}.t-streak .feed-ic{background:light-dark(#ffe0cc,#4a2614);color:light-dark(#a8430f,#ffb38a)}
+.feed-body{min-width:0}.feed-body p{margin:0;overflow-wrap:anywhere}.feed-body time{color:var(--muted);font-size:13px}
+.feed-r{grid-column:1/-1}
+.feed-mine-r{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}.feed-mine-r .my-reacts{margin:0}.feed-mine-r small{color:var(--muted)}
+.feed-none{margin:0}
+.feed-item .cong-done{display:flex;align-items:center;gap:4px;color:var(--muted);font-size:13px;white-space:nowrap}
+.more-link{font-weight:500;margin-left:8px}
+@media (max-width:520px){.feed-item{grid-template-columns:36px minmax(0,1fr)}.feed-item>.btn,.feed-item>.cong-done{grid-column:2;justify-self:start}.feed-ic{width:36px;height:36px}}
 /* Редкие достижения: своя иконка, свои цвета и мягкий блеск */
 .badge{position:relative;overflow:hidden}
 .badge[data-rare] .ic{color:var(--rare2)}
@@ -1252,3 +1268,5 @@ a.pill{text-decoration:none;color:inherit}.top a.pill:hover{background:rgba(255,
 .kudos-badge[data-rare]{color:var(--rare2)}
 .cong-row .chip[data-rare]{border-color:var(--rare2);color:var(--rare2)}
 .cong-row .chip .ic{width:16px;height:16px;margin-right:4px;vertical-align:-3px}
+.feed-item[data-rare]{box-shadow:inset 3px 0 0 var(--rare2)}
+.feed-item[data-rare] .feed-ic{background:linear-gradient(135deg,var(--rare1),var(--rare2));color:#fff}
