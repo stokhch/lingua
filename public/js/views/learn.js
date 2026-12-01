@@ -16,6 +16,7 @@ import * as D from '../grammar-drill.js';
 import { grammarCards, grammarState } from './grammar-train.js';
 import { grammarByLevel, lessonLevel, trackOf } from '../trail.js';
 import { myLevel } from './placement.js';
+import { citizenshipOf, grammarCourses, isCitizenshipCourse } from '../citizenship.js';
 
 // Словоформы из упражнений → уроки (для подсказок в текстах), строится один раз на язык
 const ruleCache = {};
@@ -168,10 +169,10 @@ function ruleLink(word) {
 // Курсы идут от простого к сложному; без фильтра пройденные целиком курсы — в конце.
 export function renderGrammar(main) {
   const draw = () => {
-    const { COURSES, ALL_LESSONS } = L(), { g } = grammarState(), now = Date.now(), lv = getLv();
-    const due = l => g[l.id]?.srs && g[l.id].srs.due <= now;
+    const { COURSES, ALL_LESSONS } = L(), { g } = grammarState(), lv = getLv();
     const mine = trackOf(myLevel());
-    const list = grammarByLevel(COURSES, g, lv);
+    const list = grammarByLevel(grammarCourses(L().id, COURSES), g, lv);
+    const cz = citizenshipOf(L().id);
     main.innerHTML = `
   <section class="band">
     <h1>Грамматика</h1>
@@ -180,18 +181,23 @@ export function renderGrammar(main) {
     <p class="muted">Пройденные уроки возвращаются на повторение через день, три дня, неделю, месяц — как слова в карточках. Задания берутся из упражнений уроков.</p>
     ${grammarCards()}
     <h2 class="sub">Уроки</h2>
-    ${levelChips(ALL_LESSONS, lv)}
-    <div class="courses">${list.map(({ course: c, lessons }) => {
-      const done = lessons.filter(l => g[l.id]?.passed).length;
-      const forYou = mine && trackOf(c.level) === mine && done < lessons.length;
-      return `<div class="course lv-${c.level}"><div class="course-head"><span class="lv">${c.level}</span><h2>${esc(c.title)}</h2>${forYou ? '<em class="for-you">ваш уровень</em>' : ''}<span class="muted">${done} из ${lessons.length}${lessons.length < c.lessons.length ? ` · в курсе ${c.lessons.length}` : ''}</span></div>
-        <i class="bar"><i style="width:${(done / lessons.length) * 100}%"></i></i>
-        <ol class="lessons">${lessons.map(l => { const own = lessonLevel(l, c) !== c.level ? lessonLevel(l, c) : ''; return `<li><a href="#lesson-${l.id}" class="${g[l.id]?.passed ? 'passed' : ''}">${g[l.id]?.passed ? icon('check') : '<i class="dot"></i>'}<span>${esc(l.title)}</span>${own ? `<small class="lv-tag" title="Уровень урока">${own}</small>` : ''}${due(l) ? `<em class="due" title="Правило пора повторить">↻</em>` : ''}${g[l.id] ? `<em>${g[l.id].best}%</em>` : ''}</a></li>`; }).join('')}</ol>${examRow(c)}</div>`;
-    }).join('') || '<div class="empty"><p>Уроков этого уровня пока нет — выберите другой уровень.</p></div>'}</div>
+    ${cz ? `<a class="action cz-link" href="#citizenship">${icon('flag')}<div><b>Гражданство</b><span>Курсы, пробные тесты и тексты к экзамену на гражданство — в отдельном разделе</span></div></a>` : ''}
+    ${levelChips(ALL_LESSONS.filter(l => !isCitizenshipCourse(L().id, l.course)), lv)}
+    <div class="courses">${list.map(({ course: c, lessons }) => courseCard(c, lessons, g, mine)).join('') || '<div class="empty"><p>Уроков этого уровня пока нет — выберите другой уровень.</p></div>'}</div>
   </section>`;
     bindLevelChips(draw);
   };
   draw();
+}
+
+// Карточка курса со списком уроков и итоговым тестом (грамматика и раздел «Гражданство»)
+export function courseCard(c, lessons, g, mine) {
+  const now = Date.now(), due = l => g[l.id]?.srs && g[l.id].srs.due <= now;
+  const done = lessons.filter(l => g[l.id]?.passed).length;
+  const forYou = mine && trackOf(c.level) === mine && done < lessons.length;
+  return `<div class="course lv-${c.level}"><div class="course-head"><span class="lv">${c.level}</span><h2>${esc(c.title)}</h2>${forYou ? '<em class="for-you">ваш уровень</em>' : ''}<span class="muted">${done} из ${lessons.length}${lessons.length < c.lessons.length ? ` · в курсе ${c.lessons.length}` : ''}</span></div>
+        <i class="bar"><i style="width:${(done / lessons.length) * 100}%"></i></i>
+        <ol class="lessons">${lessons.map(l => { const own = lessonLevel(l, c) !== c.level ? lessonLevel(l, c) : ''; return `<li><a href="#lesson-${l.id}" class="${g[l.id]?.passed ? 'passed' : ''}">${g[l.id]?.passed ? icon('check') : '<i class="dot"></i>'}<span>${esc(l.title)}</span>${own ? `<small class="lv-tag" title="Уровень урока">${own}</small>` : ''}${due(l) ? `<em class="due" title="Правило пора повторить">↻</em>` : ''}${g[l.id] ? `<em>${g[l.id].best}%</em>` : ''}</a></li>`; }).join('')}</ol>${examRow(c)}</div>`;
 }
 
 const norm = s => lower(s).replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
@@ -199,11 +205,12 @@ const norm = s => lower(s).replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
 export function renderLesson(main, id) {
   const { ALL_LESSONS } = L();
   const lesson = ALL_LESSONS.find(l => l.id === id); if (!lesson) { location.hash = 'grammar'; return; }
-  const order = grammarByLevel(L().COURSES).flatMap(x => x.lessons.map(l => l.id));
+  const cz = isCitizenshipCourse(L().id, lesson.course), back = cz ? '#citizenship' : '#grammar';
+  const order = grammarByLevel(L().COURSES.filter(c => isCitizenshipCourse(L().id, c.id) === cz)).flatMap(x => x.lessons.map(l => l.id));
   const nextL = ALL_LESSONS.find(l => l.id === order[order.indexOf(lesson.id) + 1]); // следующий — от простого к сложному
   main.innerHTML = `
   <section class="band narrow">
-    <a class="back" href="#grammar">${icon('back')} Все уроки</a>
+    <a class="back" href="${back}">${icon('back')} ${cz ? 'Гражданство' : 'Все уроки'}</a>
     <h1>${esc(lesson.title)}</h1>
     <div class="theory">${lesson.theory}</div>
     <div class="row gap"><button class="btn big" id="go">Перейти к упражнениям</button>${store.state.grammar[lesson.id] ? `<a class="btn ghost" href="#gtrain-mix.${lesson.id}">Тренировать правило</a>` : ''}</div>
@@ -252,7 +259,7 @@ export function renderLesson(main, id) {
       G.planTick('grammar');
       G.addXp(right + (passed && !prev?.passed ? 15 : 0), passed && !prev?.passed ? 'урок пройден' : 'упражнения', passed ? 'done' : 'none');
       box.innerHTML = `<div class="exercise result"><h2>${passed ? 'Урок пройден' : 'Почти получилось'}</h2><p class="lead">${right} из ${lesson.exercises.length} верно (${pct}%)</p>
-        <div class="row gap"><button class="btn ${passed ? 'ghost' : ''}" id="retry">Пройти ещё раз</button>${nextL ? `<a class="btn ${passed ? '' : 'ghost'}" href="#lesson-${nextL.id}">Следующий урок</a>` : ''}<a class="btn ghost" href="#gtrain-mix.${lesson.id}">Закрепить в тренировке</a><a class="btn ghost" href="#grammar">К списку</a></div>${passed && !prev?.passed ? '<p class="muted small">Правило вернётся на повторение завтра — в «Тренировках» и на главной.</p>' : ''}</div>`;
+        <div class="row gap"><button class="btn ${passed ? 'ghost' : ''}" id="retry">Пройти ещё раз</button>${nextL ? `<a class="btn ${passed ? '' : 'ghost'}" href="#lesson-${nextL.id}">Следующий урок</a>` : ''}<a class="btn ghost" href="#gtrain-mix.${lesson.id}">Закрепить в тренировке</a><a class="btn ghost" href="${back}">К списку</a></div>${passed && !prev?.passed ? '<p class="muted small">Правило вернётся на повторение завтра — в «Тренировках» и на главной.</p>' : ''}</div>`;
       $('#retry').onclick = () => run();
     };
     step();
