@@ -56,7 +56,8 @@ export function extraPlan(kind) {
     }
     return items.length ? { practice: false, steps: shuffle(items).map(word => ({ word, q: 'ctx' })) } : null;
   }
-  const { PHRASES } = L();
+  const PHRASES = G.freshPhrases();
+  if ((kind === 'phrase' || kind === 'dict') && !PHRASES.length) return null;
   if (kind === 'phrase') return { practice: false, steps: shuffle(PHRASES).slice(0, 8).map(p => ({ word: { w: p.en, t: p.ru }, q: 'phrase' })) };
   if (kind === 'dict') return { practice: false, steps: shuffle(PHRASES).slice(0, 6).map(p => ({ word: { w: p.en, t: p.ru }, q: 'dict' })) };
   return undefined;

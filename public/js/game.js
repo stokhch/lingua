@@ -5,7 +5,7 @@ import { toast } from './ui.js';
 import { isRareBadge } from './kudos.js';
 import { badgeArt } from './badge-art.js';
 import { lower, L } from './lang.js';
-import { TRAININGS, wordStatus, asKnown, unKnown, dayKey, emptyDay, pruneDays, badgeTime } from './stats.js';
+import { TRAININGS, wordStatus, phraseMastered, asKnown, unKnown, dayKey, emptyDay, pruneDays, badgeTime } from './stats.js';
 import { chunkWords } from './trail.js';
 import { bump } from './dayplan.js';
 import { fanfare } from './sfx.js';
@@ -51,6 +51,8 @@ export function unmarkKnown(word) {
   store.save();
   return true;
 }
+// Фразы текущего языка без тех, где все слова уже выучены
+export const freshPhrases = (list = L().PHRASES) => list.filter(p => !phraseMastered(p.en, L(), S().words));
 export const isKnown = word => !!S().words[lower(String(word).trim())]?.known;
 export function removeWord(word) { delete S().words[word]; store.save(); }
 export function updateWord(word, patch) { Object.assign(S().words[word], patch); store.save(); }
