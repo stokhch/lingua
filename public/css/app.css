@@ -1291,3 +1291,4 @@ a.pill{text-decoration:none;color:inherit}.top a.pill:hover{background:rgba(255,
 @keyframes mic-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
 .lives{display:flex;justify-content:center;gap:4px;margin:6px 0}
 @media (prefers-reduced-motion:reduce){.mic-btn.on{animation:none;outline:4px solid var(--coral)}}
+.say-box{display:grid;gap:10px;justify-items:center}
