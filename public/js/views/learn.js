@@ -3,6 +3,7 @@ import { store } from '../store.js';
 import { esc, $, $$, icon, toast } from '../ui.js';
 import * as G from '../game.js';
 import { speak } from '../speech.js';
+import { listenBtn, bindListen } from '../listen-ex.js';
 import { translateWord, translateSentence } from '../translate.js';
 import { examRow } from './exam.js';
 import { L, lower, splitRe, keysBar, fold, translitHtml, dirAttr } from '../lang.js';
@@ -47,6 +48,7 @@ export function renderReader(main, id) {
       <h1>${esc(t.title)}</h1>
       ${t.titleRu ? `<p class="title-ru">${esc(t.titleRu)}</p>` : ''}
       ${t.note ? `<p class="text-note">${esc(t.note)}${t.link ? ` <a href="${esc(t.link.href)}" target="_blank" rel="noopener">${esc(t.link.label)}</a>` : ''}</p>` : ''}
+      ${t.lesson && lessonById(t.lesson) ? `<p class="text-note"><b>Задания к тексту:</b> <a href="#lesson-${esc(t.lesson)}">${esc(lessonById(t.lesson).title)}</a></p>` : ''}
       ${listen ? `<p class="text-note listen"><b>Слушать:</b> <a href="${esc(listen.href)}" target="_blank" rel="noopener">${icon('sound')} ${esc(listen.label)} ↗</a></p>` : ''}
       ${t.summary ? `<p class="text-note"><b>О чём ${t.kind === 'song' ? 'песня' : t.kind === 'poem' ? 'стихотворение' : 'текст'}:</b> ${esc(t.summary)}</p>` : ''}
       ${t.translation ? `<details class="text-note"><summary><b>Перевод</b></summary><p style="white-space:pre-line;margin:8px 0 0">${esc(t.translation)}</p></details>` : ''}
@@ -203,11 +205,12 @@ export function renderLesson(main, id) {
       if (i >= lesson.exercises.length) return done();
       const ex = lesson.exercises[i];
       const q = esc(ex.q).replace('___', '<span class="gap-fill">___</span>');
-      box.innerHTML = `<div class="exercise"><div class="ex-top"><span class="muted">Задание ${i + 1} из ${lesson.exercises.length}</span></div><p class="q">${q}</p>
+      box.innerHTML = `<div class="exercise"><div class="ex-top"><span class="muted">Задание ${i + 1} из ${lesson.exercises.length}</span></div>${ex.audio ? listenBtn() : ''}<p class="q">${q}</p>
         ${ex.type === 'choice' ? `<div class="opts row-opts">${ex.options.map((o, k) => `<button class="opt" data-v="${esc(o)}"><i>${k + 1}</i>${esc(o)}</button>`).join('')}</div>`
           : `<form class="type-form"><input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Ответ"><button class="btn">Проверить</button></form>${keysBar()}`}
         <div id="fb"></div></div>`;
       box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      bindListen(box, ex);
       const check = val => {
         const answers = ex.a.split('/').map(norm);
         const exact = answers.includes(norm(val));

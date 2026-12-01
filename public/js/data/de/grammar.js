@@ -5,6 +5,8 @@ import { ADV_COURSES } from './grammar-advanced.js';
 // Курс подготовки к тесту на гражданство (Einbürgerungstest) — в grammar-einb.js.
 import { EINB_COURSES } from './grammar-einb.js';
 import { STB_AT_COURSES } from './grammar-stb-at.js';
+// Экзамен B1 для гражданства (DTZ и ÖIF) — в grammar-dtz.js.
+import { DTZ_COURSES } from './grammar-dtz.js';
 export const COURSES = [
   {
     id: 'de-start', title: 'Старт: читаем, здороваемся, считаем', level: 'A0',
@@ -591,7 +593,9 @@ export const COURSES = [
   ...ADV_COURSES,
   ...EINB_COURSES,
   // Тест на гражданство Австрии (grammar-stb-at.js)
-  ...STB_AT_COURSES
+  ...STB_AT_COURSES,
+  // Экзамен B1 для гражданства: DTZ и ÖIF (grammar-dtz.js)
+  ...DTZ_COURSES
 ];
 
 export const ALL_LESSONS = COURSES.flatMap(c => c.lessons.map(l => ({ ...l, course: c.id })));

@@ -39,7 +39,8 @@ function inLang(sent, letters) {
 // kind: form — выбрать или вписать форму (как в уроке), spot — верна ли фраза, build — собрать фразу из слов
 export function makeItem(lesson, ex, kind, { rnd = Math.random, letters } = {}) {
   const base = { kind, lesson: lesson.id, title: lesson.title };
-  if (kind === 'form') return { ...base, q: ex.q, type: ex.type, options: ex.options, a: ex.a };
+  if (kind === 'form') return { ...base, q: ex.q, type: ex.type, options: ex.options, a: ex.a, ...(ex.audio ? { audio: ex.audio } : {}) };
+  if (ex.audio) return null; // задание на аудирование — только в виде «как в уроке»
   const p = parseGap(ex.q);
   if (!p || p.arrow || !inLang(p.sent, letters)) return null;
   const a = first(ex.a);
