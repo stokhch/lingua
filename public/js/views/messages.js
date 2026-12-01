@@ -1,4 +1,4 @@
-// Личные сообщения: переписки с друзьями и одноклассниками, поздравления с достижениями и подарки-картинки.
+// Личные сообщения: переписки с друзьями и одноклассниками, реакции на достижения и подарки-картинки.
 //   #messages        — список переписок, кому можно написать, свежие достижения, полученные подарки, настройки
 //   #messages-КОД    — переписка с учеником (КОД — его код для друзей)
 //   #reports         — жалобы (только модераторам из LINGVA_ADMINS)
@@ -154,9 +154,9 @@ export function renderMessages(main, code) {
     main.innerHTML = `
     <section class="band narrow">
       <div class="toolbar"><h1>Сообщения</h1><span class="row gap"><a class="btn ghost small" href="#feed">${icon('trophy')} Лента</a><a class="btn ghost small" href="#friends">${icon('heart')} Друзья</a>${d.admin ? `<a class="btn ghost small" href="#reports">Жалобы</a>` : ''}</span></div>
-      <p class="lead">Пишите друзьям и одноклассникам, поздравляйте с достижениями, ставьте реакции и дарите картинки.</p>
+      <p class="lead">Пишите друзьям и одноклассникам, отмечайте достижения друзей реакциями и дарите картинки.</p>
       ${d.muted ? `<p class="note bad">Отправка сообщений у вас временно отключена после жалоб других учеников. Читать переписки можно, а отправку вернёт модератор.</p>` : ''}
-      ${news.length ? `<h2 class="sets-h">${icon('trophy')} Достижения друзей <a class="small more-link" href="#feed">Вся лента →</a></h2><ul class="kudos-news">${news.map(n => `<li${rareAttrs(n.badge)}><i class="news-ic">${badgeArt(n.badge)}</i><div><b>${esc(n.name)}</b><span>получил(а) достижение «${esc(n.title)}»</span><time>${badgeTime(n.at)}</time></div>${n.done ? `<span class="cong-done">${icon('check')} Вы поздравили</span>` : n.can === false ? '<span></span>' : `<button class="btn small" data-cong="${esc(n.code)}" data-badge="${esc(n.badge)}" data-name="${esc(n.name)}">Поздравить</button>`}${reactBar(n.reactions, n.code, n.badge)}</li>`).join('')}</ul>` : ''}
+      ${news.length ? `<h2 class="sets-h">${icon('trophy')} Достижения друзей <a class="small more-link" href="#feed">Вся лента →</a></h2><ul class="kudos-news">${news.map(n => `<li${rareAttrs(n.badge)}><i class="news-ic">${badgeArt(n.badge)}</i><div><b>${esc(n.name)}</b><span>получил(а) достижение «${esc(n.title)}»</span><time>${badgeTime(n.at)}</time></div>${reactBar(n.reactions, n.code, n.badge)}</li>`).join('')}</ul>` : ''}
       <h2 class="sets-h">Переписки</h2>
       ${d.convs.length ? `<ul class="convs">${d.convs.map(c => `<li><a href="#messages-${esc(c.with.code)}" class="${c.unread ? 'unread' : ''}${c.blocked ? ' blocked' : ''}">
           <span class="ava">${esc(c.with.name.slice(0, 1).toUpperCase())}</span>
@@ -182,7 +182,6 @@ export function renderMessages(main, code) {
       try { await store.api('POST', 'api/messages/settings', { dmFrom: e.target.value }); toast('Сохранено'); } catch (err) { toast(err.message); }
     };
     $$('[data-unblock]').forEach(b => b.onclick = async () => { try { await store.api('POST', 'api/messages/block', { code: b.dataset.unblock, block: false }); toast('Разблокировано'); load(); } catch (e) { toast(e.message); } });
-    $$('[data-cong]').forEach(b => b.onclick = () => kudosModal({ code: b.dataset.cong, name: b.dataset.name, badge: b.dataset.badge, onSent: load }));
     bindReactBars(main);
     $$('[data-gift]').forEach(b => b.onclick = () => kudosModal({ code: b.dataset.gift, name: b.dataset.name, onSent: load }));
   };
@@ -217,7 +216,6 @@ function renderThread(main, code) {
 
   const draw = () => {
     const d = data, w = d.with;
-    const toCongrats = d.canSend ? d.badges.filter(b => !d.congratulated.includes(b)) : [];
     main.innerHTML = `
     <section class="band narrow chat">
       ${back}
@@ -230,7 +228,6 @@ function renderThread(main, code) {
           <button class="btn ghost danger small" id="report">Пожаловаться</button>
         </span>
       </div>
-      ${toCongrats.length ? `<div class="cong-row">${icon('trophy')}<span>Есть с чем поздравить:</span>${toCongrats.map(b => `<button class="chip" data-badge="${esc(b)}"${rareAttrs(b)}>${badgeArt(b)}Поздравить: «${esc(BADGE_TITLES[b])}»</button>`).join('')}</div>` : ''}
       <ol class="msgs" id="msgs">${d.msgs.length ? d.msgs.map(bubble).join('') : `<li class="muted center small">Сообщений пока нет. Напишите первым — например, на изучаемом языке!</li>`}</ol>
       ${d.canSend ? `<form class="composer" id="send">
           <button type="button" class="icon-btn" id="gift" title="Подарить картинку" aria-label="Подарить картинку">${icon('gift')}</button>
@@ -252,7 +249,6 @@ function renderThread(main, code) {
         try { await store.api('POST', 'api/messages/report', { code, reason: $('#why', el).value }); close(); toast('Жалоба отправлена. Спасибо, что сообщили'); load(); }
         catch (e) { toast(e.message); }
       }; });
-    $$('[data-badge]').forEach(b => b.onclick = () => kudosModal({ code, name: w.name, badge: b.dataset.badge, onSent: () => load() }));
     const form = $('#send');
     if (!form) return;
     const ta = form.text;

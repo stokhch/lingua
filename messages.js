@@ -151,7 +151,7 @@ export function createMessages({ getDb, persist, send, readJson, codeOf, byCode,
         }
       }
     }
-    return out.sort((a, b) => a.done - b.done || b.at - a.at).slice(0, 30);
+    return out.sort((a, b) => b.at - a.at).slice(0, 30);
   }
 
   // Новые (после последнего просмотра) реакции на мои достижения

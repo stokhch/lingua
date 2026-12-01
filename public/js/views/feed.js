@@ -3,12 +3,12 @@
 //   #feed-mine  — только мои: кто как отреагировал
 // Кто что видит — на сервере (messages.js, GET /api/feed): только друзья и общий класс, без блокировок.
 import { store } from '../store.js';
-import { esc, $, $$, icon } from '../ui.js';
+import { esc, $, icon } from '../ui.js';
 import { reactionById, rareAttrs } from '../kudos.js';
 import { badgeArt } from '../badge-art.js';
 import { badgeTime } from '../stats.js';
 import { feedText } from '../feed-events.js';
-import { reactBar, bindReactBars, kudosModal } from './messages.js';
+import { reactBar, bindReactBars } from './messages.js';
 
 const ICON = { badge: 'trophy', level: 'star', streak: 'fire' };
 
@@ -31,7 +31,6 @@ const item = it => `<li class="feed-item t-${it.t}${it.mine ? ' mine' : ''}"${it
     <p><b>${it.mine ? 'Вы' : esc(it.name)}</b> ${esc(feedText(it, it.mine))}</p>
     <time>${badgeTime(it.at)}</time>
   </div>
-  ${it.t === 'badge' && !it.mine ? (it.done ? `<span class="cong-done">${icon('check')} Вы поздравили</span>` : it.can ? `<button class="btn small" data-cong="${esc(it.code)}" data-badge="${esc(it.key)}" data-name="${esc(it.name)}">Поздравить</button>` : '') : ''}
   <div class="feed-r">${it.mine ? myReacts(it) : reactBar(it.reactions, it.code, it.key)}</div>
 </li>`;
 
@@ -53,7 +52,6 @@ export function renderFeed(main, param = '') {
       <p class="muted small">События видят только ваши друзья и одноклассники. Заблокированные ученики вашу ленту не видят, а вы — их.</p>
     </section>`;
     bindReactBars(main);
-    $$('[data-cong]', main).forEach(b => b.onclick = () => kudosModal({ code: b.dataset.cong, name: b.dataset.name, badge: b.dataset.badge, onSent: () => { b.outerHTML = `<span class="cong-done">${icon('check')} Вы поздравили</span>`; } }));
     const btn = $('#feed-more');
     if (btn) btn.onclick = () => load(items.at(-1).at);
   };
