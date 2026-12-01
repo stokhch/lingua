@@ -172,6 +172,7 @@ export function finishTraining(correct, total, kind) {
   if (total >= 5 && correct === total) st.perfect++;
   const perfect = total >= 5 && correct === total;
   addXp(5 + (perfect ? 5 : 0), 'тренировка завершена');
+  if (perfect) fanfare('yahoo'); // без единой ошибки — Кирпи кричит «йу-ху!»
   addCoins(perfect ? 3 : 1);
   starShower(null, { count: perfect ? 40 : 22, gold: perfect });
 }

@@ -4,7 +4,7 @@
 // Выключаются в профиле: store.state.mute = true.
 import { store } from './store.js';
 
-const RANK = { coin: 1, chime: 1, catch: 1, done: 2, step: 2, chest: 3, big: 3, gold: 4 };
+const RANK = { coin: 1, chime: 1, catch: 1, done: 2, step: 2, chest: 3, big: 3, yahoo: 3.5, gold: 4 };
 let ctx = null, pending = null, timer = null;
 
 export const soundOn = () => !store.state?.mute;
@@ -38,6 +38,21 @@ export function fanfare(kind = 'done') {
   timer = setTimeout(() => { const k = pending; pending = null; play(k); }, 80);
 }
 
+// Короткие звуки по ходу игры (спринт): верно, неверно, тик последних секунд, рост множителя.
+// Играют сразу, без склейки с фанфарами, и очень тихо, чтобы не утомлять за 60 секунд.
+export function blip(kind, a) {
+  if (!a && (!soundOn() || typeof document === 'undefined')) return;
+  a ||= audio(); if (!a) return;
+  if (a.state === 'suspended') a.resume?.().catch(() => {});
+  const out = a.createGain(); out.gain.value = 1; out.connect(a.destination);
+  if (kind === 'right') { bell(a, out, 84, 0, 0.12, 0.13); bell(a, out, 88, 0.05, 0.2, 0.11); }
+  else if (kind === 'wrong') { note(a, out, { n: 50, t: 0, d: 0.14, vol: 0.16, type: 'square' }); note(a, out, { n: 45, t: 0.1, d: 0.22, vol: 0.14, type: 'square' }); }
+  else if (kind === 'tick') note(a, out, { n: 93, t: 0, d: 0.06, vol: 0.12, type: 'square' });
+  else if (kind === 'combo') [[79, 0], [84, 0.05], [88, 0.1], [91, 0.15]].forEach(([n, t]) => bell(a, out, n, t, 0.25, 0.12));
+  else if (kind === 'go') { note(a, out, { n: 72, t: 0, d: 0.12, vol: 0.18, type: 'square' }); note(a, out, { n: 84, t: 0.16, d: 0.3, vol: 0.18, type: 'square' }); }
+  else if (kind === 'timeup') { [[84, 0], [79, 0.12], [72, 0.24]].forEach(([n, t]) => note(a, out, { n, t, d: 0.18, vol: 0.16, type: 'square' })); }
+}
+
 const hz = n => 440 * 2 ** ((n - 69) / 12); // MIDI-нота → частота
 
 function note(a, out, { n, t, d, type = 'triangle', vol = 0.5, detune = 0 }) {
@@ -59,6 +74,42 @@ const brass = (a, out, n, t, d, vol = 0.32) => {
 };
 const bell = (a, out, n, t, d = 0.5, vol = 0.12) => note(a, out, { n, t, d, vol, type: 'sine' });
 
+// Радостный возглас Кирпи «йу-ху!» — синтез голоса: пила с меняющейся высотой через фильтры-форманты
+// (гласные «и» → «а», затем «у»), между слогами — шумовое «х». Своя запись, без чужих сэмплов.
+function cheer(a, out, t0 = 0) {
+  const T = a.currentTime + t0;
+  const syl = (start, dur, pitch, vowels, vol) => {
+    const o = a.createOscillator(); o.type = 'sawtooth';
+    const vib = a.createOscillator(), vg = a.createGain(); vib.frequency.value = 6; vg.gain.value = 9; vib.connect(vg).connect(o.frequency);
+    pitch.forEach(([f, t], i) => (i ? o.frequency.exponentialRampToValueAtTime(f, T + start + t) : o.frequency.setValueAtTime(f, T + start)));
+    const g = a.createGain();
+    g.gain.setValueAtTime(0.0001, T + start);
+    g.gain.exponentialRampToValueAtTime(vol, T + start + 0.04);
+    g.gain.setValueAtTime(vol, T + start + dur * 0.7);
+    g.gain.exponentialRampToValueAtTime(0.0001, T + start + dur);
+    for (const [k, q, amp] of [[0, 8, 1], [1, 12, 0.55], [2, 14, 0.25]]) {
+      const f = a.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = q;
+      vowels.forEach(([fs, t], i) => (i ? f.frequency.linearRampToValueAtTime(fs[k], T + start + t) : f.frequency.setValueAtTime(fs[k], T + start)));
+      const fg = a.createGain(); fg.gain.value = amp * 4;
+      o.connect(f).connect(fg).connect(g);
+    }
+    g.connect(out);
+    o.start(T + start); o.stop(T + start + dur + 0.05); vib.start(T + start); vib.stop(T + start + dur + 0.05);
+  };
+  const I = [300, 2300, 3000], A = [780, 1250, 2600], U = [330, 820, 2400];
+  // «йа»: из «и» в «а», высота снизу вверх
+  syl(0, 0.3, [[330, 0], [470, 0.22]], [[I, 0], [A, 0.1]], 0.5);
+  // «х»: короткий выдох шумом
+  const n = a.createBufferSource(), buf = a.createBuffer(1, Math.ceil(a.sampleRate * 0.12), a.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+  n.buffer = buf;
+  const hf = a.createBiquadFilter(); hf.type = 'bandpass'; hf.frequency.value = 1400; hf.Q.value = 0.8;
+  const hg = a.createGain(); hg.gain.value = 0.22;
+  n.connect(hf).connect(hg).connect(out); n.start(T + 0.3);
+  // «уу!»: высоко, с подъёмом и спадом, как радостный клич
+  syl(0.36, 0.6, [[620, 0], [760, 0.18], [560, 0.6]], [[U, 0], [U, 0.6]], 0.85);
+}
+
 // a — любой AudioContext (в т. ч. OfflineAudioContext для записи образца)
 export function play(kind, a = audio()) {
   if (!a) return;
@@ -68,6 +119,11 @@ export function play(kind, a = audio()) {
   const comp = a.createDynamicsCompressor();
   out.connect(comp).connect(a.destination);
 
+  if (kind === 'yahoo') { // «йу-ху!» и искорки колокольчиков — тренировка без единой ошибки
+    cheer(a, out);
+    [91, 96, 100, 103].forEach((n, i) => bell(a, out, n, 0.4 + i * 0.07, 0.5, 0.06));
+    return;
+  }
   if (kind === 'chime') { // два колокольчика вверх
     bell(a, out, 84, 0, 0.35, 0.16); bell(a, out, 91, 0.08, 0.5, 0.14);
     return;
