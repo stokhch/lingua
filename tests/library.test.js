@@ -328,3 +328,11 @@ test('Достопримечательности: у каждого языка �
     if (lang === 'krc') assert.ok(LANDMARKS.every(s => s.note && /\(\?\)/.test(s.body + JSON.stringify(s.explain))), 'КБ: пометки (?) и примечание');
   }
 });
+
+test('Фильтр по уровню: у каждого встроенного текста уровень попадает в одну из троп A0–A1, A2, B1, B2–C1', async () => {
+  const { trackOf } = await import('../public/js/trail.js');
+  const { TEXTS: AR } = await import('../public/js/data/ar/texts.js');
+  for (const t of [...EN, ...TR, ...EL, ...KRC, ...DE, ...AR]) assert.ok(trackOf(t.level), `${t.id}: уровень «${t.level}»`);
+  assert.equal(trackOf('A0'), 'A1');
+  assert.equal(trackOf('C1'), 'B2');
+});

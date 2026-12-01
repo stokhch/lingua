@@ -1,5 +1,6 @@
 // Библиотека материалов: полки (тексты для чтения, диалоги, разговорник, сказки, мудрость, культура, песни, мои),
 // поиск по всем материалам и страница полки с фильтрами по уровню, формату, теме и статусу.
+// Фильтр по уровню — по тропам (A0–A1, A2, B1, B2–C1), общий для главной страницы и полок, свой у каждого языка.
 import { store } from '../store.js';
 import { esc, $, $$, icon, plural } from '../ui.js';
 import { L } from '../lang.js';
@@ -10,6 +11,7 @@ import { openMaterialEditor } from './materials.js';
 import { textArt } from '../text-art.js';
 import { VIDEO_KINDS, VIDEO_GROUPS } from '../data/video-kinds.js';
 import { hitLinks } from '../data/hit-links.js';
+import { TRACKS, trackOf } from '../trail.js';
 
 const ROW = 8; // карточек в ряду полки на главной странице библиотеки
 // Полки, которые на главной странице показываются целиком, без кнопки «Все N»
@@ -21,7 +23,26 @@ const rowOf = sh => {
   const done = t => textStatus(t.id) === 'done';
   return [...all.filter(t => !done(t)).slice(0, ROW), ...all.filter(done)];
 };
-const F = { level: 'all', kind: 'all', status: 'all', topic: 'all', sort: 'level' };
+const F = { kind: 'all', status: 'all', topic: 'all', sort: 'level' };
+
+// ---------- фильтр по уровню (тропе) ----------
+const LV_KEY = 'lingva.textLevel';
+const lvSel = (() => { try { return JSON.parse(localStorage.getItem(LV_KEY)) || {}; } catch { return {}; } })();
+const getLv = () => lvSel[L().id] || 'all';
+const setLv = v => { lvSel[L().id] = v; try { localStorage.setItem(LV_KEY, JSON.stringify(lvSel)); } catch { /* приватный режим */ } };
+export const inLevel = (sel, level) => sel === 'all' || trackOf(level) === sel;
+// Ряд кнопок «Все уровни · A0–A1 · A2 · B1 · B2–C1» с числом материалов; тропа ученика помечена «ваш»
+const levelChips = (items, sel) => {
+  const mine = trackOf(myLevel());
+  const tracks = TRACKS.filter(t => t.id === sel || items.some(x => trackOf(x.level) === t.id));
+  if (tracks.length < 2 && sel === 'all') return '';
+  const n = id => items.filter(x => inLevel(id, x.level)).length;
+  return `<div class="level-filter" role="group" aria-label="Уровень">
+        <button class="chip${sel === 'all' ? ' on' : ''}" data-lv="all" aria-pressed="${sel === 'all'}">Все <i>${items.length}</i></button>
+        ${tracks.map(t => `<button class="chip${sel === t.id ? ' on' : ''}${t.id === mine ? ' mine' : ''}" data-lv="${t.id}" aria-pressed="${sel === t.id}"${t.id === mine ? ' title="Ваш уровень"' : ''}>${esc(t.label)}${t.id === mine ? ' <small>ваш</small>' : ''} <i>${n(t.id)}</i></button>`).join('')}
+      </div>`;
+};
+const bindLevelChips = draw => $$('[data-lv]').forEach(b => b.onclick = () => { setLv(b.dataset.lv); const y = scrollY; draw(); scrollTo(0, y); });
 const queries = {}; // поиск запоминается для каждого языка отдельно
 
 // Все тексты текущего языка: встроенная библиотека + свои материалы ученика (с полкой и форматом)
@@ -48,17 +69,19 @@ const videoCard = v => `<a class="video-card vk-${v.kind} lv-${v.level}" href="$
       <p>${esc(v.desc)}</p>
       <span class="video-foot">${v.studio ? `Озвучка: ${esc(v.studio)}` : esc(v.where || 'Смотреть')} ↗</span>
     </a>`;
-const videosHtml = lang => {
+const videosHtml = (lang, lv = 'all') => {
+  const videos = lang.VIDEOS.filter(v => inLevel(lv, v.level));
+  if (!videos.length) return '';
   const sel = videoKind[lang.id] || 'all';
-  const kinds = Object.keys(VIDEO_KINDS).filter(k => lang.VIDEOS.some(v => v.kind === k));
-  const list = lang.VIDEOS.filter(v => sel === 'all' || v.kind === sel);
-  const count = k => lang.VIDEOS.filter(v => v.kind === k).length;
+  const kinds = Object.keys(VIDEO_KINDS).filter(k => videos.some(v => v.kind === k));
+  const list = videos.filter(v => sel === 'all' || v.kind === sel);
+  const count = k => videos.filter(v => v.kind === k).length;
   return `
     <section class="band videos" id="videos">
       <h2>Видеоматериалы</h2>
       <p class="muted">${esc(lang.VIDEO_INTRO || `Фильмы, сериалы и мультфильмы на ${lang.prep}.`)} Ссылки открываются на внешних сайтах.</p>
       <div class="video-filter" role="group" aria-label="Тип видео">
-        <button class="chip${sel === 'all' ? ' on' : ''}" data-vk="all" aria-pressed="${sel === 'all'}">Все <i>${lang.VIDEOS.length}</i></button>
+        <button class="chip${sel === 'all' ? ' on' : ''}" data-vk="all" aria-pressed="${sel === 'all'}">Все <i>${videos.length}</i></button>
         ${kinds.map(k => `<button class="chip${sel === k ? ' on' : ''}" data-vk="${k}" aria-pressed="${sel === k}">${esc(VIDEO_GROUPS[k])} <i>${count(k)}</i></button>`).join('')}
       </div>
       <div class="video-grid">${list.map(videoCard).join('')}</div>
@@ -79,15 +102,20 @@ const hitCard = (h, lang) => `<article class="hit-card lv-${h.level}" id="hit-${
       </details>
       <span class="hit-links">${hitLinks(h, lang).map(l => `<a href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.title)} ↗</a>`).join('')}</span>
     </article>`;
-const hitsHtml = lang => `
+const hitsHtml = (lang, lv = 'all') => {
+  const hits = lang.HITS.filter(h => inLevel(lv, h.level));
+  const groups = (lang.HIT_GROUPS || []).map(g => ({ ...g, hits: g.hits.filter(h => inLevel(lv, h.level)) })).filter(g => g.hits.length);
+  if (!hits.length && !groups.length) return '';
+  return `
     <section class="band hits" id="hits">
       <h2>Популярные песни</h2>
       <p class="muted">${esc(lang.HITS_INTRO || '')} Тексты песен защищены авторским правом, поэтому здесь — только разбор названия и пары строк, а целиком песню слушайте по ссылкам.</p>
-      <div class="hit-grid">${lang.HITS.map(h => hitCard(h, lang)).join('')}</div>
-      ${(lang.HIT_GROUPS || []).map(g => `<h3 id="hits-${esc(g.id)}">${esc(g.title)}</h3>
+      ${hits.length ? `<div class="hit-grid">${hits.map(h => hitCard(h, lang)).join('')}</div>` : ''}
+      ${groups.map(g => `<h3 id="hits-${esc(g.id)}">${esc(g.title)}</h3>
       <p class="muted">${esc(g.intro)}</p>
       <div class="hit-grid">${g.hits.map(h => hitCard(h, lang)).join('')}</div>`).join('')}
     </section>`;
+};
 
 // Литература: самые известные произведения языка — цитата в оригинале, перевод, пояснения и ссылки
 const bookCard = (b, lang) => `<article class="book-card">
@@ -123,12 +151,15 @@ const sightCard = (s, lang) => `<article class="book-card sight-card lv-${s.leve
       <a class="btn small sight-read" href="#read-${esc(s.id)}">${icon('read')} Читать с переводом по клику · ${s.body.split(/(?<=[.!?])\s+/).length} предл.</a>
       <span class="book-links">${s.links.map(l => `<a href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.title)} ↗</a>`).join('')}</span>
     </article>`;
-const sightsHtml = lang => `
+const sightsHtml = (lang, lv = 'all') => {
+  const list = lang.LANDMARKS.filter(s => inLevel(lv, s.level));
+  return list.length ? `
     <section class="band books sights" id="sights">
       <h2>Достопримечательности</h2>
       <p class="muted">${esc(lang.LANDMARKS_INTRO || '')} Откройте карточку — текст читается с переводом по клику, перевод целиком и пояснения раскрываются над текстом.</p>
-      <div class="book-grid">${lang.LANDMARKS.map(s => sightCard(s, lang.id)).join('')}</div>
-    </section>`;
+      <div class="book-grid">${list.map(s => sightCard(s, lang.id)).join('')}</div>
+    </section>` : '';
+};
 
 function statsFor(list) {
   const s = store.state, { lemma, tokenRe } = L();
@@ -141,13 +172,17 @@ function card(t, st) {
   return `<a class="text-card lv-${t.level}${status === 'done' ? ' done' : ''}" href="#read-${t.id}"${status === 'done' ? ' title="Прочитано — можно перечитать"' : ''}>${textArt(t, 'thumb')}<span class="lv">${t.level}</span><b>${esc(t.title)}</b>${t.titleRu ? `<small class="title-ru">${esc(t.titleRu)}</small>` : ''}<span>${t.kind !== 'text' ? `${KINDS[t.kind] || ''} · ` : ''}${esc(t.topic || 'Без темы')} · ${words} слов · ~${Math.max(1, Math.round(words / 120))} мин</span><span class="fresh">${st.fresh ? `новых для вас слов: ${st.fresh}` : 'все слова уже в словаре'}</span>${status === 'done' ? `<em>${icon('check')} прочитано</em>` : status === 'reading' ? '<em class="reading">читаю</em>' : t.level === myLevel() ? '<em class="for-you">ваш уровень</em>' : ''}${t.own ? '<i class="own-tag">моё</i>' : ''}<p>${esc(t.body.slice(0, 110))}…</p></a>`;
 }
 
-// Порядок на полке по умолчанию: сначала не прочитанные, ближе к уровню ученика, затем проще
-function byRelevance(list) {
-  const mine = myLevel() ? levelRank(myLevel()) : null;
+// Порядок на полке по умолчанию. Без фильтра по уровню — сначала тексты ниже уровнем (A0 → C1), прочитанные в конце.
+// С выбранным уровнем — сначала начатые и не прочитанные, ближе к уровню ученика, затем проще.
+export function byRelevance(list, lv = getLv(), mineLevel = myLevel()) {
+  const done = t => textStatus(t.id) === 'done' ? 1 : 0;
+  const lvd = (a, b) => levelRank(a.level) - levelRank(b.level);
+  if (lv === 'all') return [...list].sort((a, b) => done(a) - done(b) || lvd(a, b));
+  const mine = mineLevel ? levelRank(mineLevel) : null;
   const st = t => ({ reading: 0, new: 1, done: 2 })[textStatus(t.id)];
   return [...list].sort((a, b) => st(a) - st(b)
     || (mine === null ? 0 : Math.abs(levelRank(a.level) - mine) - Math.abs(levelRank(b.level) - mine))
-    || levelRank(a.level) - levelRank(b.level));
+    || lvd(a, b));
 }
 
 const addMaterial = () => openMaterialEditor(null, m => { location.hash = 'read-' + m.id; });
@@ -155,19 +190,24 @@ const addMaterial = () => openMaterialEditor(null, m => { location.hash = 'read-
 // ---------- главная страница библиотеки: полки ----------
 export function renderTexts(main) {
   const draw = () => {
-    const all = allTexts();
+    const every = allTexts(), lv = getLv();
+    const all = every.filter(t => inLevel(lv, t.level));
     const query = queries[L().id] || '';
     const q = query.trim().toLowerCase();
-    const shelves = SHELVES.map(sh => ({ ...sh, items: all.filter(t => t.shelf === sh.id) })).filter(sh => sh.items.length || sh.id === 'own');
+    const shelves = SHELVES.map(sh => ({ ...sh, items: all.filter(t => t.shelf === sh.id) })).filter(sh => sh.items.length || (sh.id === 'own' && lv === 'all'));
     const found = q ? all.filter(t => [t.title, t.titleRu, t.topic, t.body].some(x => String(x || '').toLowerCase().includes(q))) : null;
     const stats = statsFor(found || shelves.flatMap(rowOf));
-    const done = all.filter(t => textStatus(t.id) === 'done').length;
+    const done = every.filter(t => textStatus(t.id) === 'done').length;
+    const lang = L(), hits = lv === 'all' ? lang.HITS : lang.HITS?.filter(h => inLevel(lv, h.level));
+    const hitGroups = (lang.HIT_GROUPS || []).map(g => ({ ...g, hits: g.hits.filter(h => inLevel(lv, h.level)) })).filter(g => g.hits.length);
+    const sights = lang.LANDMARKS?.filter(s => inLevel(lv, s.level)), videos = lang.VIDEOS?.filter(v => inLevel(lv, v.level));
     main.innerHTML = `
     <section class="band lib-head">
       <div class="toolbar"><h1>Тексты и материалы</h1><button class="btn" id="add-mat">${icon('plus')} Свой материал</button></div>
-      <p class="lead">${L().name}: ${all.length} ${plural(all.length, 'материал', 'материала', 'материалов')} на ${shelves.filter(s => s.items.length).length} ${plural(shelves.filter(s => s.items.length).length, 'полке', 'полках', 'полках')}, прочитано ${done}. Нажимайте на незнакомые слова — появится перевод, а слово можно сразу отправить в словарь вместе с предложением. На других сайтах слова поможет собирать <a href="#extension">расширение для браузера</a>.</p>
+      <p class="lead">${L().name}: ${every.length} ${plural(every.length, 'материал', 'материала', 'материалов')}, прочитано ${done}. Нажимайте на незнакомые слова — появится перевод, а слово можно сразу отправить в словарь вместе с предложением. На других сайтах слова поможет собирать <a href="#extension">расширение для браузера</a>.</p>
       <label class="search lib-search">${icon('search')}<input id="lib-q" placeholder="Поиск по названию, теме и тексту" value="${esc(query)}" aria-label="Поиск по материалам"></label>
-      <nav class="shelf-chips" aria-label="Полки">${shelves.map(sh => `<a class="chip" href="#shelf-${sh.id}">${icon(sh.icon)}${esc(sh.title)} <i>${sh.items.length}</i></a>`).join('')}<a class="chip" href="#shelf-all">Все материалы <i>${all.length}</i></a>${L().HITS ? `<button class="chip" id="to-hits">Популярные песни <i>${L().HITS.length}</i></button>` : ''}${(L().HIT_GROUPS || []).map(g => `<button class="chip to-hit-group" data-g="${esc(g.id)}">${esc(g.title)} <i>${g.hits.length}</i></button>`).join('')}${L().BOOKS ? `<button class="chip" id="to-books">Литература <i>${L().BOOKS.length}</i></button>` : ''}${L().LANDMARKS ? `<button class="chip" id="to-sights">Достопримечательности <i>${L().LANDMARKS.length}</i></button>` : ''}${L().VIDEOS ? `<button class="chip" id="to-videos">Видеоматериалы <i>${L().VIDEOS.length}</i></button>` : ''}${L().RESOURCES ? `<button class="chip" id="to-resources">Полезные ресурсы <i>${L().RESOURCES.length}</i></button>` : ''}</nav>
+      ${levelChips(every, lv)}
+      <nav class="shelf-chips" aria-label="Полки">${shelves.map(sh => `<a class="chip" href="#shelf-${sh.id}">${icon(sh.icon)}${esc(sh.title)} <i>${sh.items.length}</i></a>`).join('')}<a class="chip" href="#shelf-all">Все материалы <i>${all.length}</i></a>${hits?.length ? `<button class="chip" id="to-hits">Популярные песни <i>${hits.length}</i></button>` : ''}${hitGroups.map(g => `<button class="chip to-hit-group" data-g="${esc(g.id)}">${esc(g.title)} <i>${g.hits.length}</i></button>`).join('')}${L().BOOKS ? `<button class="chip" id="to-books">Литература <i>${L().BOOKS.length}</i></button>` : ''}${sights?.length ? `<button class="chip" id="to-sights">Достопримечательности <i>${sights.length}</i></button>` : ''}${videos?.length ? `<button class="chip" id="to-videos">Видеоматериалы <i>${videos.length}</i></button>` : ''}${L().RESOURCES ? `<button class="chip" id="to-resources">Полезные ресурсы <i>${L().RESOURCES.length}</i></button>` : ''}</nav>
     </section>
     ${found ? `<section class="band"><h2>Найдено: ${found.length}</h2><div class="texts">${byRelevance(found).map(t => card(t, stats.get(t.id))).join('') || '<div class="empty"><p>Ничего не найдено.</p></div>'}</div></section>`
       : shelves.map(sh => {
@@ -178,10 +218,11 @@ export function renderTexts(main) {
           <div class="shelf-row">${items.map(t => card(t, stats.get(t.id))).join('')}${sh.id === 'own' ? `<button class="text-card add-card" id="add-own">${icon('plus')}<b>Добавить свой материал</b><span>Текст статьи, песню, субтитры или видео с YouTube</span></button>` : ''}</div>
         </section>`;
       }).join('')}
-    ${!found && L().HITS ? hitsHtml(L()) : ''}
+    ${!found && !shelves.length ? `<section class="band"><div class="empty"><p>Материалов этого уровня пока нет — выберите другой уровень.</p></div></section>` : ''}
+    ${!found && L().HITS ? hitsHtml(L(), lv) : ''}
     ${!found && L().BOOKS ? booksHtml(L()) : ''}
-    ${!found && L().LANDMARKS ? sightsHtml(L()) : ''}
-    ${!found && L().VIDEOS ? videosHtml(L()) : ''}
+    ${!found && L().LANDMARKS ? sightsHtml(L(), lv) : ''}
+    ${!found && L().VIDEOS ? videosHtml(L(), lv) : ''}
     ${L().RESOURCES ? resourcesHtml(L()) : ''}`;
     $('#add-mat').onclick = addMaterial;
     $('#to-resources') && ($('#to-resources').onclick = () => $('#resources')?.scrollIntoView({ behavior: 'smooth' }));
@@ -192,6 +233,7 @@ export function renderTexts(main) {
     $$('.to-hit-group').forEach(b => { b.onclick = () => document.getElementById(`hits-${b.dataset.g}`)?.scrollIntoView({ behavior: 'smooth' }); });
     $$('[data-vk]').forEach(b => b.onclick = () => { videoKind[L().id] = b.dataset.vk; const y = scrollY; draw(); scrollTo(0, y); });
     $('#add-own') && ($('#add-own').onclick = addMaterial);
+    bindLevelChips(draw);
     const inp = $('#lib-q');
     inp.oninput = () => { queries[L().id] = inp.value; const pos = inp.selectionStart; draw(); const n = $('#lib-q'); n.focus(); n.setSelectionRange(pos, pos); };
   };
@@ -203,11 +245,10 @@ export function renderShelf(main, id) {
   const shelf = id === 'all' ? { id: 'all', title: 'Все материалы', desc: 'Все полки вместе', icon: 'read' } : SHELVES.find(s => s.id === id);
   if (!shelf) { location.hash = 'texts'; return; }
   const draw = () => {
-    const all = allTexts().filter(t => id === 'all' || t.shelf === id);
-    const levels = [...new Set(all.map(t => t.level))].sort((a, b) => levelRank(a) - levelRank(b));
+    const all = allTexts().filter(t => id === 'all' || t.shelf === id), lv = getLv();
     const topics = [...new Set(all.map(t => t.topic).filter(Boolean))].sort();
     const kinds = [...new Set(all.map(t => t.kind))];
-    for (const [k, vals] of [['level', levels], ['topic', topics], ['kind', kinds]]) if (F[k] !== 'all' && !vals.includes(F[k])) F[k] = 'all';
+    for (const [k, vals] of [['topic', topics], ['kind', kinds]]) if (F[k] !== 'all' && !vals.includes(F[k])) F[k] = 'all';
     const stats = statsFor(all);
     const share = t => stats.get(t.id).fresh / Math.max(1, stats.get(t.id).n);
     const sorters = {
@@ -216,7 +257,7 @@ export function renderShelf(main, id) {
       recent: (a, b) => (b.added || 0) - (a.added || 0),
       short: (a, b) => stats.get(a.id).n - stats.get(b.id).n
     };
-    const list = all.filter(t => (F.level === 'all' || t.level === F.level) && (F.kind === 'all' || t.kind === F.kind)
+    const list = all.filter(t => inLevel(lv, t.level) && (F.kind === 'all' || t.kind === F.kind)
       && (F.topic === 'all' || t.topic === F.topic) && (F.status === 'all' || textStatus(t.id) === F.status)).sort(sorters[F.sort] || sorters.level);
     const sel = (key, opts) => opts.length > 2 || key === 'status' || key === 'sort' ? `<select data-f="${key}" aria-label="Фильтр">${opts.map(([v, t]) => `<option value="${esc(v)}" ${F[key] === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : '';
     const read = all.filter(t => textStatus(t.id) === 'done').length;
@@ -226,8 +267,8 @@ export function renderShelf(main, id) {
       <div class="toolbar"><h1>${esc(shelf.title)}</h1>${id === 'own' ? `<button class="btn" id="add-mat">${icon('plus')} Свой материал</button>` : ''}</div>
       <p class="lead">${esc(shelf.desc)} · ${all.length} ${plural(all.length, 'материал', 'материала', 'материалов')}, прочитано ${read}</p>
       ${all.length ? `<i class="bar shelf-bar"><i style="width:${Math.round((read / all.length) * 100)}%"></i></i>` : ''}
+      ${levelChips(all, lv)}
       <div class="filters">
-        ${sel('level', [['all', 'Все уровни'], ...levels.map(l => [l, l + (l === myLevel() ? ' · ваш' : '')])])}
         ${sel('kind', [['all', 'Любой формат'], ...kinds.map(k => [k, KINDS[k] || k])])}
         ${sel('topic', [['all', 'Все темы'], ...topics.map(t => [t, t])])}
         ${sel('status', [['all', 'Любой статус'], ['new', 'Не начаты'], ['reading', 'Читаю'], ['done', 'Прочитаны']])}
@@ -236,6 +277,7 @@ export function renderShelf(main, id) {
       <div class="texts">${list.map(t => card(t, stats.get(t.id))).join('') || `<div class="empty"><p>${id === 'own' && !all.length ? 'Своих материалов пока нет. Вставьте текст статьи, песни или субтитры — и читайте с переводом по клику.' : 'Ничего не найдено — попробуйте другие фильтры.'}</p>${id === 'own' && !all.length ? '<button class="btn" id="add-mat2">Добавить материал</button>' : ''}</div>`}</div>
     </section>`;
     $$('[data-f]').forEach(x => x.onchange = () => { F[x.dataset.f] = x.value; draw(); });
+    bindLevelChips(draw);
     $('#add-mat') && ($('#add-mat').onclick = addMaterial);
     $('#add-mat2') && ($('#add-mat2').onclick = addMaterial);
   };
