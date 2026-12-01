@@ -6,6 +6,7 @@
 import { store } from '../store.js';
 import { esc, $, $$, icon, toast, modal, plural } from '../ui.js';
 import { GIFTS, giftById, BADGE_TITLES, CHEERS, REACTIONS, reactionById, badgeIcon, rareAttrs } from '../kudos.js';
+import { badgeArt } from '../badge-art.js';
 import { reqButton, bindReqButtons } from '../friendreq.js';
 import { badgeTime } from '../stats.js';
 
@@ -104,7 +105,7 @@ export async function showMyReactions(root) {
 export function kudosModal({ code, name, badge = null, onSent }) {
   let gift = badge ? null : GIFTS[0].id;
   modal(`<h2>${badge ? 'Поздравление' : 'Подарок'}</h2><p class="muted">Кому: <b>${esc(name)}</b></p>
-    ${badge ? `<p class="kudos-badge"${rareAttrs(badge)}>${icon(badgeIcon(badge))} Достижение «${esc(BADGE_TITLES[badge] || badge)}»</p>` : ''}
+    ${badge ? `<p class="kudos-badge"${rareAttrs(badge)}>${badgeArt(badge)} Достижение «${esc(BADGE_TITLES[badge] || badge)}»</p>` : ''}
     <p class="muted small">${badge ? 'Можно приложить картинку-подарок:' : 'Выберите картинку:'}</p>
     <div class="gift-grid" role="radiogroup" aria-label="Подарок">
       ${badge ? `<button type="button" class="gift-opt none on" data-g="" role="radio" aria-checked="true"><span>Без подарка</span></button>` : ''}
@@ -149,7 +150,7 @@ export function renderMessages(main, code) {
       <div class="toolbar"><h1>Сообщения</h1><span class="row gap"><a class="btn ghost small" href="#friends">${icon('heart')} Друзья</a>${d.admin ? `<a class="btn ghost small" href="#reports">Жалобы</a>` : ''}</span></div>
       <p class="lead">Пишите друзьям и одноклассникам, поздравляйте с достижениями, ставьте реакции и дарите картинки.</p>
       ${d.muted ? `<p class="note bad">Отправка сообщений у вас временно отключена после жалоб других учеников. Читать переписки можно, а отправку вернёт модератор.</p>` : ''}
-      ${news.length ? `<h2 class="sets-h">${icon('trophy')} Достижения друзей</h2><ul class="kudos-news">${news.map(n => `<li${rareAttrs(n.badge)}><i class="news-ic">${icon(badgeIcon(n.badge))}</i><div><b>${esc(n.name)}</b><span>получил(а) достижение «${esc(n.title)}»</span><time>${badgeTime(n.at)}</time></div>${n.done ? `<span class="cong-done">${icon('check')} Вы поздравили</span>` : n.can === false ? '<span></span>' : `<button class="btn small" data-cong="${esc(n.code)}" data-badge="${esc(n.badge)}" data-name="${esc(n.name)}">Поздравить</button>`}${reactBar(n.reactions, n.code, n.badge)}</li>`).join('')}</ul>` : ''}
+      ${news.length ? `<h2 class="sets-h">${icon('trophy')} Достижения друзей</h2><ul class="kudos-news">${news.map(n => `<li${rareAttrs(n.badge)}><i class="news-ic">${badgeArt(n.badge)}</i><div><b>${esc(n.name)}</b><span>получил(а) достижение «${esc(n.title)}»</span><time>${badgeTime(n.at)}</time></div>${n.done ? `<span class="cong-done">${icon('check')} Вы поздравили</span>` : n.can === false ? '<span></span>' : `<button class="btn small" data-cong="${esc(n.code)}" data-badge="${esc(n.badge)}" data-name="${esc(n.name)}">Поздравить</button>`}${reactBar(n.reactions, n.code, n.badge)}</li>`).join('')}</ul>` : ''}
       <h2 class="sets-h">Переписки</h2>
       ${d.convs.length ? `<ul class="convs">${d.convs.map(c => `<li><a href="#messages-${esc(c.with.code)}" class="${c.unread ? 'unread' : ''}${c.blocked ? ' blocked' : ''}">
           <span class="ava">${esc(c.with.name.slice(0, 1).toUpperCase())}</span>
@@ -203,7 +204,7 @@ function renderThread(main, code) {
   };
 
   const bubble = m => `<li class="msg ${m.mine ? 'mine' : ''}${m.gift || m.badge ? ' kudos' : ''}">
-    ${m.badge ? `<p class="kudos-badge"${rareAttrs(m.badge)}>${icon(badgeIcon(m.badge))} ${m.mine ? 'Вы поздравили' : 'Поздравляет'} с достижением «${esc(BADGE_TITLES[m.badge] || m.badge)}»</p>` : ''}
+    ${m.badge ? `<p class="kudos-badge"${rareAttrs(m.badge)}>${badgeArt(m.badge)} ${m.mine ? 'Вы поздравили' : 'Поздравляет'} с достижением «${esc(BADGE_TITLES[m.badge] || m.badge)}»</p>` : ''}
     ${m.gift ? giftImg(m.gift, 'big') : ''}
     ${m.text ? `<p>${esc(m.text)}</p>` : ''}
     <time>${time(m.at)}</time></li>`;
@@ -223,7 +224,7 @@ function renderThread(main, code) {
           <button class="btn ghost danger small" id="report">Пожаловаться</button>
         </span>
       </div>
-      ${toCongrats.length ? `<div class="cong-row">${icon('trophy')}<span>Есть с чем поздравить:</span>${toCongrats.map(b => `<button class="chip" data-badge="${esc(b)}"${rareAttrs(b)}>${icon(badgeIcon(b))}Поздравить: «${esc(BADGE_TITLES[b])}»</button>`).join('')}</div>` : ''}
+      ${toCongrats.length ? `<div class="cong-row">${icon('trophy')}<span>Есть с чем поздравить:</span>${toCongrats.map(b => `<button class="chip" data-badge="${esc(b)}"${rareAttrs(b)}>${badgeArt(b)}Поздравить: «${esc(BADGE_TITLES[b])}»</button>`).join('')}</div>` : ''}
       <ol class="msgs" id="msgs">${d.msgs.length ? d.msgs.map(bubble).join('') : `<li class="muted center small">Сообщений пока нет. Напишите первым — например, на изучаемом языке!</li>`}</ol>
       ${d.canSend ? `<form class="composer" id="send">
           <button type="button" class="icon-btn" id="gift" title="Подарить картинку" aria-label="Подарить картинку">${icon('gift')}</button>

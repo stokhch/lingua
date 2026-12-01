@@ -104,12 +104,12 @@ export function mascot(mood = 'calm', size = 160) {
 }
 
 let toastBox;
-// ic — своя иконка (например, у редкого достижения), иначе по виду уведомления
+// ic — своя иконка: имя из набора выше или готовая SVG-разметка (картинка достижения), иначе по виду уведомления
 export function toast(text, kind = 'info', ic = null) {
   if (!toastBox) { toastBox = document.createElement('div'); toastBox.className = 'toasts'; toastBox.setAttribute('role', 'status'); document.body.append(toastBox); }
   const el = document.createElement('div');
   el.className = `toast ${kind}`;
-  el.innerHTML = (ic ? icon(ic) : kind === 'xp' ? icon('star') : kind === 'badge' ? icon('trophy') : kind === 'goal' || kind === 'learned' ? icon('check') : '') + `<span>${esc(text)}</span>`;
+  el.innerHTML = (ic ? (ic.startsWith('<') ? ic : icon(ic)) : kind === 'xp' ? icon('star') : kind === 'badge' ? icon('trophy') : kind === 'goal' || kind === 'learned' ? icon('check') : '') + `<span>${esc(text)}</span>`;
   toastBox.append(el);
   setTimeout(() => el.classList.add('out'), 2600);
   setTimeout(() => el.remove(), 3100);
