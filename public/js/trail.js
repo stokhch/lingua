@@ -3,15 +3,21 @@
 //  • Главы — тематические наборы слов в порядке SET_INFO.
 //  • Шаг «слова» — порция из CHUNK слов набора. Пройден, когда изучено 80% порции.
 //  • После слов главы — текст для чтения и урок грамматики (по порядку), пока они не кончатся.
-//  • Сундук — в конце каждой главы и через каждые CHEST_EVERY шагов длинной главы.
-//    Открывается, когда пройдены все шаги после предыдущего сундука, и даёт яблоки для Кирпи (XP).
+//  • Сундук — примерно через каждые CHEST_EVERY шагов: шаги главы делятся на ровные группы по 2–3,
+//    и после каждой группы стоит сундук (последний — в конце главы).
+//    Открывается, когда пройдены все шаги после предыдущего сундука, и даёт яблоки для Кирпи (XP) и подарок.
+//    Каждый GOLD_EVERY-й сундук тропы — золотой: в нём вдвое больше яблок и редкий подарок.
+//  • id сундука привязан к шагу перед ним (c:<язык>:<id шага>), поэтому не сдвигается, если сундуков станет больше.
+//    Старые id по номеру (<язык>:<тропа>:<n>) переводит migrateChests.
 //  • Шаг слов, пройденный только благодаря отметке «Уже знаю» (known), считается пропущенным (skipped):
 //    сундук, перед которым все шаги пропущены, открывается пустым — без XP.
 //  • Тропа по уровню (track): у каждого уровня своя тропа — наборы, тексты и уроки только этого уровня.
 //    A0 и A1 идут одной тропой «A0–A1», B2 и C1 — тропой «B2–C1». Без track строится общая тропа на весь курс.
 export const CHUNK = 12;
-export const CHEST_EVERY = 6;
+export const CHEST_EVERY = 3;
 export const CHEST_XP = 15;
+export const GOLD_EVERY = 3;
+const LEGACY_EVERY = 6; // раньше сундук стоял через 6 шагов — нужен только для переноса открытых сундуков
 const DONE_SHARE = 0.8;
 
 // Тропы по уровням: ключ — уровень тропы, cover — какие уровни ученика и материалов она охватывает
@@ -102,60 +108,72 @@ export function chunkWords(lang, key) {
 
 // data: { words, readTexts, grammar } текущего языка; opened: { [chestId]: время открытия }
 // track: id тропы уровня (TRACKS) — тогда в тропу попадают только материалы этого уровня
-export function buildTrail(lang, data, opened = {}, track = null) {
+export function buildTrail(lang, data, opened = {}, track = null, { legacy = false } = {}) {
   const words = data.words || {}, read = data.readTexts || {}, grammar = data.grammar || {};
   const part = track ? trackContent(lang)[track] : null;
   const texts = [...(part ? part.texts : lang.TEXTS || [])], lessons = [...(part ? part.lessons : lang.ALL_LESSONS || [])];
   const chapters = [];
-  let since = []; // шаги после последнего сундука
-  let chestN = 0;
-
-  const chest = (chapter) => {
-    const id = track ? `${lang.id}:${track}:${chestN++}` : `${lang.id}:${chestN++}`;
-    const ready = since.every(n => n.done);
-    const xp = since.some(n => n.done && !n.skipped) ? CHEST_XP : 0;
-    chapter.items.push({ type: 'chest', id, ready, xp, opened: !!opened[id], need: since.filter(n => !n.done).length });
-    since = [];
-  };
-  const add = (chapter, node) => { chapter.items.push(node); since.push(node); };
+  // brk — после этого шага стоял сундук в старой раскладке (через каждые LEGACY_EVERY шагов)
+  const textNode = t => ({ type: 'text', id: `t:${t.id}`, ref: t.id, title: t.title, level: t.level, progress: read[t.id] ? 1 : 0, done: !!read[t.id] });
+  const lessonNode = l => ({ type: 'lesson', id: `l:${l.id}`, ref: l.id, title: l.title, progress: grammar[l.id]?.passed ? 1 : grammar[l.id] ? 0.5 : 0, done: !!grammar[l.id]?.passed });
 
   const setIds = part ? part.sets : Object.keys(lang.SET_INFO || lang.SETS).filter(id => lang.SETS[id]?.length);
   for (const [ci, setId] of setIds.entries()) {
     const title = lang.SET_INFO?.[setId]?.title || setId;
-    const chapter = { key: setId, n: ci + 1, title, items: [] };
+    const nodes = [];
     const list = lang.SETS[setId], parts = Math.ceil(list.length / CHUNK);
     for (let p = 0; p < parts; p++) {
       const ws = list.slice(p * CHUNK, (p + 1) * CHUNK);
       const learned = ws.filter(w => words[w]?.srs || words[w]?.known).length, have = ws.filter(w => words[w]).length;
       const studied = ws.filter(w => words[w]?.srs && !words[w].known).length, need = Math.ceil(ws.length * DONE_SHARE);
       const progress = ws.reduce((a, w) => a + wordScore(words[w]), 0) / ws.length;
-      add(chapter, {
+      nodes.push({
         type: 'words', id: `w:${chunkKey(setId, p)}`, key: chunkKey(setId, p), set: setId,
         title: parts > 1 ? `${title} · ${p + 1}` : title, size: ws.length, learned, have,
-        progress, done: learned >= need, skipped: learned >= need && studied < need
+        progress, done: learned >= need, skipped: learned >= need && studied < need,
+        brk: (p + 1) % LEGACY_EVERY === 0 && p + 1 < parts
       });
-      if ((p + 1) % CHEST_EVERY === 0 && p + 1 < parts) chest(chapter);
     }
     const t = texts.shift();
-    if (t) add(chapter, { type: 'text', id: `t:${t.id}`, ref: t.id, title: t.title, level: t.level, progress: read[t.id] ? 1 : 0, done: !!read[t.id] });
+    if (t) nodes.push(textNode(t));
     const l = lessons.shift();
-    if (l) add(chapter, { type: 'lesson', id: `l:${l.id}`, ref: l.id, title: l.title, progress: grammar[l.id]?.passed ? 1 : grammar[l.id] ? 0.5 : 0, done: !!grammar[l.id]?.passed });
-    chest(chapter);
-    chapters.push(chapter);
+    if (l) nodes.push(lessonNode(l));
+    chapters.push({ key: setId, n: ci + 1, title, nodes });
   }
   // оставшиеся тексты и уроки — последняя глава «Дальние тропы»
   if (texts.length || lessons.length) {
-    const chapter = { key: 'far', n: chapters.length + 1, title: chapters.length ? 'Дальние тропы' : 'Тексты и уроки', items: [] };
+    const nodes = [];
+    let since = 0;
     while (texts.length || lessons.length) {
       const t = texts.shift();
-      if (t) add(chapter, { type: 'text', id: `t:${t.id}`, ref: t.id, title: t.title, level: t.level, progress: read[t.id] ? 1 : 0, done: !!read[t.id] });
+      if (t) { nodes.push(textNode(t)); since++; }
       const l = lessons.shift();
-      if (l) add(chapter, { type: 'lesson', id: `l:${l.id}`, ref: l.id, title: l.title, progress: grammar[l.id]?.passed ? 1 : grammar[l.id] ? 0.5 : 0, done: !!grammar[l.id]?.passed });
-      if (since.length >= CHEST_EVERY) chest(chapter);
+      if (l) { nodes.push(lessonNode(l)); since++; }
+      if (since >= LEGACY_EVERY) { nodes.at(-1).brk = true; since = 0; }
     }
-    if (since.length) chest(chapter);
-    chapters.push(chapter);
+    nodes.at(-1).brk = false;
+    chapters.push({ key: 'far', n: chapters.length + 1, title: chapters.length ? 'Дальние тропы' : 'Тексты и уроки', nodes });
   }
+
+  // расставляем сундуки
+  let chestN = 0;
+  for (const ch of chapters) {
+    const groups = legacy ? legacyGroups(ch.nodes) : evenGroups(ch.nodes, CHEST_EVERY);
+    ch.items = [];
+    for (const g of groups) {
+      ch.items.push(...g);
+      const n = chestN++, last = g.at(-1);
+      const id = legacy ? (track ? `${lang.id}:${track}:${n}` : `${lang.id}:${n}`) : `c:${lang.id}:${track || 'all'}:${last.id}`;
+      const gold = (n + 1) % GOLD_EVERY === 0;
+      const earned = g.some(x => x.done && !x.skipped);
+      ch.items.push({
+        type: 'chest', id, n, gold, ready: g.every(x => x.done), xp: earned ? CHEST_XP * (gold ? 2 : 1) : 0, gift: earned,
+        opened: !!opened[id], steps: g.length, need: g.filter(x => !x.done).length, after: last.id
+      });
+    }
+    delete ch.nodes;
+  }
+  for (const ch of chapters) for (const it of ch.items) delete it.brk;
 
   // текущий шаг — первый непройденный
   const nodes = chapters.flatMap(c => c.items.filter(i => i.type !== 'chest'));
@@ -166,8 +184,53 @@ export function buildTrail(lang, data, opened = {}, track = null) {
     track, chapters, current,
     total: nodes.length, done: nodes.filter(n => n.done).length,
     chests: chests.length, chestsOpened: chests.filter(c => c.opened).length,
-    chestsReady: chests.filter(c => c.ready && !c.opened).length
+    chestsReady: chests.filter(c => c.ready && !c.opened).length,
+    // ближайший ещё запертый сундук — для шкалы «до сундука»
+    nextChest: chests.find(c => !c.ready && !c.opened) || null
   };
+}
+
+// Делит шаги главы на ровные группы примерно по every шагов: 4 → 2+2, 5 → 3+2, 7 → 3+2+2
+export function evenGroups(nodes, every) {
+  const k = Math.ceil(nodes.length / every), out = [];
+  for (let i = 0, at = 0; i < k; i++) {
+    const size = Math.floor(nodes.length / k) + (i < nodes.length % k ? 1 : 0);
+    out.push(nodes.slice(at, at + size)); at += size;
+  }
+  return out;
+}
+function legacyGroups(nodes) {
+  const out = [[]];
+  for (const n of nodes) { out.at(-1).push(n); if (n.brk) out.push([]); }
+  return out.filter(g => g.length);
+}
+
+// Переносит открытые сундуки со старых id по номеру (<язык>:<n> и <язык>:<тропа>:<n>) на новые id.
+// Сундук старой раскладки стоял после какого-то шага — открытым помечается новый сундук после того же шага.
+// Возвращает новый объект opened или null, если переносить нечего.
+export function migrateChests(lang, opened = {}) {
+  const re = new RegExp(`^${lang.id.replace(/[^\w-]/g, '\\$&')}:(?:([A-Z]\\d):)?(\\d+)$`);
+  const old = Object.keys(opened).filter(k => re.test(k));
+  if (!old.length) return null;
+  const out = { ...opened }, cache = {};
+  const trails = track => (cache[track ?? ''] ||= {
+    legacy: buildTrail(lang, {}, {}, track, { legacy: true }),
+    fresh: buildTrail(lang, {}, {}, track)
+  });
+  for (const k of old) {
+    const track = k.match(re)[1] || null;
+    const { legacy, fresh } = trails(track);
+    const was = legacy.chapters.flatMap(c => c.items).find(i => i.id === k);
+    delete out[k];
+    if (!was) continue;
+    // новый сундук, который закрывает тот же шаг
+    let seen = false;
+    for (const it of fresh.chapters.flatMap(c => c.items)) {
+      if (it.id === was.after) seen = true;
+      if (seen && it.type === 'chest') { out[it.id] ||= opened[k]; break; }
+    }
+  }
+  return out;
 }
 
 // Пора на следующий уровень? Ученик знает (выучил или отметил «Уже знаю») почти все слова своей тропы.

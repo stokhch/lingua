@@ -47,6 +47,9 @@ export const icon = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 
 // Маскот проекта — ёжик Кирпи (оригинальный рисунок).
 // mood: happy | calm | sing (поёт: глаза зажмурены, рот открыт) | sleepy | hungry (умоляющие глаза и пустая миска) | sad (давно не кормили) | eating (жуёт яблоко)
 const INK = '#2a1d14';
+// Подарок из сундука, который Кирпи сейчас носит (SVG-фрагмент из gifts.js wearSvg)
+let wear = '';
+export const setMascotWear = svg => { wear = svg || ''; };
 export function mascot(mood = 'calm', size = 160) {
   const EYES = {
     sleepy: `<path d="M70 92q6 4 12 0M98 92q6 4 12 0" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/>`,
@@ -91,6 +94,7 @@ export function mascot(mood = 'calm', size = 160) {
   ${mouth}
   <ellipse cx="66" cy="152" rx="12" ry="7" fill="#6b3f22"/><ellipse cx="114" cy="152" rx="12" ry="7" fill="#6b3f22"/>
   ${prop}
+  ${wear}
 </svg>`;
 }
 

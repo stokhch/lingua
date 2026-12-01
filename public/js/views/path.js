@@ -1,9 +1,12 @@
 // «Тропа»: курс языка в виде сказочной дорожки через джунгли с шагами и сундуками.
 import { store } from '../store.js';
-import { esc, $, $$, icon, plural, toast, modal, mascot } from '../ui.js';
+import { esc, $, $$, icon, plural, toast, modal, mascot, setMascotWear } from '../ui.js';
 import * as G from '../game.js';
 import { L, LANGS, switchLang } from '../lang.js';
-import { buildTrail, chunkWords, TRACKS, availableTracks, pickTrack, trackOf } from '../trail.js';
+import { buildTrail, chunkWords, migrateChests, TRACKS, availableTracks, pickTrack, trackOf } from '../trail.js';
+import { GIFTS, giftById, giftIcon, pickGift, wearSvg, BONUS_XP, STEP_COINS, CHEST_COINS, GOLD_COINS, GIFT_PRICE } from '../gifts.js';
+import { starShower, coinBurst, COIN } from '../fx.js';
+import { fanfare } from '../sfx.js';
 import { hasPlacement, levelUpBanner, bindLevelUp } from './placement.js';
 import { sat } from '../pimfx.js';
 import { ensureDefs, chestSvg, bigItem, smallItem, use, stream, rnd } from '../trail-art.js';
@@ -26,25 +29,32 @@ function ring(p) {
 export function renderPath(main) {
   const s = store.state;
   s.chests ||= {};
+  s.gifts ||= {};
+  s.trailDone ||= {};
+  s.trailSeen ||= {};
   ensureDefs();
   const draw = () => {
     const lang = L();
     const placed = s.placement?.[lang.id] || null, chosen = s.trailTrack?.[lang.id] || null;
     const track = pickTrack(lang, placed, chosen), tracks = availableTracks(lang);
     const mine = trackOf(placed?.level), T = TRACKS.find(t => t.id === track);
+    const mig = migrateChests(lang, s.chests);
+    if (mig) { s.chests = mig; store.save(); }
     const tr = buildTrail(lang, { words: s.words, readTexts: s.readTexts, grammar: s.grammar }, s.chests, track);
     const pim = sat();
     main.innerHTML = `${levelUpBanner()}
     <section class="band path-head">
       <div class="sec-head"><h1>Тропа${T ? ` ${T.label}` : ''} <span class="muted small-h">· ${esc(lang.name)}</span></h1>${viewToggle('path')}</div>
-      <p class="lead">У каждого уровня своя сказочная дорожка через джунгли: наборы слов, тексты и уроки только этого уровня. Проходите шаги, а в конце каждой главы ждёт сундук с яблоками для Кирпи.</p>
+      <p class="lead">У каждого уровня своя сказочная дорожка через джунгли: наборы слов, тексты и уроки только этого уровня. Проходите шаги, а примерно через каждые три шага ждёт сундук: яблоки и монетки для Кирпи и подарок, который можно на него надеть. Каждый третий сундук — золотой.</p>
       ${tracks.length > 1 ? `<div class="track-pick" role="tablist" aria-label="Тропа по уровню">${tracks.map(id => { const t = TRACKS.find(x => x.id === id); return `<button role="tab" class="chip ${id === track ? 'on' : ''}" aria-selected="${id === track}" data-track="${id}"><b>${t.label}</b> ${t.name}${id === mine ? ' · ваш уровень' : ''}</button>`; }).join('')}</div>` : ''}
       ${!placed && hasPlacement() ? `<p class="muted track-tip">Уровень пока не определён, поэтому открыта тропа для начинающих. <a href="#test">Пройдите тест или выберите уровень</a>, и Лингва откроет тропу вашего уровня.</p>` : mine && T && track !== mine && tracks.includes(mine) ? `<p class="muted track-tip">Ваш уровень ${esc(placed.level)}, а сейчас открыта тропа ${T.label}. <button class="link" data-track="${mine}">Вернуться к своей тропе</button></p>` : ''}
       <div class="path-stats">
         <div><b>${tr.done}<small>/${tr.total}</small></b><span>шагов пройдено</span><i class="bar"><i style="width:${tr.total ? (tr.done / tr.total) * 100 : 0}%"></i></i></div>
         <div><b>${tr.chestsOpened}<small>/${tr.chests}</small></b><span>сундуков открыто${tr.chestsReady ? ` · <em>${tr.chestsReady} ждёт!</em>` : ''}</span></div>
         <div class="langs">${Object.values(LANGS).map(l => `<button class="chip ${l.id === lang.id ? 'on' : ''}" data-l="${l.id}">${l.code}</button>`).join('')}</div>
+        <div><b>${GIFTS.filter(g => s.gifts[g.id]).length}<small>/${GIFTS.length}</small></b><span><button class="link" id="gifts-open">подарков Кирпи</button> · ${COIN} ${s.coins || 0}</span></div>
       </div>
+      ${nextChestBar(tr.nextChest)}
       ${tr.current ? `<button class="btn" id="to-current">${icon('star')} К текущему шагу</button>` : ''}
     </section>
     <section class="band trail-band"><div class="trail" id="trail"></div></section>`;
@@ -65,7 +75,7 @@ export function renderPath(main) {
           pts.push([x, cy, it.type === 'chest' ? (it.opened || it.ready) : it.done]);
           if (it.type === 'chest') {
             const st = it.opened ? 'open' : it.ready ? 'ready' : 'locked';
-            html += `<button class="chest ${st}" style="left:${x}px;top:${cy}px" data-chest="${it.id}" aria-label="Сундук: ${st === 'open' ? 'открыт' : st === 'ready' ? 'можно открыть' : 'закрыт'}">${chestSvg(st, 96)}</button>`;
+            html += `<button class="chest ${st}${it.gold ? ' gold' : ''}" style="left:${x}px;top:${cy}px" data-chest="${it.id}" aria-label="${it.gold ? 'Золотой сундук' : 'Сундук'}: ${st === 'open' ? 'открыт' : st === 'ready' ? 'можно открыть' : 'закрыт'}">${chestSvg(st, 96)}</button>`;
           } else {
             const st = it.done ? 'done' : it.current ? 'current' : it.progress > 0 ? 'started' : 'todo';
             if (it.current) curPt = [x, cy];
@@ -116,6 +126,8 @@ export function renderPath(main) {
 
     const toCurrent = (smooth = true) => $('.node.current', box)?.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' });
     $('#to-current') && ($('#to-current').onclick = () => toCurrent());
+    $('#gifts-open').onclick = () => giftsModal();
+    celebrateSteps(lang, track, tr);
     bindLevelUp(main, () => { cleanupRo(); toCurrentFn = draw(); });
     $$('[data-track]', main).forEach(b => b.onclick = () => {
       if (b.dataset.track === track) return;
@@ -138,21 +150,104 @@ export function renderPath(main) {
   setTimeout(() => toCurrentFn(false), 60);
   return () => cleanupRo();
 
+  // Шаги, пройденные с прошлого визита на тропу: звёзды, монетки и фанфары.
+  // При первом заходе на тропу (или после обновления) уже пройденные шаги просто запоминаются без наград.
+  function celebrateSteps(lang, track, tr) {
+    const key = `${lang.id}:${track}`, items = tr.chapters.flatMap(ch => ch.items);
+    const done = items.filter(i => i.type !== 'chest' && i.done), mark = i => `${lang.id}|${i.id}`;
+    const fresh = s.trailSeen[key] ? done.filter(i => !s.trailDone[mark(i)]) : [];
+    done.forEach(i => (s.trailDone[mark(i)] = 1));
+    const first = !s.trailSeen[key];
+    s.trailSeen[key] = 1;
+    if (!fresh.length) { if (first) store.save(); return; }
+    const chapterDone = tr.chapters.some(ch => ch.items.some(i => fresh.includes(i)) && ch.items.every(i => i.type === 'chest' || i.done));
+    G.addCoins(fresh.length * STEP_COINS);
+    toast(`${fresh.length === 1 ? 'Шаг пройден' : `Пройдено шагов: ${fresh.length}`} · +${fresh.length * STEP_COINS} монеток`, 'xp');
+    fanfare(chapterDone ? 'big' : 'step');
+    setTimeout(() => {
+      const els = fresh.slice(-3).map(i => $(`[data-node="${CSS.escape(i.id)}"]`, main)).filter(Boolean);
+      els.at(-1)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      setTimeout(() => {
+        els.forEach(el => starShower(el, { count: chapterDone ? 34 : 22, gold: chapterDone }));
+        if (chapterDone) starShower(null, { count: 50, gold: true });
+        if (els.length) coinBurst(els.at(-1), Math.min(10, fresh.length * STEP_COINS));
+      }, 450);
+    }, 120);
+  }
+
   function openChest(id, tr, el) {
     const it = tr.chapters.flatMap(ch => ch.items).find(x => x.id === id);
     if (!it) return;
     if (it.opened) return toast('Этот сундук уже открыт');
     if (!it.ready) return toast(`Сундук заперт: пройдите ещё ${it.need} ${plural(it.need, 'шаг', 'шага', 'шагов')} до него`);
     s.chests[id] = Date.now();
+    // подарок: ещё не полученный (в золотом — редкий); если все собраны — горсть яблок сверху
+    const gift = it.gift ? pickGift(s.gifts, id, it.gold) : null;
+    const bonus = it.gift && !gift ? BONUS_XP : 0, coins = it.gift ? (it.gold ? GOLD_COINS : CHEST_COINS) : 0;
+    if (gift) s.gifts[gift.id] = Date.now();
     el.classList.remove('ready'); el.classList.add('opening');
     el.innerHTML = chestSvg('open', 96);
     store.save();
+    if (it.gift) fanfare(it.gold ? 'gold' : 'chest');
     setTimeout(() => {
-      if (it.xp) G.addXp(it.xp, 'сундук открыт');
-      modal(`<div class="chest-modal">${chestSvg('open', 150)}<h2>Сундук открыт!</h2>${it.xp
-        ? `<p>Внутри корзина яблок: <b>+${it.xp} XP</b>. Кирпи уже уплетает их за обе щеки.</p>`
-        : '<p>Этот участок вы прошли отметкой «Уже знаю», поэтому сундук пуст: яблоки (XP) дают только за слова, выученные в тренировках.</p>'}<button class="btn" data-close>Дальше по тропе</button></div>`);
+      if (it.gift) { starShower(el, { count: it.gold ? 46 : 30, gold: it.gold }); if (it.gold) starShower(null, { count: 40, gold: true }); }
+      if (coins) { G.addCoins(coins); coinBurst(el, Math.min(12, coins)); }
+      if (it.xp + bonus) G.addXp(it.xp + bonus, it.gold ? 'золотой сундук открыт' : 'сундук открыт', 'none');
+      const have = GIFTS.filter(g => s.gifts[g.id]).length;
+      const next = tr.chapters.flatMap(ch => ch.items).find(x => x.type === 'chest' && x.id !== id && !x.opened && !x.ready) || null;
+      modal(`<div class="chest-modal${it.gold ? ' gold' : ''}">${chestSvg('open', 150)}<h2>${it.gold ? 'Золотой сундук открыт!' : 'Сундук открыт!'}</h2>${it.xp
+        ? `<p>Внутри ${it.gold ? 'двойная корзина' : 'корзина'} яблок: <b>+${it.xp + bonus} XP</b> и <b class="coin-num">${COIN} +${coins}</b> монеток. Кирпи уже уплетает яблоки за обе щеки.</p>
+          ${gift ? `<div class="gift-new${gift.rare ? ' rare' : ''}">${giftIcon(gift.id, 96)}<div><span class="muted">${gift.rare ? 'Редкий подарок' : 'Подарок для Кирпи'}</span><b>${esc(gift.name)}</b><small class="muted">Собрано ${have} из ${GIFTS.length}</small></div></div>`
+            : '<p class="muted">Все подарки уже собраны, поэтому в сундуке ещё горсть яблок сверху.</p>'}`
+        : '<p>Этот участок вы прошли отметкой «Уже знаю», поэтому сундук пуст: яблоки, монетки и подарки дают только за слова, выученные в тренировках.</p>'}
+        ${nextChestBar(next, true)}
+        <div class="row-btns">${gift ? `<button class="btn" data-wear="${gift.id}">Надеть на Кирпи</button><button class="btn ghost" data-close>Дальше по тропе</button>` : '<button class="btn" data-close>Дальше по тропе</button>'}</div></div>`,
+      (m, close) => { const w = $('[data-wear]', m); if (w) w.onclick = () => { close(); wear(w.dataset.wear); }; });
     }, 650);
+  }
+
+  // Шкала «до сундука»: сколько шагов осталось до ближайшего запертого сундука
+  function nextChestBar(c, compact = false) {
+    if (!c) return '';
+    const done = c.steps - c.need;
+    return `<div class="next-chest${c.gold ? ' gold' : ''}${compact ? ' compact' : ''}">${chestSvg('locked', compact ? 34 : 44)}
+      <div><span>${c.gold ? 'До золотого сундука' : 'До следующего сундука'}: ещё ${c.need} ${plural(c.need, 'шаг', 'шага', 'шагов')}</span>
+      <i class="pips">${Array.from({ length: c.steps }, (_, k) => `<i class="${k < done ? 'on' : ''}"></i>`).join('')}</i></div></div>`;
+  }
+
+  function wear(id) {
+    s.kirpiWear = s.kirpiWear === id ? null : id;
+    setMascotWear(wearSvg(s.kirpiWear));
+    store.save();
+    toast(s.kirpiWear ? `Кирпи надел: ${giftById(id).name}` : 'Кирпи снял подарок');
+    cleanupRo(); toCurrentFn = draw();
+  }
+
+  // Коллекция подарков: полученные можно надеть, обычные — купить за монетки, редкие — только в золотых сундуках
+  function giftsModal() {
+    const coins = s.coins || 0;
+    const cell = g => {
+      const got = !!s.gifts[g.id], on = s.kirpiWear === g.id, buy = !got && !g.rare;
+      const act = got ? `data-wear="${g.id}"` : buy ? `data-buy="${g.id}"${coins < GIFT_PRICE ? ' disabled' : ''}` : 'disabled';
+      return `<button class="gift-cell${got ? '' : ' locked'}${on ? ' on' : ''}${g.rare ? ' rare' : ''}" ${act} aria-pressed="${on}">
+        ${giftIcon(g.id, 56)}<span>${got ? esc(g.name) : g.rare ? 'Редкий: из золотого сундука' : `${esc(g.name)}`}</span>
+        ${on ? '<em>надето</em>' : buy ? `<em class="price">${COIN} ${GIFT_PRICE}</em>` : ''}</button>`;
+    };
+    const have = GIFTS.filter(g => s.gifts[g.id]).length;
+    modal(`<div class="gifts-modal"><div class="gm-head">${mascot('happy', 96)}<div><h2>Подарки Кирпи</h2>
+      <p class="muted">Собрано ${have} из ${GIFTS.length} · у вас ${COIN} <b>${coins}</b> монеток. Нажмите на подарок, чтобы надеть его или снять. Обычный подарок можно купить за ${GIFT_PRICE} монеток, редкие лежат только в золотых сундуках.</p></div></div>
+      <div class="gift-grid">${GIFTS.map(cell).join('')}</div><button class="btn" data-close>Готово</button></div>`,
+      (m, close) => {
+        $$('[data-wear]', m).forEach(b => b.onclick = () => { close(); wear(b.dataset.wear); giftsModal(); });
+        $$('[data-buy]', m).forEach(b => b.onclick = () => {
+          const g = giftById(b.dataset.buy);
+          if (!G.spendCoins(GIFT_PRICE)) return toast(`Нужно ${GIFT_PRICE} монеток`);
+          s.gifts[g.id] = Date.now(); store.save();
+          fanfare('chest'); starShower(b, { count: 28, gold: true });
+          toast(`Куплено: ${g.name}`, 'xp');
+          close(); wear(g.id); giftsModal();
+        });
+      });
   }
 
   function nodeSheet(it) {

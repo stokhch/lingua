@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildTrail, chunkWords, CHUNK, CHEST_EVERY } from '../public/js/trail.js';
+import { buildTrail, chunkWords, migrateChests, evenGroups, CHUNK, CHEST_EVERY, CHEST_XP, GOLD_EVERY } from '../public/js/trail.js';
 import * as en from '../public/js/data/dictionary.js';
 import { TEXTS } from '../public/js/data/texts.js';
 import { ALL_LESSONS } from '../public/js/data/grammar.js';
@@ -15,17 +15,58 @@ const lang = {
 };
 const learned = { srs: { due: 0 }, trained: {} };
 
-test('Главы идут по наборам, слова режутся на порции, в конце главы сундук', () => {
+test('Главы идут по наборам, слова режутся на порции, сундук примерно через каждые 3 шага и в конце главы', () => {
   const t = buildTrail(lang, {});
   assert.deepEqual(t.chapters.map(c => c.title), ['Альфа', 'Бета', 'Дальние тропы']);
   const a = t.chapters[0].items;
-  assert.deepEqual(a.map(i => i.type), ['words', 'words', 'words', 'text', 'lesson', 'chest']);
+  // 5 шагов главы делятся ровно: 3 + 2
+  assert.deepEqual(a.map(i => i.type), ['words', 'words', 'words', 'chest', 'text', 'lesson', 'chest']);
   assert.equal(a[2].size, 30 - 2 * CHUNK);
   assert.deepEqual(t.chapters[1].items.map(i => i.type), ['words', 'text', 'chest']);
   assert.deepEqual(t.chapters[2].items.map(i => i.type), ['text', 'chest']);
   assert.equal(t.current.id, 'w:a.0');
-  assert.equal(t.chests, 3);
+  assert.equal(t.chests, 4);
   assert.equal(t.chestsReady, 0);
+  assert.equal(a[3].id, 'c:xx:all:w:a.2', 'id сундука привязан к шагу перед ним');
+  assert.equal(t.nextChest.id, a[3].id);
+  assert.deepEqual([t.nextChest.steps, t.nextChest.need], [3, 3]);
+});
+
+test('Шаги делятся на ровные группы', () => {
+  const sizes = n => evenGroups(Array.from({ length: n }, (_, i) => i), CHEST_EVERY).map(g => g.length);
+  assert.deepEqual(sizes(1), [1]);
+  assert.deepEqual(sizes(3), [3]);
+  assert.deepEqual(sizes(4), [2, 2]);
+  assert.deepEqual(sizes(5), [3, 2]);
+  assert.deepEqual(sizes(7), [3, 2, 2]);
+  assert.deepEqual(sizes(9), [3, 3, 3]);
+});
+
+test('Каждый третий сундук — золотой и даёт вдвое больше яблок', () => {
+  const ws = {};
+  for (const w of [...lang.SETS.a, ...lang.SETS.b]) ws[w] = learned;
+  const t = buildTrail(lang, { words: ws, readTexts: { t1: 1, t2: 1, t3: 1 }, grammar: { l1: { passed: true } } });
+  const chests = t.chapters.flatMap(c => c.items).filter(i => i.type === 'chest');
+  assert.deepEqual(chests.map(c => c.gold), chests.map((_, k) => (k + 1) % GOLD_EVERY === 0));
+  assert.ok(chests.every(c => c.ready && c.gift));
+  assert.equal(chests[0].xp, CHEST_XP);
+  assert.equal(chests[2].xp, CHEST_XP * 2);
+  assert.equal(t.nextChest, null);
+});
+
+test('Открытые раньше сундуки (старые id по номеру) переносятся на новые и не открываются заново', () => {
+  // старая раскладка: по сундуку в конце каждой главы, xx:0 — после главы «Альфа», xx:1 — после «Бета»
+  const legacy = buildTrail(lang, {}, {}, null, { legacy: true });
+  assert.deepEqual(legacy.chapters[0].items.map(i => i.type), ['words', 'words', 'words', 'text', 'lesson', 'chest']);
+  assert.equal(legacy.chapters[0].items[5].id, 'xx:0');
+  const moved = migrateChests(lang, { 'xx:0': 111, 'xx:1': 222, 'yy:0': 5 });
+  assert.deepEqual(moved, { 'c:xx:all:l:l1': 111, 'c:xx:all:t:t2': 222, 'yy:0': 5 });
+  assert.equal(migrateChests(lang, moved), null, 'второй раз переносить нечего');
+  const t = buildTrail(lang, {}, moved);
+  assert.equal(t.chestsOpened, 2);
+  // старый id тропы уровня
+  const tl = { ...lang, SET_INFO: { a: { title: 'Альфа', level: 'A2' }, b: { title: 'Бета', level: 'A2' } }, TEXTS: [], ALL_LESSONS: [] };
+  assert.deepEqual(migrateChests(tl, { 'xx:A2:1': 7 }), { 'c:xx:A2:w:b.0': 7 });
 });
 
 test('Шаг пройден при 80% изученных слов; сундук готов, когда пройдено всё до него', () => {
@@ -34,11 +75,12 @@ test('Шаг пройден при 80% изученных слов; сундук
   const t0 = buildTrail(lang, { words: ws });
   assert.ok(t0.chapters[0].items.slice(0, 3).every(i => i.done));
   assert.equal(t0.current.type, 'text');
-  assert.equal(t0.chapters[0].items[5].ready, false);
-  assert.equal(t0.chapters[0].items[5].need, 2);
+  assert.equal(t0.chapters[0].items[3].ready, true, 'первые три шага пройдены — сундук готов');
+  assert.equal(t0.chapters[0].items[6].ready, false);
+  assert.equal(t0.chapters[0].items[6].need, 2);
 
-  const t = buildTrail(lang, { words: ws, readTexts: { t1: 1 }, grammar: { l1: { passed: true } } }, { 'xx:0': 123 });
-  const chest = t.chapters[0].items[5];
+  const t = buildTrail(lang, { words: ws, readTexts: { t1: 1 }, grammar: { l1: { passed: true } } }, { 'c:xx:all:l:l1': 123 });
+  const chest = t.chapters[0].items[6];
   assert.equal(chest.ready, true);
   assert.equal(chest.opened, true);
   assert.equal(t.chestsOpened, 1);
@@ -56,7 +98,7 @@ test('Длинная глава получает промежуточные су
   const big = { id: 'yy', SETS: { s: words(CHUNK * (CHEST_EVERY * 2 + 1)) }, SET_INFO: { s: { title: 'S' } } };
   const items = buildTrail(big, {}).chapters[0].items;
   assert.equal(items.filter(i => i.type === 'chest').length, 3);
-  assert.equal(items[CHEST_EVERY].type, 'chest');
+  assert.equal(items[3].type, 'chest');
 });
 
 test('chunkWords возвращает слова шага, в том числе для набора с точкой в имени', () => {
@@ -108,7 +150,7 @@ test('Тропа уровня содержит только материалы �
     for (const it of tr.chapters.flatMap(ch => ch.items)) {
       if (it.type === 'text') assert.equal(trackOf(it.level), t.id, it.title);
       if (it.type === 'words') assert.ok(c[t.id].sets.includes(it.set));
-      if (it.type === 'chest') assert.ok(it.id.startsWith(`en:${t.id}:`));
+      if (it.type === 'chest') assert.ok(it.id.startsWith(`c:en:${t.id}:`));
     }
   }
   assert.ok(c.A1.sets.includes('core') && c.B2.sets.includes('advVerbs'));

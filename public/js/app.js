@@ -2,7 +2,9 @@
 import { lianas, fernBush, fernRow } from './jungle.js';
 import { sideScenery, postcard } from './scenery.js';
 import { store } from './store.js';
-import { esc, $, $$, icon, mascot, toast, modal, plural } from './ui.js';
+import { esc, $, $$, icon, mascot, toast, modal, plural, setMascotWear } from './ui.js';
+import { wearSvg } from './gifts.js';
+import { COIN } from './fx.js';
 import * as G from './game.js';
 import { renderDictionary, renderSets, renderSet } from './views/dictionary.js';
 import { renderMySet } from './views/mysets.js';
@@ -56,7 +58,8 @@ function shell() {
     <div class="hud">
       <button class="pill lang" id="hud-lang" title="Изучаемый язык — сменить" aria-label="Сменить изучаемый язык">${icon('globe')}<b></b></button>
       <a class="pill streak" href="#progress" title="Дней подряд — открыть прогресс">${icon('fire')}<b id="hud-streak">0</b></a>
-      <a class="pill xp" href="#progress" title="Опыт за сегодня / цель — открыть прогресс">${icon('star')}<b id="hud-xp">0</b></a>
+      <a class="pill xp" id="hud-xpbar" href="#progress" title="Опыт за сегодня / цель — открыть прогресс">${icon('star')}<span class="xb" aria-hidden="true"><i class="xb-fill"></i></span><b id="hud-xp">0</b></a>
+      <a class="pill coins" href="#path" title="Монетки — за шаги тропы и сундуки. На них покупают подарки для Кирпи">${COIN}<b id="hud-coins">0</b></a>
       <a class="pill msg" href="#friends" title="Запросы в друзья" id="hud-fr" aria-label="Запросы в друзья" hidden>${icon('heart')}<b>0</b></a>
       <a class="pill msg" href="#messages" title="Сообщения" id="hud-msg" aria-label="Сообщения" hidden>${icon('mail')}<b hidden>0</b></a>
       <a class="avatar" href="#profile" title="Профиль" id="hud-avatar"></a>
@@ -126,7 +129,25 @@ function updateHud() {
   document.body.classList.toggle('rtl-lang', L().dir === 'rtl'); // арабский: тексты и слова справа налево
   document.body.dataset.lang = L().id;
   $('#hud-streak').textContent = G.currentStreak();
-  $('#hud-xp').textContent = `${G.todayXp()}/${store.state.goal}`;
+  // Шкала опыта: до цели дня она поделена на яблоки Кирпи (близкая цель — следующее яблоко),
+  // после цели — шкала до следующего уровня
+  const xpNow = G.todayXp(), goal = store.state.goal, bar = $('#hud-xpbar');
+  if (xpNow < goal) {
+    const step = goal / APPLES, left = Math.ceil(Math.floor(xpNow / step + 1) * step - xpNow);
+    $('#hud-xp').textContent = `${xpNow}/${goal}`;
+    bar.style.setProperty('--fill', `${(xpNow / goal) * 100}%`);
+    bar.title = `Сегодня ${xpNow} из ${goal} XP. Ещё ${left} XP до следующего яблока Кирпи`;
+    bar.classList.remove('lvl');
+  } else {
+    const lv = G.levelInfo();
+    $('#hud-xp').textContent = `ур. ${lv.level}`;
+    bar.style.setProperty('--fill', `${lv.pct}%`);
+    bar.title = `Цель дня выполнена! До уровня ${lv.level + 1} ещё ${lv.need - lv.into} XP`;
+    bar.classList.add('lvl');
+  }
+  if (bar.dataset.v && bar.dataset.v !== String(xpNow)) { bar.classList.remove('bump'); void bar.offsetWidth; bar.classList.add('bump'); }
+  bar.dataset.v = xpNow;
+  $('#hud-coins').textContent = store.state.coins || 0;
   $('#hud-avatar').textContent = (store.state.name || '?').slice(0, 1).toUpperCase();
   $('#hud-avatar').title = `Профиль · ${rankFor(G.levelInfo().level).title}`;
   // Вход / выход всегда на виду в шапке
@@ -162,6 +183,7 @@ function route() {
   const [view, ...rest] = raw.split('-');
   const param = rest.join('-');
   cleanup?.(); cleanup = null;
+  setMascotWear(wearSvg(store.state?.kirpiWear));
   const main = $('#view');
   $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === view || (['set', 'myset', 'verbs'].includes(view) && a.dataset.nav === 'sets') || (['read', 'shelf'].includes(view) && a.dataset.nav === 'texts') || (['lesson', 'exam', 'gtrain'].includes(view) && a.dataset.nav === 'grammar') || (view === 'path' && a.dataset.nav === 'progress')));
   offlineShown = isOffline() && (ONLINE_ONLY.has(view) || raw === 'profile-leaders');
