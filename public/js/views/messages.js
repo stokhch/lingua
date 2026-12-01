@@ -39,15 +39,21 @@ export function watchUnread() {
     const el = $('#hud-msg');
     if (!el) return;
     el.hidden = store.mode !== 'server';
-    if (el.hidden && $('#hud-fr')) $('#hud-fr').hidden = true;
+    if (el.hidden) for (const id of ['#hud-fr', '#hud-feed']) if ($(id)) $(id).hidden = true;
     if (store.mode !== 'server' || document.hidden) return;
     try {
-      const { n, reqs = 0, reacts = 0 } = await store.api('GET', 'api/messages/unread');
-      // новые реакции на мои достижения: тост один раз, пока не открыли профиль
-      if (reacts > seenReacts && location.hash !== '#profile') toast(reacts === 1 ? 'Кто-то оценил ваше достижение 🎉 Загляните в профиль' : `Новые реакции на ваши достижения: ${reacts} 🎉 Загляните в профиль`);
+      const { n, reqs = 0, reacts = 0, feed = 0 } = await store.api('GET', 'api/messages/unread');
+      // новые реакции на мои события: тост один раз, пока не открыли профиль или свою ленту
+      if (reacts > seenReacts && !['#profile', '#feed', '#feed-mine'].includes(location.hash)) toast(reacts === 1 ? 'Кто-то оценил ваше достижение 🎉 Загляните в «Ленту» → «Мои события»' : `Новые реакции на ваши события: ${reacts} 🎉 Загляните в «Ленту» → «Мои события»`);
       seenReacts = reacts;
       const b = $('b', el); b.textContent = n > 99 ? '99+' : n; b.hidden = !n;
       el.title = n ? `Сообщения: ${n} ${plural(n, 'непрочитанное', 'непрочитанных', 'непрочитанных')}` : 'Сообщения';
+      // новые события друзей и одноклассников: кубок со счётчиком ведёт в ленту
+      const fd = $('#hud-feed');
+      if (fd) {
+        fd.hidden = !feed || location.hash === '#feed'; $('b', fd).textContent = feed > 99 ? '99+' : feed;
+        fd.title = `Лента: ${feed} ${plural(feed, 'новое событие', 'новых события', 'новых событий')}`; fd.setAttribute('aria-label', fd.title);
+      }
       // входящие запросы в друзья: сердечко со счётчиком и тост, когда пришёл новый
       const fr = $('#hud-fr');
       if (fr) {
@@ -147,10 +153,10 @@ export function renderMessages(main, code) {
     const gifts = Object.entries(d.gifts || {}).filter(([id]) => giftById(id));
     main.innerHTML = `
     <section class="band narrow">
-      <div class="toolbar"><h1>Сообщения</h1><span class="row gap"><a class="btn ghost small" href="#friends">${icon('heart')} Друзья</a>${d.admin ? `<a class="btn ghost small" href="#reports">Жалобы</a>` : ''}</span></div>
+      <div class="toolbar"><h1>Сообщения</h1><span class="row gap"><a class="btn ghost small" href="#feed">${icon('trophy')} Лента</a><a class="btn ghost small" href="#friends">${icon('heart')} Друзья</a>${d.admin ? `<a class="btn ghost small" href="#reports">Жалобы</a>` : ''}</span></div>
       <p class="lead">Пишите друзьям и одноклассникам, поздравляйте с достижениями, ставьте реакции и дарите картинки.</p>
       ${d.muted ? `<p class="note bad">Отправка сообщений у вас временно отключена после жалоб других учеников. Читать переписки можно, а отправку вернёт модератор.</p>` : ''}
-      ${news.length ? `<h2 class="sets-h">${icon('trophy')} Достижения друзей</h2><ul class="kudos-news">${news.map(n => `<li${rareAttrs(n.badge)}><i class="news-ic">${badgeArt(n.badge)}</i><div><b>${esc(n.name)}</b><span>получил(а) достижение «${esc(n.title)}»</span><time>${badgeTime(n.at)}</time></div>${n.done ? `<span class="cong-done">${icon('check')} Вы поздравили</span>` : n.can === false ? '<span></span>' : `<button class="btn small" data-cong="${esc(n.code)}" data-badge="${esc(n.badge)}" data-name="${esc(n.name)}">Поздравить</button>`}${reactBar(n.reactions, n.code, n.badge)}</li>`).join('')}</ul>` : ''}
+      ${news.length ? `<h2 class="sets-h">${icon('trophy')} Достижения друзей <a class="small more-link" href="#feed">Вся лента →</a></h2><ul class="kudos-news">${news.map(n => `<li${rareAttrs(n.badge)}><i class="news-ic">${badgeArt(n.badge)}</i><div><b>${esc(n.name)}</b><span>получил(а) достижение «${esc(n.title)}»</span><time>${badgeTime(n.at)}</time></div>${n.done ? `<span class="cong-done">${icon('check')} Вы поздравили</span>` : n.can === false ? '<span></span>' : `<button class="btn small" data-cong="${esc(n.code)}" data-badge="${esc(n.badge)}" data-name="${esc(n.name)}">Поздравить</button>`}${reactBar(n.reactions, n.code, n.badge)}</li>`).join('')}</ul>` : ''}
       <h2 class="sets-h">Переписки</h2>
       ${d.convs.length ? `<ul class="convs">${d.convs.map(c => `<li><a href="#messages-${esc(c.with.code)}" class="${c.unread ? 'unread' : ''}${c.blocked ? ' blocked' : ''}">
           <span class="ava">${esc(c.with.name.slice(0, 1).toUpperCase())}</span>

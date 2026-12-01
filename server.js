@@ -13,6 +13,7 @@
 //   GET  /api/lookup, /api/inbox, POST /api/inbox(/clear), GET /lingva-extension.zip -> расширение браузера (extension-api.js)
 //   GET  /api/invite (без входа), GET /api/social, POST /api/friends, /api/friends/remove|request|respond|cancel|settings, /api/duels, /api/duels/answer -> друзья и дуэли (social.js)
 //   GET /api/messages…, POST /api/messages/send|block|report|settings, /api/reports… -> личные сообщения, поздравления и подарки (messages.js)
+//   GET /api/feed -> лента событий друзей и одноклассников с реакциями (messages.js, события — feed.js)
 //   GET/POST /api/classes…, /api/join, /api/teacher/enable -> учитель, классы и соревнования (teacher.js)
 //   GET /api/push/key, GET /api/push, POST /api/push/subscribe|settings|unsubscribe|test -> напоминания на телефон (push.js)
 // Данные хранятся в PostgreSQL, если задан DATABASE_URL, иначе в ./data/db.json (см. storage.js).
@@ -26,6 +27,7 @@ import { openStore } from './storage.js';
 import { createSocial } from './social.js';
 import { createTeacher } from './teacher.js';
 import { createMessages } from './messages.js';
+import { trackProgress } from './feed.js';
 import { studentsList } from './students.js';
 import { createExtensionApi } from './extension-api.js';
 import { createPush } from './push.js';
@@ -300,6 +302,7 @@ async function api(req, res, url) {
   if (route === 'PUT /api/state') {
     const { state } = await readJson(req);
     if (!state || typeof state !== 'object') return send(res, 400, { error: 'state required' });
+    trackProgress(session.user, session.user.state, state); // новый уровень или серия дней — событие для ленты друзей
     session.user.state = state; persist();
     return send(res, 200, { ok: true });
   }

@@ -9,6 +9,7 @@ import { TRAININGS, wordStatus, asKnown, unKnown, dayKey, emptyDay, pruneDays, b
 import { chunkWords } from './trail.js';
 import { bump } from './dayplan.js';
 import { fanfare } from './sfx.js';
+import { levelOf } from './feed-events.js';
 import { starShower } from './fx.js';
 
 export { TRAININGS, wordStatus, badgeTime };
@@ -106,8 +107,7 @@ export function counts() {
 
 // ---------- опыт и уровни ----------
 export function levelInfo(xp = S().xp) {
-  let level = 1, need = 100, start = 0;
-  while (xp >= start + need) { start += need; level++; need = 100 + (level - 1) * 50; }
+  const { level, start, need } = levelOf(xp);
   return { level, start, need, into: xp - start, pct: Math.round(((xp - start) / need) * 100) };
 }
 export const todayXp = () => S().xpLog[today()] || 0;

@@ -10,14 +10,19 @@
 //
 //   GET  /api/messages                     -> { convs, contacts, news, gifts, blocked, dmFrom, muted, admin }
 //                                             news — свежие (14 дней) достижения друзей и одноклассников, gifts — полученные подарки
-//   GET  /api/messages/unread              -> { n, reqs } — непрочитанные и входящие запросы в друзья
+//   GET  /api/messages/unread              -> { n, reqs, reacts, feed } — непрочитанные, входящие запросы в друзья,
+//                                             новые реакции на мои события и новые события в ленте
 //   GET  /api/messages/thread?with=КОД     -> { with, msgs, canSend, reason, blocked } (отмечает прочитанным)
 //   POST /api/messages/send     { to, text, gift?, badge? }  -> gift — id встроенной картинки-подарка (kudos.js),
 //                                badge — поздравление с достижением, которое у получателя действительно есть (один раз за достижение)
-//   POST /api/messages/react    { code, badge, r }  -> реакция (REACTIONS в kudos.js) на достижение друга или одноклассника;
-//                                r = null снимает реакцию. Одна реакция от человека на достижение, push — только на первую
+//   POST /api/messages/react    { code, badge, r }  -> реакция (REACTIONS в kudos.js) на событие друга или одноклассника:
+//                                badge — ключ события ленты (id достижения, lvl:… или str:…, см. feed.js);
+//                                r = null снимает реакцию. Одна реакция от человека на событие, push — только на первую
 //   GET  /api/messages/reactions           -> { badges: { id: { counts, total, who: [{ name, r }] } } } — реакции на мои достижения
 //                                             (отмечает их просмотренными; новые считаются в /unread как reacts)
+//   GET  /api/feed?mine=1&before=время     -> { items, more } — лента событий: достижения, новые уровни и серии дней
+//                                             друзей, одноклассников и свои (mine=1 — только свои, с тем, кто отреагировал).
+//                                             Видны только люди со связью и без блокировок в любую сторону — как для реакций
 //   POST /api/messages/block    { code, block }
 //   POST /api/messages/report   { code, reason }
 //   POST /api/messages/settings { dmFrom: 'contacts' | 'friends' | 'nobody' }
@@ -26,13 +31,15 @@
 import crypto from 'node:crypto';
 import { GIFTS, BADGE_TITLES, reactionById, badgeEmoji } from './public/js/kudos.js';
 import { dropRequests } from './social.js';
+import { eventsOf, eventOf } from './feed.js';
+import { feedText, feedTitle } from './public/js/feed-events.js';
 
 export const MAX_LEN = 1000;
 export const KEEP = 300;            // сообщений в одной переписке (старые удаляются)
 export const PER_MINUTE = 15, PER_DAY = 300, NEW_PER_DAY = 20;
 export const AUTO_MUTE_REPORTS = 3;
 export const DM_FROM = ['contacts', 'friends', 'nobody'];
-const MINUTE = 60_000, DAY = 86_400_000, NEWS_DAYS = 14;
+const MINUTE = 60_000, DAY = 86_400_000, NEWS_DAYS = 14, FEED_PAGE = 40, FEED_FRESH_DAYS = 3;
 const GIFT_IDS = new Set(GIFTS.map(g => g.id));
 
 // Короткая подпись сообщения для списка переписок
@@ -102,7 +109,8 @@ const REACT_PER_MINUTE = 40;
 
 export function createMessages({ getDb, persist, send, readJson, codeOf, byCode, admins = [], friendReqs = () => 0, relOf = () => null, pidOf = null, notify = null }) {
   const db = () => { const d = getDb(); d.dms ||= {}; d.reports ||= []; d.reactions ||= {}; return d; };
-  // db.reactions[id владельца][id достижения][id того, кто отреагировал] = { r, at, pinged }
+  // db.reactions[id владельца][ключ события][id того, кто отреагировал] = { r, at, pinged }
+  // (ключ события — id достижения или lvl:…/str:… из feed.js)
   const reactsOn = (owner, badge) => db().reactions[owner.id]?.[badge] || {};
   const reacted = new Map(); // id ученика -> метки времени реакций (в памяти)
   const users = () => db().users;
@@ -149,10 +157,49 @@ export function createMessages({ getDb, persist, send, readJson, codeOf, byCode,
   // Новые (после последнего просмотра) реакции на мои достижения
   function newReacts(me) {
     let n = 0;
-    for (const [badge, list] of Object.entries(db().reactions[me.id] || {})) {
-      if (!me.state?.badges?.[badge]) continue;
+    for (const [key, list] of Object.entries(db().reactions[me.id] || {})) {
+      if (!eventOf(me, key)) continue;
       for (const [by, x] of Object.entries(list)) if (x.r && x.at > (me.reactSeen || 0) && !(me.blocked || []).includes(by)) n++;
     }
+    return n;
+  }
+
+  // Люди, чьи события я вижу в ленте: друзья и одноклассники без блокировок в любую сторону
+  const feedPeople = me => contacts(me).map(c => byCode(c.code)).filter(u => u && !reactDeny(db(), me, u));
+
+  // Кто отреагировал на моё событие (без заблокированных и удалённых), новые сверху
+  function whoReacted(me, list) {
+    return Object.entries(list).filter(([by, x]) => x.r && reactionById(x.r) && users()[by] && !(me.blocked || []).includes(by))
+      .sort((a, b) => b[1].at - a[1].at).slice(0, 20).map(([by, x]) => ({ name: users()[by].name, r: x.r }));
+  }
+
+  // Лента: события друзей, одноклассников и свои (или только свои), новые сверху, страницами по FEED_PAGE
+  function feed(me, { mine = false, before = Infinity, now = Date.now() } = {}) {
+    const people = mine ? [me] : [me, ...feedPeople(me)];
+    const all = [];
+    for (const u of people) {
+      const own = u.id === me.id;
+      const c = own ? null : db().dms[convId(me.id, u.id)];
+      const done = own ? null : new Set((c?.msgs || []).filter(m => m.from === me.id && m.badge).map(m => m.badge));
+      const can = own ? false : !denyReason(db(), me, u);
+      for (const e of eventsOf(u, now)) {
+        if (!(e.at < before)) continue;
+        const list = reactsOn(u, e.k);
+        const live = own ? Object.fromEntries(Object.entries(list).filter(([by]) => users()[by] && !(me.blocked || []).includes(by))) : list;
+        all.push({ key: e.k, t: e.t, v: e.v, at: e.at, text: feedText(e), title: feedTitle(e), ...person(u), mine: own,
+          reactions: reactSummary(live, me.id),
+          ...(own ? { who: whoReacted(me, list) } : e.t === 'badge' ? { can, done: done.has(e.k) } : {}) });
+      }
+    }
+    all.sort((a, b) => b.at - a.at);
+    return { items: all.slice(0, FEED_PAGE), more: all.length > FEED_PAGE };
+  }
+
+  // Новые события друзей и одноклассников с последнего открытия ленты (до первого открытия — за FEED_FRESH_DAYS)
+  function newInFeed(me, now = Date.now()) {
+    const since = me.feedSeen || now - FEED_FRESH_DAYS * DAY;
+    let n = 0;
+    for (const u of feedPeople(me)) for (const e of eventsOf(u, now)) if (e.at > since && e.at <= now) n++;
     return n;
   }
 
@@ -177,10 +224,23 @@ export function createMessages({ getDb, persist, send, readJson, codeOf, byCode,
   }
 
   async function handle(route, req, res, session, url) {
-    if (!route.includes(' /api/messages') && !route.includes(' /api/reports')) return false;
+    if (!route.includes(' /api/messages') && !route.includes(' /api/reports') && !route.includes(' /api/feed')) return false;
     const me = session.user;
 
-    if (route === 'GET /api/messages/unread') return send(res, 200, { n: totalUnread(me), reqs: friendReqs(me), reacts: newReacts(me) });
+    if (route === 'GET /api/messages/unread') return send(res, 200, { n: totalUnread(me), reqs: friendReqs(me), reacts: newReacts(me), feed: newInFeed(me) });
+
+    if (route === 'GET /api/feed') {
+      const mine = url.searchParams.get('mine') === '1';
+      const b = Number(url.searchParams.get('before'));
+      const out = feed(me, { mine, before: b > 0 ? b : Infinity });
+      // первая страница ленты отмечает просмотренными события, а своя лента — и реакции на мои события
+      if (!(b > 0)) {
+        const now = Date.now();
+        if (!mine && newInFeed(me, now)) { me.feedSeen = now; persist(); }
+        if (newReacts(me)) { me.reactSeen = now; persist(); }
+      }
+      return send(res, 200, out);
+    }
 
     if (route === 'GET /api/messages/reactions') {
       const badges = {};
@@ -276,7 +336,8 @@ export function createMessages({ getDb, persist, send, readJson, codeOf, byCode,
       const deny = reactDeny(db(), me, o);
       if (deny) return send(res, 403, { error: deny });
       const badge = String(body.badge || '');
-      if (!(BADGE_TITLES[badge] && o.state?.badges?.[badge])) return send(res, 400, { error: 'У ученика нет такого достижения' });
+      const ev = eventOf(o, badge);
+      if (!ev) return send(res, 400, { error: BADGE_TITLES[badge] ? 'У ученика нет такого достижения' : 'Такого события нет' });
       const r = body.r == null || body.r === '' ? null : String(body.r);
       if (r && !reactionById(r)) return send(res, 400, { error: 'Такой реакции нет' });
       const now = Date.now();
@@ -293,7 +354,8 @@ export function createMessages({ getDb, persist, send, readJson, codeOf, byCode,
       persist();
       if (first && notify) {
         const e = reactionById(r).e;
-        Promise.resolve(notify(o, { title: `${e} ${me.name} оценил(а) ваше достижение`, body: `«${BADGE_TITLES[badge]}» — так держать!`, url: '/#profile', tag: 'lingva-react' })).catch(() => {});
+        const what = ev.t === 'badge' ? 'ваше достижение' : ev.t === 'level' ? 'ваш новый уровень' : 'вашу серию дней';
+        Promise.resolve(notify(o, { title: `${e} ${me.name} оценил(а) ${what}`, body: `«${feedTitle(ev)}» — так держать!`, url: '/#feed-mine', tag: 'lingva-react' })).catch(() => {});
       }
       return send(res, 200, { reactions: reactSummary(list, me.id) });
     }

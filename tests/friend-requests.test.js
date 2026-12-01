@@ -99,7 +99,7 @@ test('Счётчик запросов в уведомлениях и кнопк�
   const { db, soc, msg, pid } = world();
   db.classes.k = { id: 'k', owner: 'dan', students: ['ann', 'cat'] };
   await soc('cat', 'POST /api/friends/request', { pid: pid('ann') });
-  assert.deepEqual((await msg('ann', 'GET /api/messages/unread')).data, { n: 0, reqs: 1, reacts: 0 });
+  assert.deepEqual((await msg('ann', 'GET /api/messages/unread')).data, { n: 0, reqs: 1, reacts: 0, feed: 0 });
   const code = (await soc('cat', 'GET /api/social')).data.code;
   const t = (await msg('ann', 'GET /api/messages/thread', {}, '?with=' + code)).data;
   assert.equal(t.with.kind, 'class'); assert.equal(t.with.req, 'in'); assert.equal(t.with.pid, pid('cat'));
