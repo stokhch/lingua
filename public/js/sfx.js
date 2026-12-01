@@ -3,8 +3,11 @@
 // catch — слово поймано в водопаде (короткое и весёлое, чтобы не мешать озвучке).
 // Выключаются в профиле: store.state.mute = true.
 import { store } from './store.js';
+import { praise } from './speech.js';
+import { pickSay } from './kirpi-says.js';
+export { KIRPI_SAYS, pickSay } from './kirpi-says.js';
 
-const RANK = { coin: 1, chime: 1, catch: 1, done: 2, step: 2, chest: 3, big: 3, yahoo: 3.5, gold: 4 };
+const RANK = { coin: 1, chime: 1, catch: 1, done: 2, step: 2, chest: 3, big: 3, bravo: 3.5, gold: 4 };
 let ctx = null, pending = null, timer = null;
 
 export const soundOn = () => !store.state?.mute;
@@ -53,6 +56,12 @@ export function blip(kind, a) {
   else if (kind === 'timeup') { [[84, 0], [79, 0.12], [72, 0.24]].forEach(([n, t]) => note(a, out, { n, t, d: 0.18, vol: 0.16, type: 'square' })); }
 }
 
+// Кирпи говорит фразу вслух (если звук включён). after — дождаться конца озвучки слова.
+export function kirpiSay(kind, after = false) {
+  if (!soundOn() || typeof document === 'undefined') return false;
+  return praise(pickSay(kind), null, after);
+}
+
 const hz = n => 440 * 2 ** ((n - 69) / 12); // MIDI-нота → частота
 
 function note(a, out, { n, t, d, type = 'triangle', vol = 0.5, detune = 0 }) {
@@ -74,7 +83,7 @@ const brass = (a, out, n, t, d, vol = 0.32) => {
 };
 const bell = (a, out, n, t, d = 0.5, vol = 0.12) => note(a, out, { n, t, d, vol, type: 'sine' });
 
-// Радостный возглас Кирпи «йу-ху!» — синтез голоса: пила с меняющейся высотой через фильтры-форманты
+// Запасной радостный возглас Кирпи «йу-ху!» (когда нет русского голоса и онлайн-озвучки) — синтез голоса: пила с меняющейся высотой через фильтры-форманты
 // (гласные «и» → «а», затем «у»), между слогами — шумовое «х». Своя запись, без чужих сэмплов.
 function cheer(a, out, t0 = 0) {
   const T = a.currentTime + t0;
@@ -119,8 +128,10 @@ export function play(kind, a = audio()) {
   const comp = a.createDynamicsCompressor();
   out.connect(comp).connect(a.destination);
 
-  if (kind === 'yahoo') { // «йу-ху!» и искорки колокольчиков — тренировка без единой ошибки
-    cheer(a, out);
+  if (kind === 'bravo') { // Кирпи хвалит («Молодец!», «Огонь!»…) и звенят колокольчики — тренировка без единой ошибки
+    // в офлайн-записи образца и когда сказать нечем — синтезированный возглас «йу-ху!»
+    const live = typeof OfflineAudioContext === 'undefined' || !(a instanceof OfflineAudioContext);
+    if (!live || !praise(pickSay('perfect'), () => { try { cheer(audio(), out); } catch {} })) cheer(a, out);
     [91, 96, 100, 103].forEach((n, i) => bell(a, out, n, 0.4 + i * 0.07, 0.5, 0.06));
     return;
   }
