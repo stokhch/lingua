@@ -70,3 +70,18 @@ test('Немецкий: тексты о 10 самых красивых горо�
   }
   for (const [form, base] of Object.entries({ Schloss: 'schloss', Franken: 'franken', stürzte: 'einstürzen', Kaufleute: 'kaufmann' })) assert.equal(lookup(form).word, base, form);
 });
+
+test('Немецкий A1: бытовые тексты с полным переводом попадают в тропу A0–A1', async () => {
+  const { trackContent } = await import('../public/js/trail.js');
+  const de = await import('../public/js/data/de/dictionary.js');
+  const { COURSES } = await import('../public/js/data/de/grammar.js');
+  const ids = ['de-l-baeckerei', 'de-l-bus', 'de-l-kleidung', 'de-l-telefon', 'de-l-nachbarn', 'de-l-freund', 'de-l-park', 'de-l-fruehstueck', 'de-l-krank', 'de-l-fr-uhrzeit'];
+  const a1 = trackContent({ ...de, TEXTS, COURSES, ALL_LESSONS }).A1.texts.map(t => t.id);
+  for (const id of ids) {
+    const t = TEXTS.find(x => x.id === id);
+    assert.ok(t && t.level === 'A1', id);
+    assert.ok(a1.includes(id), id);
+    assert.equal(t.translation.split('\n\n').length, t.body.split('\n\n').length, `${id}: абзацы перевода`);
+  }
+  assert.ok(TEXTS.filter(t => t.level === 'A1').length >= 25);
+});
