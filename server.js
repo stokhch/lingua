@@ -14,6 +14,7 @@
 //   GET  /api/invite (без входа), GET /api/social, POST /api/friends, /api/friends/remove|request|respond|cancel|settings, /api/duels, /api/duels/answer -> друзья и дуэли (social.js)
 //   GET /api/messages…, POST /api/messages/send|block|report|settings, /api/reports… -> личные сообщения, поздравления и подарки (messages.js)
 //   GET/POST /api/classes…, /api/join, /api/teacher/enable -> учитель, классы и соревнования (teacher.js)
+//   GET /api/push/key, GET /api/push, POST /api/push/subscribe|settings|unsubscribe|test -> напоминания на телефон (push.js)
 // Данные хранятся в PostgreSQL, если задан DATABASE_URL, иначе в ./data/db.json (см. storage.js).
 
 import http from 'node:http';
@@ -27,6 +28,7 @@ import { createTeacher } from './teacher.js';
 import { createMessages } from './messages.js';
 import { studentsList } from './students.js';
 import { createExtensionApi } from './extension-api.js';
+import { createPush } from './push.js';
 import { buildPrecache } from './precache.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -207,6 +209,7 @@ const messages = createMessages({ getDb: () => db, persist, send, readJson, code
   friendReqs: social.incomingCount, relOf: social.relOf, pidOf: social.pidOf });
 const teacher = createTeacher({ getDb: () => db, persist, send, readJson });
 const ext = createExtensionApi({ root: ROOT, send, readJson, translate, persist });
+const push = createPush({ getDb: () => db, persist, send, readJson });
 
 // ---------- маршруты API ----------
 async function api(req, res, url) {
@@ -277,6 +280,7 @@ async function api(req, res, url) {
 
   if (await ext.handlePublic(route, req, res, url) !== false) return;
   if (social.handlePublic(route, req, res, url) !== false) return;
+  if (push.handlePublic(route, req, res) !== false) return;
 
   if (route === 'GET /api/translate-sentence') {
     const lang = ONLINE_LANGS.has(url.searchParams.get('lang')) ? url.searchParams.get('lang') : 'en';
@@ -302,6 +306,7 @@ async function api(req, res, url) {
   if (await messages.handle(route, req, res, session, url) !== false) return;
   if (await teacher.handle(route, req, res, session, url) !== false) return;
   if (await ext.handleAuthed(route, req, res, session) !== false) return;
+  if (await push.handle(route, req, res, session) !== false) return;
   return send(res, 404, { error: 'Not found' });
 }
 
@@ -324,9 +329,13 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, () => console.log(`Лингва запущена: http://localhost:${PORT}`));
 
+// Напоминания: раз в минуту проверяем, кому пора (и сразу после запуска — сервер мог проспать время)
+const pushTimer = setInterval(() => push.tick(), 60_000);
+push.tick();
+
 // При остановке (деплой, засыпание на хостинге) дописываем несохранённые изменения.
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, async () => {
-  server.close();
+  server.close(); clearInterval(pushTimer);
   await flush();
   await store.close().catch(() => {});
   process.exit(0);

@@ -82,3 +82,25 @@ self.addEventListener('fetch', e => {
   if (url.origin !== location.origin || url.pathname.startsWith('/api/') || url.pathname === '/precache.json' || url.pathname.endsWith('.zip')) return;
   e.respondWith(networkFirst(req));
 });
+
+// ---------- напоминания от Кирпи (Web Push, см. push.js на сервере) ----------
+self.addEventListener('push', e => {
+  let m = {};
+  try { m = e.data?.json() || {}; } catch { m = { body: e.data?.text() }; }
+  e.waitUntil(self.registration.showNotification(m.title || 'Лингва', {
+    body: m.body || 'Кирпи ждёт вас на тренировке',
+    icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', lang: 'ru',
+    tag: m.tag || 'lingva-reminder', renotify: true, data: { url: m.url || '/#home' }
+  }));
+});
+
+// Касание уведомления открывает Лингву (или переключает на уже открытую вкладку)
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL(e.notification.data?.url || '/#home', self.location.origin).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    const open = list.find(c => new URL(c.url).origin === self.location.origin);
+    if (open) return open.focus().catch(() => self.clients.openWindow(url));
+    return self.clients.openWindow(url);
+  }));
+});
