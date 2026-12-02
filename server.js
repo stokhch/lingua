@@ -3,6 +3,7 @@
 //   POST /api/register {email, name, password}   -> {token, user}
 //   POST /api/login    {email, password}         -> {token, user}
 //   POST /api/logout
+//   GET|HEAD /api/ping                            -> "ok" (text/plain, для будильника cron-job.org)
 //   GET  /api/me                                  -> {user}
 //   GET  /api/state  / PUT /api/state {state}     -> прогресс пользователя
 //   GET  /api/leaderboard?day=YYYY-MM-DD          -> топ по XP за день, неделю и всего
@@ -320,6 +321,11 @@ let precache = null;
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   try {
+    // Будильник (cron-job.org и т. п.): пара байт текста, GET или HEAD — чтобы ответ никогда не был «слишком большим».
+    if (url.pathname === '/api/ping' || url.pathname === '/ping') {
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Content-Length': 2, 'Cache-Control': 'no-store' });
+      return res.end(req.method === 'HEAD' ? undefined : 'ok');
+    }
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);
     if (url.pathname === '/precache.json') return send(res, 200, await (precache ||= buildPrecache(PUBLIC).catch(e => { precache = null; throw e; })));
     if (url.pathname === '/lingva-extension.zip') return await ext.handlePublic('GET /lingva-extension.zip', req, res, url);
