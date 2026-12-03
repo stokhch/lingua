@@ -97,29 +97,31 @@ export function speak(text, rate = 0.9) {
 // Говорит ли сейчас что-нибудь (озвучка слова или похвала)
 export const busy = () => { try { return speechSynthesis.speaking || !!(audio && !audio.paused && !audio.ended); } catch { return false; } };
 
-// Похвала Кирпи по-русски («Молодец!») — тонким голосом ёжика. Русский голос системы, если он есть,
-// иначе онлайн-озвучка. Возвращает false, если сказать нечем (тогда играет запасной звук).
-// after: сказать после текущей озвучки слова, не обрывая её.
+// Похвала Кирпи на изучаемом языке («Bravo!», «Aferin!») — тонким голосом ёжика. Голос языка из системы,
+// если он есть, иначе онлайн-озвучка (у карачаево-балкарского — через казахский/турецкий, как и слова).
+// Возвращает false, если сказать нечем (тогда играет запасной звук). after: сказать после текущей озвучки слова.
 export function praise(text, onFail, after = false) {
   try {
+    if (!text) return false;
     if (after && busy()) {
       const id = playId, t0 = Date.now();
       const wait = () => { if (id !== playId) return; if (busy() && Date.now() - t0 < 4000) return setTimeout(wait, 150); praise(text, onFail); };
       setTimeout(wait, 150);
       return true;
     }
-    const list = window.speechSynthesis?.getVoices?.() || [];
-    const ru = list.find(v => /^ru/i.test(v.lang) && /google|natural|milena|irina|svetlana|dariya/i.test(v.name)) || list.find(v => /^ru/i.test(v.lang));
-    if (ru) {
+    const vars = variants(L());
+    const sys = vars.find(v => voices[v.id]);
+    if (sys && 'speechSynthesis' in window) {
       stopAll();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = ru.lang; u.voice = ru; u.pitch = 1.6; u.rate = 1.05;
+      const voice = voices[sys.id], u = new SpeechSynthesisUtterance(sys.text(text));
+      u.lang = voice.lang; u.voice = voice; u.pitch = 1.6; u.rate = 1.05;
       speechSynthesis.speak(u);
       return true;
     }
-    if (typeof Audio === 'undefined' || fails >= 3) return false;
+    const v = vars.find(x => !noOnline.has(x.id));
+    if (!v || typeof Audio === 'undefined' || fails >= 3) return false;
     stopAll();
-    const a = audio = new Audio(`api/tts?lang=ru&q=${encodeURIComponent(text)}`);
+    const a = audio = new Audio(`api/tts?lang=${v.id}&q=${encodeURIComponent(v.text(text))}`);
     a.preservesPitch = false; a.mozPreservesPitch = false; a.webkitPreservesPitch = false;
     a.playbackRate = 1.25; // чуть выше и быстрее — голос маленького ёжика
     a.onerror = () => { audio = null; onFail?.(); };

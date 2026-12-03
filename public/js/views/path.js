@@ -8,6 +8,7 @@ import { GIFTS, giftById, giftIcon, pickGift, wearSvg, BONUS_XP, STEP_COINS, CHE
 import { giftOfferCard, bindGiftOffer } from '../gift-offer.js';
 import { starShower, coinBurst, COIN } from '../fx.js';
 import { fanfare } from '../sfx.js';
+import { cheer } from '../cheer.js';
 import { hasPlacement, levelUpBanner, bindLevelUp } from './placement.js';
 import { sat } from '../pimfx.js';
 import { APPLE_PRICE, canBuyApple, apple } from '../pim.js';
@@ -199,7 +200,7 @@ export function renderPath(main) {
       if (it.xp + bonus) G.addXp(it.xp + bonus, it.gold ? 'золотой сундук открыт' : 'сундук открыт', 'none');
       const have = GIFTS.filter(g => s.gifts[g.id]).length;
       const next = tr.chapters.flatMap(ch => ch.items).find(x => x.type === 'chest' && x.id !== id && !x.opened && !x.ready) || null;
-      modal(`<div class="chest-modal${it.gold ? ' gold' : ''}">${chestSvg('open', 150)}<h2>${it.gold ? 'Золотой сундук открыт!' : 'Сундук открыт!'}</h2>${it.xp
+      modal(`<div class="chest-modal${it.gold ? ' gold' : ''}">${chestSvg('open', 150)}${it.gift ? `<p class="chest-cheer">${cheer('chest')}</p>` : ''}<h2>${it.gold ? 'Золотой сундук открыт!' : 'Сундук открыт!'}</h2>${it.xp
         ? `<p>Внутри ${it.gold ? 'двойная корзина' : 'корзина'} яблок: <b>+${it.xp + bonus} XP</b> и <b class="coin-num">${COIN} +${coins}</b> монеток. Кирпи уже уплетает яблоки за обе щеки.</p>
           ${gift ? `<div class="gift-new${gift.rare ? ' rare' : ''}">${giftIcon(gift.id, 96)}<div><span class="muted">${gift.rare ? 'Редкий подарок' : 'Подарок для Кирпи'}</span><b>${esc(gift.name)}</b><small class="muted">Собрано ${have} из ${GIFTS.length}</small></div></div>`
             : '<p class="muted">Все подарки уже собраны, поэтому в сундуке ещё горсть яблок сверху.</p>'}`

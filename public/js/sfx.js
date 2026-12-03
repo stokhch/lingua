@@ -5,6 +5,7 @@
 import { store } from './store.js';
 import { praise } from './speech.js';
 import { pickSay } from './kirpi-says.js';
+import { L } from './lang.js';
 export { KIRPI_SAYS, pickSay } from './kirpi-says.js';
 
 const RANK = { coin: 1, chime: 1, catch: 1, done: 2, step: 2, chest: 3, big: 3, bravo: 3.5, gold: 4 };
@@ -56,10 +57,10 @@ export function blip(kind, a) {
   else if (kind === 'timeup') { [[84, 0], [79, 0.12], [72, 0.24]].forEach(([n, t]) => note(a, out, { n, t, d: 0.18, vol: 0.16, type: 'square' })); }
 }
 
-// Кирпи говорит фразу вслух (если звук включён). after — дождаться конца озвучки слова.
+// Кирпи говорит фразу вслух на изучаемом языке (если звук включён). after — дождаться конца озвучки слова.
 export function kirpiSay(kind, after = false) {
   if (!soundOn() || typeof document === 'undefined') return false;
-  return praise(pickSay(kind), null, after);
+  return praise(pickSay(kind, L().id), null, after);
 }
 
 const hz = n => 440 * 2 ** ((n - 69) / 12); // MIDI-нота → частота
@@ -131,7 +132,7 @@ export function play(kind, a = audio()) {
   if (kind === 'bravo') { // Кирпи хвалит («Молодец!», «Огонь!»…) и звенят колокольчики — тренировка без единой ошибки
     // в офлайн-записи образца и когда сказать нечем — синтезированный возглас «йу-ху!»
     const live = typeof OfflineAudioContext === 'undefined' || !(a instanceof OfflineAudioContext);
-    if (!live || !praise(pickSay('perfect'), () => { try { cheer(audio(), out); } catch {} })) cheer(a, out);
+    if (!live || !praise(pickSay('perfect', L().id), () => { try { cheer(audio(), out); } catch {} })) cheer(a, out);
     [91, 96, 100, 103].forEach((n, i) => bell(a, out, n, 0.4 + i * 0.07, 0.5, 0.06));
     return;
   }
