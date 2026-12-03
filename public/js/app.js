@@ -40,7 +40,9 @@ import { dayPlanHtml } from './views/dayplan.js';
 import { holidayCard, bindHolidayCard } from './holiday-card.js';
 import { renderPlacement, placementBanner, myLevel, hasPlacement, levelUpBanner, bindLevelUp } from './views/placement.js';
 import { TRACKS, LEVEL_GUIDE, trackOf } from './trail.js';
-import { BOARDS, standing, nudgeText, reminderFor, podium, initials, avatarHue } from './rating.js';
+import { BOARDS, standing, nudgeText, reminderFor, podium } from './rating.js';
+import { avatarHtml, ownAvatar } from './avatar.js';
+import { openAvatarEditor } from './avatar-editor.js';
 import { reqButton, bindReqButtons } from './friendreq.js';
 import { tick as restTick, onBreak, breakLeft, normRest, mmss, STUDY_VIEWS, IDLE_MS, TICK_MS, BREAK_MS } from './rest.js';
 import { initInstall, installCard, fillInstallCard, installSettings, bindInstallSettings } from './install.js';
@@ -72,7 +74,7 @@ function shell() {
       <a class="pill msg" href="#friends" title="Запросы в друзья" id="hud-fr" aria-label="Запросы в друзья" hidden>${icon('heart')}<b>0</b></a>
       <a class="pill msg" href="#feed" title="Лента событий друзей" id="hud-feed" aria-label="Лента событий друзей" hidden>${icon('trophy')}<b>0</b></a>
       <a class="pill msg" href="#messages" title="Сообщения" id="hud-msg" aria-label="Сообщения" hidden>${icon('mail')}<b hidden>0</b></a>
-      <a class="avatar" href="#profile" title="Профиль" id="hud-avatar"></a>
+      <a class="avatar av-link" href="#profile" title="Профиль" id="hud-avatar"></a>
       <span class="who" id="hud-who"></span>
       <span class="pill offline" id="hud-offline" role="status" title="Нет интернета. Словарь, тренировки, тексты и уроки работают, прогресс сохранится на устройстве." hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.3 9.1 4.5 4.5 0 0 0 7 18z"/><path d="M3 3l18 18"/></svg><span>Офлайн</span></span>
       <button class="pill auth-btn" id="hud-auth" hidden></button>
@@ -158,7 +160,8 @@ function updateHud() {
   if (bar.dataset.v && bar.dataset.v !== String(xpNow)) { bar.classList.remove('bump'); void bar.offsetWidth; bar.classList.add('bump'); }
   bar.dataset.v = xpNow;
   $('#hud-coins').textContent = store.state.coins || 0;
-  $('#hud-avatar').textContent = (store.state.name || '?').slice(0, 1).toUpperCase();
+  const av = avatarHtml(myPerson(), 34);
+  if ($('#hud-avatar').dataset.av !== av) { $('#hud-avatar').innerHTML = av; $('#hud-avatar').dataset.av = av; }
   $('#hud-avatar').title = `Профиль · ${rankFor(G.levelInfo().level).title}`;
   // Вход / выход всегда на виду в шапке
   const authed = store.mode === 'server', btn = $('#hud-auth');
@@ -432,6 +435,9 @@ function renderAuth() {
   $('#guest').onclick = () => { store.startLocal(); start(); };
 }
 
+// Я сам: имя и аватарка из прогресса (фото — сразу data-URL, без запроса к серверу)
+const myPerson = () => ({ name: store.state.name, avatar: ownAvatar(store.state.avatar) });
+
 // ---------- Профиль ----------
 function renderProfile(main, param = '') {
   const s = store.state, lv = G.levelInfo();
@@ -441,7 +447,7 @@ function renderProfile(main, param = '') {
   main.innerHTML = `
   <section class="band">
     <div class="profile-head">
-      <div class="avatar big">${esc((s.name || '?').slice(0, 1).toUpperCase())}</div>
+      <button class="avatar-edit" id="ava-edit" title="Изменить аватарку" aria-label="Изменить аватарку">${avatarHtml(myPerson(), 96)}<span class="ae-pen">${icon('pen')}</span></button>
       <div><h1>${esc(s.name)}</h1>${(() => { const r = rankFor(lv.level); return `<button class="rank" id="rank" title="Все звания">${icon('trophy')}<b>${r.title}</b></button>${r.next ? `<p class="muted small">До звания «${r.next.title}» — ${r.next.from - lv.level} ${plural(r.next.from - lv.level, 'уровень', 'уровня', 'уровней')}</p>` : ''}`; })()}<p class="muted">${store.mode === 'server' ? esc(store.user?.email) : 'Режим без регистрации'}</p>
       ${hasPlacement() ? `<p class="muted">${L().name}: ${myLevel() ? `уровень <b>${myLevel()}</b> · ` : ''}<a href="#test">${myLevel() ? 'пройти тест заново' : 'определить уровень'}</a></p>` : ''}
       <div class="level"><b>Уровень ${lv.level}</b><i class="bar"><i style="width:${lv.pct}%"></i></i><span>${lv.into} / ${lv.need} XP</span></div></div>
@@ -487,6 +493,7 @@ function renderProfile(main, param = '') {
     </div>
   </section>`;
 
+  $('#ava-edit').onclick = () => openAvatarEditor(() => { updateHud(); renderProfile(main, param); });
   $('#rank').onclick = () => {
     const cur = rankFor(lv.level).index;
     modal(`<h2>Звания</h2><p class="muted">Звание растёт вместе с уровнем: опыт дают тренировки, тексты, уроки и тест на уровень.</p>
@@ -531,12 +538,12 @@ function renderProfile(main, param = '') {
       // Рейтинг дня: первые три места — на пьедестале, остальные списком ниже
       const top3 = tab === 'day' ? podium(rows, b.key) : [], shown = top3.length, rest = rows.slice(shown);
       const stage = shown ? `<div class="podium" role="list" aria-label="Пьедестал рейтинга дня">${top3.map(r => `<div role="listitem" class="pd pd-${r.place}${r.me ? ' me' : ''}" aria-label="${r.place}-е место: ${esc(r.name)}, ${r[b.key]} XP">
-          <div class="pd-who">${r.place === 1 ? `<span class="pd-crown" aria-hidden="true">${icon('trophy')}</span>` : ''}${r.avatar ? `<img class="pd-ava" src="${esc(r.avatar)}" alt="">` : `<span class="pd-ava" style="--h:${avatarHue(r.name)}" aria-hidden="true">${esc(initials(r.name))}</span>`}<b class="pd-name">${esc(r.name)}</b><span class="pd-xp">${r[b.key]} XP</span></div>
+          <div class="pd-who">${r.place === 1 ? `<span class="pd-crown" aria-hidden="true">${icon('trophy')}</span>` : ''}${avatarHtml(r.me ? myPerson() : r, r.place === 1 ? 76 : 58, 'pd-ava')}<b class="pd-name">${esc(r.name)}</b><span class="pd-xp">${r[b.key]} XP</span></div>
           <div class="pd-step"><span>${r.place}</span></div></div>`).join('')}</div>` : '';
       lb.innerHTML = `<div class="sec-head"><h2>${b.title}</h2><div class="seg" role="tablist" aria-label="Рейтинг">${Object.entries(BOARDS).map(([k, x]) => `<button role="tab" data-board="${k}" aria-selected="${k === tab}">${x.short}</button>`).join('')}</div></div>
         <p class="rating-me">${icon('trophy')}<span>${esc(nudgeText(standing(rows, b.key), b.key))}</span></p>
         ${stage}
-        ${rest.length ? `<ol class="leaders" start="${shown + 1}">${rest.map((r, j) => { const i = j + shown; return `<li class="${r.me ? 'me' : ''}"><span class="pos">${i + 1}</span><span class="lb-name"><b>${esc(r.name)}</b>${r.pid && r.rel !== 'friend' ? reqButton(r.rel, r.pid, r.name) : ''}</span><span>${icon('fire')}${r.streak}</span><span class="num">${r[b.key]} XP</span></li>`; }).join('')}</ol>` : ''}`;
+        ${rest.length ? `<ol class="leaders" start="${shown + 1}">${rest.map((r, j) => { const i = j + shown; return `<li class="${r.me ? 'me' : ''}"><span class="pos">${i + 1}</span><span class="lb-name">${avatarHtml(r.me ? myPerson() : r, 32)}<b>${esc(r.name)}</b>${r.pid && r.rel !== 'friend' ? reqButton(r.rel, r.pid, r.name) : ''}</span><span>${icon('fire')}${r.streak}</span><span class="num">${r[b.key]} XP</span></li>`; }).join('')}</ol>` : ''}`;
       bindReqButtons(lb, (pid, rel) => { for (const k of Object.keys(BOARDS)) (data[k] || []).forEach(r => { if (r.pid === pid) r.rel = rel; }); draw(); });
       $$('[data-board]', lb).forEach(x => x.onclick = () => { tab = x.dataset.board; lsSet(LS_BOARD, tab); draw(); });
     };

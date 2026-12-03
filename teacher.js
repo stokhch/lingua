@@ -19,6 +19,7 @@
 //   POST /api/classes/leave    { id }
 import crypto from 'node:crypto';
 import { levelOf } from './social.js';
+import { avatarView } from './avatar.js';
 import { wordCounts, langData, sumDays, lastDays, dayKey } from './public/js/stats.js';
 
 const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -168,12 +169,12 @@ export function createTeacher({ getDb, persist, send, readJson }) {
 
   // Соревнование с таблицей; full — для учителя (с uid), иначе только имена
   function contestView(k, c, me, now, full) {
-    const rows = rank(students(k).map(u => ({ uid: full ? u.id : undefined, me: u.id === me.id, name: u.name, score: contestScore(u.state, c, now) })));
+    const rows = rank(students(k).map(u => ({ uid: full ? u.id : undefined, me: u.id === me.id, name: u.name, avatar: avatarView(u.state), score: contestScore(u.state, c, now) })));
     if (!full) rows.forEach(r => delete r.uid);
     return { ...c, status: contestStatus(c, now), metricName: METRICS[c.metric], rows, reached: c.goal ? rows.filter(r => r.score >= c.goal).length : null };
   }
   const weekBoard = (k, me, now) => rank(students(k).map(u => ({
-    me: u.id === me.id, name: u.name, score: studentSummary(u.state, now).week, streak: liveStreak(u.state, now)
+    me: u.id === me.id, name: u.name, avatar: avatarView(u.state), score: studentSummary(u.state, now).week, streak: liveStreak(u.state, now)
   })));
 
   const brief = k => ({ id: k.id, name: k.name, code: k.code, created: k.created, students: k.students.length,

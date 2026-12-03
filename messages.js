@@ -29,6 +29,7 @@
 //   GET  /api/reports                       -> жалобы (только модераторам)
 //   POST /api/reports/resolve   { id, action: 'dismiss' | 'mute' | 'unmute' }
 import crypto from 'node:crypto';
+import { avatarView } from './avatar.js';
 import { GIFTS, BADGE_TITLES, reactionById, badgeEmoji } from './public/js/kudos.js';
 import { dropRequests } from './social.js';
 import { eventsOf, eventOf } from './feed.js';
@@ -118,7 +119,7 @@ export function createMessages({ getDb, persist, send, readJson, codeOf, byCode,
   const sent = new Map(); // id ученика -> метки времени отправки (в памяти)
   const fresh = new Map(); // id ученика -> метки времени начала новых переписок
 
-  const person = u => ({ code: codeOf(u), name: u.name });
+  const person = u => ({ code: codeOf(u), name: u.name, avatar: avatarView(u.state) });
   const unreadIn = (c, me) => c.msgs.filter(m => m.from !== me.id && m.at > (c.read?.[me.id] || 0)).length;
   const otherOf = (c, me) => users()[c.a === me.id ? c.b : c.a];
 

@@ -6,6 +6,7 @@
 //   GET|HEAD /api/ping                            -> "ok" (text/plain, для будильника cron-job.org)
 //   GET  /api/me                                  -> {user}
 //   GET  /api/state  / PUT /api/state {state}     -> прогресс пользователя
+//   GET  /api/avatar/<хеш>                        -> фото-аватарка ученика (avatar.js; сама аватарка — state.avatar)
 //   GET  /api/leaderboard?day=YYYY-MM-DD          -> топ по XP за день, неделю и всего
 //   GET  /api/students                            -> все ученики: имя, уровень, XP, стрик, языки (кроме скрывшихся; students.js)
 //   GET  /api/translate?q=word&lang=en|tr         -> перевод слова, которого нет во встроенном словаре
@@ -33,6 +34,7 @@ import { studentsList } from './students.js';
 import { createExtensionApi } from './extension-api.js';
 import { createPush } from './push.js';
 import { buildPrecache } from './precache.js';
+import { avatarView, avatarPhoto, sanitizeStateAvatar } from './avatar.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
@@ -251,9 +253,16 @@ async function api(req, res, url) {
     const utc = Date.now(), asked = url.searchParams.get('day') || '';
     const okDay = /^\d{4}-\d{2}-\d{2}$/.test(asked) && Math.abs(Date.parse(asked + 'T12:00:00Z') - utc) < 2 * 86400000;
     const day = okDay ? asked : new Date(utc).toISOString().slice(0, 10);
-    const rows = Object.values(db.users).filter(u => u.id === me || !u.state?.hideFromAll).map(u => ({ me: u.id === me, name: u.name, xp: u.state?.xp || 0, week: weekXp(u.state), today: u.state?.xpLog?.[day] || 0, streak: u.state?.streak || 0, u }));
+    const rows = Object.values(db.users).filter(u => u.id === me || !u.state?.hideFromAll).map(u => ({ me: u.id === me, name: u.name, avatar: avatarView(u.state), xp: u.state?.xp || 0, week: weekXp(u.state), today: u.state?.xpLog?.[day] || 0, streak: u.state?.streak || 0, u }));
     const top = list => list.slice(0, 20).map(({ u, ...r }) => ({ ...r, ...rel(u) }));
     return send(res, 200, { day: top([...rows].sort((a, b) => b.today - a.today)), week: top([...rows].sort((a, b) => b.week - a.week)), total: top([...rows].sort((a, b) => b.xp - a.xp)) });
+  }
+
+  if (req.method === 'GET' && url.pathname.startsWith('/api/avatar/')) {
+    const p = avatarPhoto(url.pathname.slice('/api/avatar/'.length), db.users);
+    if (!p) return send(res, 404, { error: 'Нет такой картинки' });
+    res.writeHead(200, { 'Content-Type': p.type, 'Content-Length': p.buf.length, 'Cache-Control': 'public, max-age=31536000, immutable' });
+    return res.end(p.buf);
   }
 
   if (route === 'GET /api/students') {
@@ -303,6 +312,7 @@ async function api(req, res, url) {
   if (route === 'PUT /api/state') {
     const { state } = await readJson(req);
     if (!state || typeof state !== 'object') return send(res, 400, { error: 'state required' });
+    sanitizeStateAvatar(state);
     trackProgress(session.user, session.user.state, state); // новый уровень или серия дней — событие для ленты друзей
     session.user.state = state; persist();
     return send(res, 200, { ok: true });

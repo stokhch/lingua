@@ -3,6 +3,7 @@
 //   #feed-mine  — только мои: кто как отреагировал
 // Кто что видит — на сервере (messages.js, GET /api/feed): только друзья и общий класс, без блокировок.
 import { store } from '../store.js';
+import { avatarHtml, ownAvatar } from '../avatar.js';
 import { esc, $, icon } from '../ui.js';
 import { reactionById, rareAttrs } from '../kudos.js';
 import { badgeArt } from '../badge-art.js';
@@ -28,7 +29,7 @@ function myReacts(it) {
 const item = it => `<li class="feed-item t-${it.t}${it.mine ? ' mine' : ''}"${it.t === 'badge' ? rareAttrs(it.key) : ''}>
   <span class="feed-ic" aria-hidden="true">${it.t === 'badge' ? badgeArt(it.key) : icon(ICON[it.t] || 'trophy')}</span>
   <div class="feed-body">
-    <p><b>${it.mine ? 'Вы' : esc(it.name)}</b> ${esc(feedText(it, it.mine))}</p>
+    <p>${avatarHtml(it.mine ? { name: store.state.name, avatar: ownAvatar(store.state.avatar) } : it, 24, 'av-inline')}<b>${it.mine ? 'Вы' : esc(it.name)}</b> ${esc(feedText(it, it.mine))}</p>
     <time>${badgeTime(it.at)}</time>
   </div>
   <div class="feed-r">${it.mine ? myReacts(it) : reactBar(it.reactions, it.code, it.key)}</div>
