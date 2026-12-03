@@ -40,7 +40,7 @@ import { dayPlanHtml } from './views/dayplan.js';
 import { holidayCard, bindHolidayCard } from './holiday-card.js';
 import { renderPlacement, placementBanner, myLevel, hasPlacement, levelUpBanner, bindLevelUp } from './views/placement.js';
 import { TRACKS, LEVEL_GUIDE, trackOf } from './trail.js';
-import { BOARDS, standing, nudgeText, reminderFor } from './rating.js';
+import { BOARDS, standing, nudgeText, reminderFor, podium, initials, avatarHue } from './rating.js';
 import { reqButton, bindReqButtons } from './friendreq.js';
 import { tick as restTick, onBreak, breakLeft, normRest, mmss, STUDY_VIEWS, IDLE_MS, TICK_MS, BREAK_MS } from './rest.js';
 import { initInstall, installCard, fillInstallCard, installSettings, bindInstallSettings } from './install.js';
@@ -528,9 +528,15 @@ function renderProfile(main, param = '') {
     let tab = lsGet(LS_BOARD) === 'day' ? 'day' : 'week', data = null;
     const draw = () => {
       const b = BOARDS[tab], rows = data[tab] || [];
+      // Рейтинг дня: первые три места — на пьедестале, остальные списком ниже
+      const top3 = tab === 'day' ? podium(rows, b.key) : [], shown = top3.length, rest = rows.slice(shown);
+      const stage = shown ? `<div class="podium" role="list" aria-label="Пьедестал рейтинга дня">${top3.map(r => `<div role="listitem" class="pd pd-${r.place}${r.me ? ' me' : ''}" aria-label="${r.place}-е место: ${esc(r.name)}, ${r[b.key]} XP">
+          <div class="pd-who">${r.place === 1 ? `<span class="pd-crown" aria-hidden="true">${icon('trophy')}</span>` : ''}${r.avatar ? `<img class="pd-ava" src="${esc(r.avatar)}" alt="">` : `<span class="pd-ava" style="--h:${avatarHue(r.name)}" aria-hidden="true">${esc(initials(r.name))}</span>`}<b class="pd-name">${esc(r.name)}</b><span class="pd-xp">${r[b.key]} XP</span></div>
+          <div class="pd-step"><span>${r.place}</span></div></div>`).join('')}</div>` : '';
       lb.innerHTML = `<div class="sec-head"><h2>${b.title}</h2><div class="seg" role="tablist" aria-label="Рейтинг">${Object.entries(BOARDS).map(([k, x]) => `<button role="tab" data-board="${k}" aria-selected="${k === tab}">${x.short}</button>`).join('')}</div></div>
         <p class="rating-me">${icon('trophy')}<span>${esc(nudgeText(standing(rows, b.key), b.key))}</span></p>
-        ${rows.length ? `<ol class="leaders">${rows.map((r, i) => `<li class="${r.me ? 'me' : ''}"><span class="pos">${i + 1}</span><span class="lb-name"><b>${esc(r.name)}</b>${r.pid && r.rel !== 'friend' ? reqButton(r.rel, r.pid, r.name) : ''}</span><span>${icon('fire')}${r.streak}</span><span class="num">${r[b.key]} XP</span></li>`).join('')}</ol>` : ''}`;
+        ${stage}
+        ${rest.length ? `<ol class="leaders" start="${shown + 1}">${rest.map((r, j) => { const i = j + shown; return `<li class="${r.me ? 'me' : ''}"><span class="pos">${i + 1}</span><span class="lb-name"><b>${esc(r.name)}</b>${r.pid && r.rel !== 'friend' ? reqButton(r.rel, r.pid, r.name) : ''}</span><span>${icon('fire')}${r.streak}</span><span class="num">${r[b.key]} XP</span></li>`; }).join('')}</ol>` : ''}`;
       bindReqButtons(lb, (pid, rel) => { for (const k of Object.keys(BOARDS)) (data[k] || []).forEach(r => { if (r.pid === pid) r.rel = rel; }); draw(); });
       $$('[data-board]', lb).forEach(x => x.onclick = () => { tab = x.dataset.board; lsSet(LS_BOARD, tab); draw(); });
     };

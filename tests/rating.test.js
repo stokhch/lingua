@@ -31,3 +31,15 @@ test('Напоминание: раз в день, а обгон — сразу',
   assert.match(dropped.text, /обогнали в рейтинге недели: теперь вы на 2-м/);
   assert.match(reminderFor(b, {}, '2026-11-29').text, /Неделя заканчивается/); // воскресенье
 });
+
+test('Пьедестал рейтинга дня: порядок 2-1-3, без нулевых, инициалы', async () => {
+  const { podium, initials, avatarHue } = await import('../public/js/rating.js');
+  const p = podium(rows(['Аня', 0, 50], ['Боря', 0, 30], ['Вера', 0, 10], ['Гоша', 0, 5]), 'today');
+  assert.deepEqual(p.map(r => [r.name, r.place]), [['Боря', 2], ['Аня', 1], ['Вера', 3]]);
+  assert.deepEqual(podium(rows(['Аня', 0, 20], ['Боря', 0, 0]), 'today').map(r => r.place), [1]);
+  assert.equal(podium([], 'today').length, 0);
+  assert.equal(initials('анна петрова'), 'АП');
+  assert.equal(initials('su'), 'S');
+  assert.equal(initials('  '), '?');
+  assert.equal(avatarHue('Аня'), avatarHue('Аня'));
+});
