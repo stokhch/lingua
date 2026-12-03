@@ -27,3 +27,26 @@ test('В сундуке лежит ещё не полученный подаро
   const all = Object.fromEntries(GIFTS.map(g => [g.id, 1]));
   assert.equal(pickGift(all, 'x', true), null);
 });
+
+test('Подарочки за 10 монеток: есть недорогие, цена у редких — нет', async () => {
+  const { giftPrice, CHEAP_PRICE, GIFT_PRICE } = await import('../public/js/gifts.js');
+  assert.equal(CHEAP_PRICE, 10);
+  assert.ok(GIFTS.filter(g => g.cheap && !g.rare).length >= 3);
+  for (const g of GIFTS) assert.equal(giftPrice(g), g.rare ? null : g.cheap ? CHEAP_PRICE : GIFT_PRICE, g.id);
+});
+
+test('С 10 монетками Кирпи предлагает подарочек; «Потом» откладывает до следующих 10', async () => {
+  const { giftOffer, giftPrice } = await import('../public/js/gifts.js');
+  assert.equal(giftOffer({ coins: 9, gifts: {} }), null);
+  const g = giftOffer({ coins: 10, gifts: {} });
+  assert.ok(g && g.cheap && giftPrice(g) <= 10);
+  assert.equal(giftOffer({ coins: 10, gifts: {} }).id, g.id, 'стабильно');
+  const big = giftOffer({ coins: 35, gifts: {} });
+  assert.equal(giftPrice(big), 30, 'хватает на обычный — предлагаем его');
+  assert.equal(giftOffer({ coins: 15, gifts: {}, giftOfferSkip: 10 }), null);
+  assert.ok(giftOffer({ coins: 20, gifts: {}, giftOfferSkip: 10 }));
+  const cheapAll = Object.fromEntries(GIFTS.filter(x => x.cheap).map(x => [x.id, 1]));
+  assert.equal(giftOffer({ coins: 12, gifts: cheapAll }), null, 'дешёвые собраны, на обычный не хватает');
+  const all = Object.fromEntries(GIFTS.map(x => [x.id, 1]));
+  assert.equal(giftOffer({ coins: 500, gifts: all }), null);
+});

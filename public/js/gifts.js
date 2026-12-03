@@ -3,8 +3,9 @@
 // поэтому его можно «надеть» на ёжика: шапки — на макушку, очки — на глаза, остальное — на шею.
 // Обычный сундук даёт обычный подарок, золотой — редкий. Когда подарки кончились, сундук даёт горсть яблок сверху.
 export const BONUS_XP = 10;
-// Монетки: за пройденный шаг тропы, за сундук (золотой — больше). Обычный подарок можно купить в лавке.
-export const STEP_COINS = 2, CHEST_COINS = 10, GOLD_COINS = 25, GIFT_PRICE = 30;
+// Монетки: за пройденный шаг тропы, за сундук (золотой — больше). Обычный подарок можно купить в лавке:
+// подарочки попроще (cheap) стоят CHEAP_PRICE, остальные — GIFT_PRICE. Редкие не продаются.
+export const STEP_COINS = 2, CHEST_COINS = 10, GOLD_COINS = 25, GIFT_PRICE = 30, CHEAP_PRICE = 10;
 
 const daisy = (x, y, r = 6, c = '#fff', mid = '#ffc928') =>
   `<g>${Array.from({ length: 6 }, (_, i) => { const a = i * Math.PI / 3; return `<circle cx="${(x + Math.cos(a) * r).toFixed(1)}" cy="${(y + Math.sin(a) * r).toFixed(1)}" r="${(r * 0.62).toFixed(1)}" fill="${c}" stroke="#d9c7a6" stroke-width="1"/>`; }).join('')}<circle cx="${x}" cy="${y}" r="${(r * 0.6).toFixed(1)}" fill="${mid}"/></g>`;
@@ -19,8 +20,12 @@ const beads = () => Array.from({ length: 9 }, (_, i) => {
   return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="${i % 2 ? '#3f51b5' : '#e53935'}" stroke="#2b1a10" stroke-width="1.2"/><circle cx="${(x - 1.6).toFixed(1)}" cy="${(y - 1.6).toFixed(1)}" r="1.4" fill="#fff" opacity=".8"/>`;
 }).join('');
 
-// slot: head | face | neck; rare — бывает только в золотых сундуках
+// slot: head | face | neck; rare — бывает только в золотых сундуках; cheap — подарочек за CHEAP_PRICE монеток
 export const GIFTS = [
+  { id: 'clover', box: '92 10 52 52', name: 'Листик клевера', slot: 'head', cheap: true, svg: `<path d="M104 62q4-14 12-20" stroke="#2e7d32" stroke-width="3" fill="none" stroke-linecap="round"/><g fill="#7cc576" stroke="#2e7d32" stroke-width="2"><path d="M116 42q-14-6-8-16q8-4 10 8q-6-12 4-14q10 2 4 14q12-2 10 8q-6 8-20 0z"/></g><path d="M116 42l-2-10M116 42l8-4M116 42l-8-6" stroke="#2e7d32" stroke-width="1.4"/>` },
+  { id: 'berry', box: '64 20 40 40', name: 'Земляничка на иголках', slot: 'head', cheap: true, svg: `<path d="M74 48Q70 30 84 28Q98 30 94 48Q84 62 74 48Z" fill="#e53935" stroke="#8e1b1b" stroke-width="2.5" stroke-linejoin="round"/><g fill="#ffe082"><circle cx="80" cy="38" r="1.4"/><circle cx="88" cy="36" r="1.4"/><circle cx="84" cy="44" r="1.4"/><circle cx="78" cy="46" r="1.2"/><circle cx="90" cy="45" r="1.2"/></g><path d="M74 30l10 4 10-4-6-4-4 3-4-3z" fill="#43a047" stroke="#2e7d32" stroke-width="1.6" stroke-linejoin="round"/>` },
+  { id: 'ribbon', box: '58 108 64 64', name: 'Ленточка-бантик', slot: 'neck', cheap: true, svg: `<path d="M62 126Q90 140 118 126" stroke="#ec407a" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M90 134q-14-12-16 0q2 12 16 0zM90 134q14-12 16 0q-2 12-16 0z" fill="#f48fb1" stroke="#ad1457" stroke-width="2.2" stroke-linejoin="round"/><path d="M88 136l-6 14M92 136l6 14" stroke="#ad1457" stroke-width="3.5" stroke-linecap="round"/><circle cx="90" cy="134" r="4" fill="#ec407a" stroke="#ad1457" stroke-width="1.8"/>` },
+  { id: 'feather', box: '96 12 52 52', name: 'Пёрышко сойки', slot: 'head', cheap: true, svg: `<path d="M112 62Q108 34 128 16Q136 40 112 62Z" fill="#64b5f6" stroke="#1565c0" stroke-width="2.5" stroke-linejoin="round"/><path d="M112 62Q118 40 128 18" stroke="#1565c0" stroke-width="1.8" fill="none"/><path d="M116 46l8-2M118 38l8-3M114 54l7-1" stroke="#0d47a1" stroke-width="1.6"/>` },
   { id: 'leaf', name: 'Листик-панамка', slot: 'head', svg: `<path d="M56 62Q84 18 130 38Q104 74 56 62Z" fill="#66bb6a" stroke="#2e7d32" stroke-width="3" stroke-linejoin="round"/><path d="M60 61Q96 46 127 39" stroke="#2e7d32" stroke-width="2.5" fill="none"/><path d="M84 54l-4-10M98 49l-2-11M110 45l1-9" stroke="#2e7d32" stroke-width="1.8" fill="none"/>` },
   { id: 'acorn', name: 'Желудёвая шапочка', slot: 'head', svg: `<path d="M90 34v-10" stroke="#5d3a17" stroke-width="4.5" stroke-linecap="round"/><path d="M60 64Q60 32 90 32Q120 32 120 64Z" fill="#a8702f" stroke="#5d3a17" stroke-width="3" stroke-linejoin="round"/><path d="M68 50l10 10M78 40l18 18M92 35l20 20M66 58l8-8M76 58l18-18M92 58l18-18M108 56l8-8" stroke="#7a4b1e" stroke-width="1.6"/><rect x="56" y="58" width="68" height="9" rx="4.5" fill="#8a5a24" stroke="#5d3a17" stroke-width="2.5"/>` },
   { id: 'mushroom', name: 'Грибная шляпка', slot: 'head', svg: `<path d="M48 64Q50 22 90 20Q130 22 132 64Q90 54 48 64Z" fill="#e53935" stroke="#8e1b1b" stroke-width="3" stroke-linejoin="round"/><g fill="#fff"><circle cx="70" cy="42" r="6"/><circle cx="92" cy="32" r="5"/><circle cx="112" cy="44" r="6.5"/><circle cx="88" cy="50" r="4"/><circle cx="60" cy="56" r="3.5"/><circle cx="122" cy="57" r="3"/></g>` },
@@ -39,6 +44,8 @@ export const GIFTS = [
   { id: 'medal', name: 'Медаль отличника', slot: 'neck', rare: true, svg: `<path d="M74 122l12 22h8l12-22" fill="none" stroke="#1e88e5" stroke-width="7" stroke-linejoin="round"/><path d="M80 122l8 16M100 122l-8 16" stroke="#e53935" stroke-width="2.5"/><circle cx="90" cy="150" r="11" fill="#ffc928" stroke="#b07d00" stroke-width="2.5"/><path d="M90 143l2.2 4.6 5 .6-3.7 3.4 1 5-4.5-2.5-4.5 2.5 1-5-3.7-3.4 5-.6z" fill="#fff3b0" stroke="#b07d00" stroke-width="1"/>` }
 ];
 export const giftById = id => GIFTS.find(g => g.id === id) || null;
+// Цена в лавке: редкие не продаются (null)
+export const giftPrice = g => !g || g.rare ? null : g.cheap ? CHEAP_PRICE : GIFT_PRICE;
 
 const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 
@@ -52,12 +59,26 @@ export function pickGift(owned = {}, seed = '', gold = false) {
   return pool[hash(seed) % pool.length];
 }
 
-// Подарок отдельно, как значок коллекции
+// Подарок отдельно, как значок коллекции (маленьким подарочкам — своя рамка box, чтобы значок был крупным)
 const BOX = { head: '40 2 100 100', face: '46 50 88 88', neck: '42 96 96 96' };
 export function giftIcon(id, size = 56, cls = '') {
   const g = giftById(id);
   if (!g) return '';
-  return `<svg class="gift-ic ${cls}" width="${size}" height="${size}" viewBox="${BOX[g.slot]}" aria-hidden="true">${g.svg}</svg>`;
+  return `<svg class="gift-ic ${cls}" width="${size}" height="${size}" viewBox="${g.box || BOX[g.slot]}" aria-hidden="true">${g.svg}</svg>`;
 }
 // Что Кирпи носит: фрагмент SVG поверх маскота (пусто, если ничего не надето)
 export const wearSvg = id => giftById(id) ? `<g class="wear">${giftById(id).svg}</g>` : '';
+
+// Предложение купить подарочек: монеток накопилось на подарок (от CHEAP_PRICE), и есть что купить.
+// Если ученик отказался («Потом»), предложение вернётся, когда монеток станет ещё на CHEAP_PRICE больше,
+// чем было при отказе (s.giftOfferSkip). Предлагает самый дорогой подарок, на который хватает монеток
+// (редкие не продаются); выбор стабилен, пока не изменились монетки и коллекция. Нечего предложить — null.
+export function giftOffer(s = {}) {
+  const coins = s.coins || 0, owned = s.gifts || {};
+  if (coins < CHEAP_PRICE) return null;
+  if (s.giftOfferSkip != null && coins < s.giftOfferSkip + CHEAP_PRICE) return null;
+  const can = GIFTS.filter(g => !owned[g.id] && !g.rare && giftPrice(g) <= coins);
+  if (!can.length) return null;
+  const top = Math.max(...can.map(giftPrice)), pool = can.filter(g => giftPrice(g) === top);
+  return pool[hash(Object.keys(owned).length + ':' + coins) % pool.length];
+}
