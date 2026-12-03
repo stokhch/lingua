@@ -45,3 +45,21 @@ export function reminderFor(boards, prev = {}, date) {
   if (!week.pos && week.size) return { save, text: 'Загляните в рейтинг недели — до двадцатки рукой подать' };
   return { save, text: '' };
 }
+
+// Пьедестал: первые три места с XP > 0, порядок на сцене 2-1-3 (первый в центре, самый высокий)
+export function podium(rows = [], field = 'today') {
+  const top = rows.slice(0, 3).map((r, i) => ({ ...r, place: i + 1 })).filter(r => (r[field] || 0) > 0);
+  return [top[1], top[0], top[2]].filter(Boolean);
+}
+
+// Аватарка по имени: инициалы (до двух букв) и постоянный цвет, если своей картинки нет
+export function initials(name = '') {
+  const w = String(name).trim().split(/\s+/).filter(Boolean);
+  if (!w.length) return '?';
+  return (w.length > 1 ? w[0][0] + w[1][0] : [...w[0]].slice(0, 1).join('')).toUpperCase();
+}
+export function avatarHue(name = '') {
+  let h = 0;
+  for (const c of String(name)) h = (h * 31 + c.codePointAt(0)) % 360;
+  return h;
+}
