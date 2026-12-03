@@ -5,6 +5,17 @@ import { dayKey, lastDays } from './stats.js';
 
 export const APPLES = 5;
 const ONE_DAY = 86400000;
+// Яблоко из лавки: за APPLE_PRICE монеток Кирпи получает одно яблоко в миску (опыт и рейтинг при этом не растут)
+export const APPLE_PRICE = 5;
+
+// Журнал сытости: опыт по дням плюс купленные яблоки (s.applesBought { день: штук }), каждое — как опыт одного яблока
+export function pimLog(xpLog = {}, bought = {}, goal = 50) {
+  const per = Math.ceil(goal / APPLES), out = { ...(xpLog || {}) };
+  for (const [d, n] of Object.entries(bought || {})) if (n > 0) out[d] = (out[d] || 0) + n * per;
+  return out;
+}
+// Можно ли купить яблоко: хватает монеток и миска ещё не полная
+export const canBuyApple = (coins, sat) => (coins || 0) >= APPLE_PRICE && sat.xp < sat.goal;
 
 export function satiety(xpLog, goal, now = new Date()) {
   const xp = xpLog?.[dayKey(now)] || 0;

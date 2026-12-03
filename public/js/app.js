@@ -7,6 +7,7 @@ import { isRareBadge, rareAttrs } from './kudos.js';
 import { badgeArt } from './badge-art.js';
 import { badgeSummary } from './badge-summary.js';
 import { wearSvg } from './gifts.js';
+import { giftOfferCard, bindGiftOffer } from './gift-offer.js';
 import { COIN } from './fx.js';
 import * as G from './game.js';
 import { renderDictionary, renderSets, renderSet } from './views/dictionary.js';
@@ -31,7 +32,7 @@ import { renderProgress } from './views/progress.js';
 import { renderPath } from './views/path.js';
 import { renderGrammarTraining, grammarState } from './views/grammar-train.js';
 import { grammarPlan } from './grammar-drill.js';
-import { satiety, appleRow, APPLES, plea } from './pim.js';
+import { satiety, pimLog, canBuyApple, APPLE_PRICE, apple, appleRow, APPLES, plea } from './pim.js';
 import { initPim, onRoute, feedHref } from './pimfx.js';
 import { initSfx, fanfare, sing, soundOn } from './sfx.js';
 import { L, LANGS, switchLang, wordCount, toggleAccent } from './lang.js';
@@ -315,7 +316,7 @@ function renderHome(main) {
   const s = store.state, c = G.counts(), lv = G.levelInfo(), tx = G.todayXp();
   const { TEXTS, SET_INFO, firstSet } = L();
   const goalPct = Math.min(100, Math.round((tx / s.goal) * 100));
-  const pim = satiety(s.xpLog, s.goal), mood = pim.mood;
+  const pim = satiety(pimLog(s.xpLog, s.applesBought, s.goal), s.goal), mood = pim.mood;
   const nextText = TEXTS.find(t => !s.readTexts[t.id]) || TEXTS[0];
   const ready = c.new + c.learning;
   const { lessons, g } = grammarState(), gp = grammarPlan(lessons, g);
@@ -331,7 +332,7 @@ function renderHome(main) {
       <h1>${tx > 0 || pim.state === 'starving' ? pim.title : 'Привет, ' + esc(s.name) + '!'}</h1>
       <p class="lang-line">Учим ${L().acc} · ${myLevel() ? `<a href="#test" title="Тест на уровень">уровень ${myLevel()}</a> · ` : ''}<button class="link" id="home-lang">сменить язык</button></p>${L().beta ? `<p class="beta-note">${L().beta}. Озвучки для этого языка в браузерах нет.</p>` : ''}
       <a class="feed" href="#progress" title="Сытость Кирпи — подробнее на странице «Прогресс»"><span class="apples">${appleRow(pim)}</span><span>${pim.apples} из ${APPLES} яблок</span></a>
-      <div class="hero-bubble st-${pim.state}"><p>${esc(plea(pim, new Date(), 'home'))}</p>${tx < s.goal ? `<div class="row gap"><a class="btn feed-btn" href="${feedHref()}">${icon('heart')} Покормить Кирпи</a><span>до полной миски — <b>${pim.left} XP</b></span></div>` : ''}</div>
+      <div class="hero-bubble st-${pim.state}"><p>${esc(plea(pim, new Date(), 'home'))}</p>${pim.xp < s.goal ? `<div class="row gap"><a class="btn feed-btn" href="${feedHref()}">${icon('heart')} Покормить Кирпи</a>${canBuyApple(s.coins, pim) ? `<button class="btn ghost buy-apple" id="buy-apple" title="Яблоко в миску Кирпи за ${APPLE_PRICE} монеток. Опыт за него не начисляется">${apple(1, 22)} Яблоко за ${COIN} ${APPLE_PRICE}</button>` : ''}<span>до полной миски — <b>${pim.left} XP</b></span></div>` : ''}</div>
       <div class="stat-row">
         <div class="stat"><b>${G.currentStreak()}</b><span>${plural(G.currentStreak(), 'день', 'дня', 'дней')} подряд</span></div>
         <div class="stat"><b>${lv.level}</b><span>уровень</span><i class="bar"><i style="width:${lv.pct}%"></i></i></div>
@@ -340,6 +341,7 @@ function renderHome(main) {
     </div>
   </section>
   ${holidayCard()}
+  ${giftOfferCard()}
   ${plan}
   <section class="band" id="home-rating" hidden></section>
   ${placementBanner()}
@@ -368,6 +370,12 @@ function renderHome(main) {
   bindLevelUp(main, () => renderHome(main));
   pimSings($('.hero-pic'), mood);
   bindHolidayCard(main);
+  bindGiftOffer(main, () => renderHome(main));
+  $('#buy-apple') && ($('#buy-apple').onclick = () => {
+    if (!G.buyApple()) return toast(`Нужно ${APPLE_PRICE} монеток`);
+    fanfare('step'); toast('Кирпи хрумкает яблоко. Спасибо!', 'xp');
+    renderHome(main);
+  });
   fillHomeRating();
   fillReminderCard();
   return fillInstallCard();

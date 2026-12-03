@@ -6,7 +6,7 @@
 import { store } from './store.js';
 import { mascot, esc } from './ui.js';
 import * as G from './game.js';
-import { satiety, plea, reaction, appleRow, apple, APPLES } from './pim.js';
+import { satiety, pimLog, plea, reaction, appleRow, apple, APPLES } from './pim.js';
 
 const SNOOZE_KEY = 'lingva.pimSnooze';
 const SNOOZE_MS = 3 * 3600 * 1000;
@@ -14,7 +14,7 @@ const lsGet = k => { try { return localStorage.getItem(k); } catch { return null
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const reduced = () => matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-export const sat = () => satiety(store.state.xpLog, store.state.goal);
+export const sat = () => satiety(pimLog(store.state.xpLog, store.state.applesBought, store.state.goal), store.state.goal);
 const hungry = s => s.state !== 'full' && s.state !== 'feast';
 
 // Куда вести, чтобы покормить: сначала карточки на повторение, потом тренировки

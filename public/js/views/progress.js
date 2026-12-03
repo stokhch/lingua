@@ -105,8 +105,8 @@ export function renderProgress(main) {
 
 // ---------- ёжик Кирпи ----------
 function pimPanel(s, now) {
-  const p = Pim.satiety(s.xpLog, s.goal, now), streak = Pim.fedStreak(s.xpLog, s.goal, now);
-  const days = Pim.bowls(s.xpLog, s.goal, 14, now);
+  const fed = Pim.pimLog(s.xpLog, s.applesBought, s.goal), p = Pim.satiety(fed, s.goal, now), streak = Pim.fedStreak(fed, s.goal, now);
+  const days = Pim.bowls(fed, s.goal, 14, now);
   return `
   <div class="pim-panel ${p.state}">
     <div class="pim-pic">${mascot(p.mood, 140)}</div>
@@ -119,7 +119,7 @@ function pimPanel(s, now) {
     </div>
     <div class="pim-stats">
       <div><b>${streak}</b><span>${plural(streak, 'сытый день', 'сытых дня', 'сытых дней')} подряд</span></div>
-      <div><b>${Pim.fedDays(s.xpLog, s.goal)}</b><span>${plural(Pim.fedDays(s.xpLog, s.goal), 'день', 'дня', 'дней')} Кирпи был сыт за всё время</span></div>
+      <div><b>${Pim.fedDays(fed, s.goal)}</b><span>${plural(Pim.fedDays(fed, s.goal), 'день', 'дня', 'дней')} Кирпи был сыт за всё время</span></div>
       <div class="bowls" aria-label="Сытость Кирпи за две недели">${days.map(d => `<i title="${fmtDay(d.date)}: ${d.xp} XP" class="${d.fill >= 1 ? 'fed' : d.fill > 0 ? 'some' : ''}" style="--f:${d.fill}"></i>`).join('')}</div>
       <small class="muted">миски за 14 дней</small>
     </div>

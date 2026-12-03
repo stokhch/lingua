@@ -57,3 +57,17 @@ test('Реакция после тренировки считает съеден
   assert.match(reaction(12, 15, 50).text, /ещё 5 XP/);
   assert.equal(reaction(60, 70, 50).mood, 'happy');
 });
+
+test('Яблоко за 5 монеток: идёт в миску Кирпи, но не в опыт', async () => {
+  const { pimLog, canBuyApple, APPLE_PRICE, satiety } = await import('../public/js/pim.js');
+  assert.equal(APPLE_PRICE, 5);
+  const xpLog = { '2026-12-03': 10 }, log = pimLog(xpLog, { '2026-12-03': 2, '2026-12-01': 1 }, 50);
+  assert.equal(log['2026-12-03'], 30);
+  assert.equal(log['2026-12-01'], 10);
+  assert.equal(xpLog['2026-12-03'], 10, 'журнал опыта не меняется');
+  const now = new Date(2026, 11, 3, 12);
+  assert.equal(satiety(log, 50, now).apples, 3);
+  assert.ok(canBuyApple(5, satiety(log, 50, now)));
+  assert.ok(!canBuyApple(4, satiety(log, 50, now)));
+  assert.ok(!canBuyApple(99, satiety({ '2026-12-03': 50 }, 50, now)), 'полная миска');
+});

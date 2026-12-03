@@ -11,6 +11,8 @@ import { bump } from './dayplan.js';
 import { fanfare, kirpiSay } from './sfx.js';
 import { levelOf } from './feed-events.js';
 import { starShower } from './fx.js';
+import { giftOffer } from './gifts.js';
+import { APPLE_PRICE } from './pim.js';
 
 export { TRAININGS, wordStatus, badgeTime };
 const S = () => store.state;
@@ -181,14 +183,27 @@ export function finishTraining(correct, total, kind) {
 // Монетки: копятся за шаги тропы, тренировки и сундуки, тратятся на подарки для Кирпи
 export function addCoins(n) {
   if (!(n > 0)) return;
-  const s = S();
+  const s = S(), before = giftOffer(s);
   s.coins = (s.coins || 0) + n;
   store.save();
+  // монеток стало хватать на подарочек — Кирпи намекает (сама карточка с покупкой — на главной и на тропе)
+  const g = !before && giftOffer(s);
+  if (g) setTimeout(() => toast(`Накопилось ${s.coins} монеток! Купите Кирпи подарочек «${g.name}» на главной или на тропе`, 'xp'), 1200);
 }
 export function spendCoins(n) {
   const s = S();
   if ((s.coins || 0) < n) return false;
   s.coins -= n;
+  store.save();
+  return true;
+}
+
+// Яблоко из лавки за APPLE_PRICE монеток: только в миску Кирпи (сытость), опыт и рейтинг не меняются
+export function buyApple() {
+  if (!spendCoins(APPLE_PRICE)) return false;
+  const s = S(), d = today(), keep = new Date(Date.now() - 60 * 86400000);
+  s.applesBought = Object.fromEntries(Object.entries(s.applesBought || {}).filter(([k]) => k >= today(keep)));
+  s.applesBought[d] = (s.applesBought[d] || 0) + 1;
   store.save();
   return true;
 }

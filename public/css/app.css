@@ -1356,3 +1356,17 @@ a.avatar.av-link{display:inline-grid;flex:none;padding:0;margin:0 2px;width:auto
 .ae .err:empty{display:none}.ae .err{color:var(--coral);margin:0;font-size:14px}
 @media (max-width:480px){.ae-top{gap:12px}.ae-grid:not(.ae-frames){grid-template-columns:repeat(auto-fill,minmax(40px,1fr))}.ae-grid:not(.ae-frames) button{height:40px;font-size:22px}.ae-frames{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:640px){.fr-name.fr-who{align-items:flex-start;gap:8px!important}.fr-who>.av{--av:30px!important}.lb-name .av{--av:28px!important}}
+/* «Накопились монетки»: предложение купить подарочек Кирпи */
+.gift-offer{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px;border:2px solid var(--sun);border-radius:20px;background:light-dark(#fff8e1,#3a3112)}
+.gift-offer .go-pic{flex:none}
+.gift-offer .go-text{flex:1 1 220px;display:flex;flex-direction:column;gap:4px}
+.gift-offer .go-text>b{font-size:18px}
+.gift-offer .go-gift{flex:none;animation:go-bob 2.4s ease-in-out infinite}
+.gift-offer .row-btns{display:flex;gap:8px;flex-wrap:wrap}
+@keyframes go-bob{50%{transform:translateY(-4px) rotate(-4deg)}}
+@media (prefers-reduced-motion:reduce){.gift-offer .go-gift{animation:none}}
+@media (max-width:560px){.gift-offer .go-pic{display:none}.gift-offer .row-btns{width:100%}.gift-offer .row-btns .btn{flex:1}}
+.apple-shop{display:flex;align-items:center;gap:12px;margin:12px 0 0;padding:8px 12px;border:2px solid var(--line);border-radius:16px;background:var(--card)}
+.apple-shop>div{flex:1;display:flex;flex-direction:column}
+.apple-shop span{font-size:13px}
+.buy-apple svg{vertical-align:-5px}
