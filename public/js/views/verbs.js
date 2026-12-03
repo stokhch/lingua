@@ -4,6 +4,7 @@ import { esc, $, $$, icon, shuffle, toast, plural } from '../ui.js';
 import * as G from '../game.js';
 import { speak } from '../speech.js';
 import { L } from '../lang.js';
+import { cheer } from '../cheer.js';
 import { IRREGULAR, COMMON, formOk } from '../data/irregular.js';
 
 const KNOWN = 2; // столько верных ответов подряд — и глагол считается выученным
@@ -87,7 +88,7 @@ function train(main) {
       results.push({ v, ok });
       speak(`${v.base}, ${v.past.split('/')[0]}, ${v.pp.split('/')[0]}`, store.state.rate);
       stage.classList.add(ok ? 'right' : 'wrong');
-      $('#fb').innerHTML = `<div class="feedback ${ok ? 'ok' : 'bad'}">${icon(ok ? 'check' : 'x')}<div>${ok ? 'Верно!' : 'Правильно:'} <b>${esc(v.base)} — ${esc(v.past)} — ${esc(v.pp)}</b></div><button class="btn" id="next">Дальше</button></div>`;
+      $('#fb').innerHTML = `<div class="feedback ${ok ? 'ok' : 'bad'}">${icon(ok ? 'check' : 'x')}<div>${ok ? cheer('correct') : 'Правильно:'} <b>${esc(v.base)} — ${esc(v.past)} — ${esc(v.pp)}</b></div><button class="btn" id="next">Дальше</button></div>`;
       $('#next').focus();
       $('#next').onclick = () => { i++; show(); };
       store.save();

@@ -6,6 +6,7 @@ import { esc, $, $$, icon, plural, shuffle } from '../ui.js';
 import * as G from '../game.js';
 import * as D from '../grammar-drill.js';
 import { L, lower, fold, keysBar } from '../lang.js';
+import { cheer } from '../cheer.js';
 import { resultBlock, markStart, say } from '../pimfx.js';
 
 export const GRAMMAR_TRAIN = {
@@ -96,7 +97,7 @@ export function renderGrammarTraining(main, param = '') {
     stage.classList.add(ok ? 'right' : 'wrong');
     const fb = document.createElement('div');
     fb.className = 'feedback ' + (ok ? 'ok' : 'bad');
-    fb.innerHTML = `${icon(ok ? 'check' : 'x')}<div>${ok ? 'Верно!' : 'Правильно:'} <b>${esc(right)}</b><br><small>Правило: <a href="#lesson-${it.lesson}">${esc(it.title)}</a></small></div><button class="btn" id="next">Дальше</button>`;
+    fb.innerHTML = `${icon(ok ? 'check' : 'x')}<div>${ok ? cheer('correct') : 'Правильно:'} <b>${esc(right)}</b><br><small>Правило: <a href="#lesson-${it.lesson}">${esc(it.title)}</a></small></div><button class="btn" id="next">Дальше</button>`;
     stage.append(fb);
     $('#next').focus();
     $('#next').onclick = next;

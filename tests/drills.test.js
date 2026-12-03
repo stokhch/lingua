@@ -61,11 +61,28 @@ test('Фразы, где все слова выучены, не попадают
   assert.ok(!phraseMastered('!!!', lang, words));
 });
 
-test('Фразы Кирпи: вперемешку, без повтора подряд, без грубостей', async () => {
-  const { KIRPI_SAYS, pickSay } = await import('../public/js/kirpi-says.js');
-  for (const k of ['perfect', 'streak', 'oops', 'done']) assert.ok(KIRPI_SAYS[k].length >= 2, k);
-  assert.ok(KIRPI_SAYS.perfect.includes('Молодец!'));
+test('Фразы Кирпи: на изучаемом языке, вперемешку, без повтора подряд', async () => {
+  const { KIRPI_SAYS, pickSay, pickCheer, saysFor, cheerHtml } = await import('../public/js/kirpi-says.js');
+  const { LANG_IDS } = await import('../public/js/lang.js').catch(() => ({ LANG_IDS: ['en', 'tr', 'de', 'el', 'ar', 'krc'] }));
+  const KINDS = ['perfect', 'streak', 'oops', 'done', 'right', 'combo', 'miss', 'correct', 'chest'];
+  for (const lang of LANG_IDS) {
+    assert.ok(KIRPI_SAYS[lang], `фразы для ${lang}`);
+    for (const k of KINDS) {
+      const list = KIRPI_SAYS[lang][k];
+      assert.ok(list?.length >= (['correct', 'chest'].includes(k) ? 1 : 2), `${lang}.${k}`);
+      for (const [t, ru, tr] of list) {
+        assert.ok(t && ru, `${lang}.${k}: текст и перевод`);
+        if (lang === 'ar') { assert.match(t, /[\u0600-\u06FF]/, 'арабский — арабским письмом'); assert.ok(tr, 'и с транслитерацией'); }
+        else if (lang !== 'krc') assert.doesNotMatch(t, /[А-Яа-яЁё]/, `${lang}.${k}: «${t}» — не по-русски`);
+      }
+    }
+  }
+  assert.equal(pickSay('perfect', 'tr', () => 0), 'Aferin!');
+  assert.equal(saysFor('perfect', 'xx'), KIRPI_SAYS.en.perfect, 'незнакомый язык — английский');
   let prev = '';
-  for (let n = 0; n < 50; n++) { const s = pickSay('perfect'); assert.notEqual(s, prev); assert.ok(KIRPI_SAYS.perfect.includes(s)); prev = s; }
-  assert.equal(new Set(Array.from({ length: 200 }, () => pickSay('perfect'))).size, KIRPI_SAYS.perfect.length, 'звучат все фразы');
+  for (let n = 0; n < 50; n++) { const s = pickSay('perfect', 'de'); assert.notEqual(s, prev); assert.ok(KIRPI_SAYS.de.perfect.some(x => x[0] === s)); prev = s; }
+  assert.equal(new Set(Array.from({ length: 300 }, () => pickSay('perfect', 'el'))).size, KIRPI_SAYS.el.perfect.length, 'звучат все фразы');
+  const html = cheerHtml(pickCheer('correct', 'de'), 'de');
+  assert.match(html, /Richtig!/); assert.match(html, /cheer-ru">Верно!</);
+  assert.match(cheerHtml(pickCheer('correct', 'ar'), 'ar'), /dir="rtl"[^>]*>صحيح!<.*ṣaḥīḥ! · Верно!/);
 });

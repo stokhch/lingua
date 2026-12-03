@@ -1370,3 +1370,11 @@ a.avatar.av-link{display:inline-grid;flex:none;padding:0;margin:0 2px;width:auto
 .apple-shop>div{flex:1;display:flex;flex-direction:column}
 .apple-shop span{font-size:13px}
 .buy-apple svg{vertical-align:-5px}
+/* Возглас Кирпи на изучаемом языке, под ним мелко — перевод (kirpi-says.js → cheerHtml) */
+.cheer{display:inline-flex;flex-direction:column;align-items:flex-start;vertical-align:middle;line-height:1.15;margin-right:6px}
+.cheer-t{font-weight:800}
+.cheer-ru{font-size:11px;font-weight:600;color:var(--muted);opacity:.85}
+.cheer-ru:empty{display:none}
+.tp-say .cheer{align-items:center;margin:0}
+.trainer-pim.jump.big .tp-say .cheer-ru{color:#5a4300}
+.chest-cheer{margin:4px 0 0;font-size:20px;text-align:center}.chest-cheer .cheer{align-items:center;margin:0}

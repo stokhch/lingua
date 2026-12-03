@@ -11,6 +11,7 @@ import { focusBar, bindFocusBar } from './mysets.js';
 import { pleaBlock, resultBlock, say } from '../pimfx.js';
 import { grammarCards } from './grammar-train.js';
 import { blip, fanfare, kirpiSay } from '../sfx.js';
+import { cheer } from '../cheer.js';
 import { MIX_INFO, mixPlan, MIX_QUESTIONS } from './train-mix.js';
 
 const SESSION = 10;
@@ -68,10 +69,7 @@ export function renderTrainings(main) {
 
 // ---------- Кирпи рядом с вопросом: подпрыгивает от радости на верный ответ ----------
 const PIM_KINDS = ['wt', 'tw', 'mix', 'lsel'];
-const CHEERS = ['Верно!', 'Ура!', 'Так держать!', 'Точно!', 'Молодец!', 'Здорово!', 'В яблочко!'];
-const STREAK_CHEERS = ['Три подряд!', 'Ты в ударе!', 'Какая серия!', 'Не остановить!'];
-const OOPS = ['Ничего, запомним', 'Почти! В другой раз', 'Ой… бывает', 'Посмотри внимательно'];
-const rnd = a => a[Math.floor(Math.random() * a.length)];
+// фразы — на изучаемом языке, с переводом мелко (kirpi-says.js: right, combo, miss)
 function trainerPim(el) {
   if (!el) return { react() {}, idle() {} };
   const body = el.querySelector('.tp-body'), bubble = el.querySelector('.tp-say');
@@ -80,14 +78,14 @@ function trainerPim(el) {
     body.innerHTML = mascot(mood, 84);
     el.classList.remove('jump', 'big', 'oops'); void el.offsetWidth;
     if (cls) el.classList.add(...cls.split(' '));
-    bubble.textContent = text || '';
+    bubble.innerHTML = text || '';
     bubble.classList.toggle('on', !!text);
   };
   return {
     react(ok) {
       combo = ok ? combo + 1 : 0;
-      if (ok) set('happy', combo >= 3 && combo % 3 === 0 ? 'jump big' : 'jump', combo >= 3 && combo % 3 === 0 ? rnd(STREAK_CHEERS) : rnd(CHEERS));
-      else set('sad', 'oops', rnd(OOPS));
+      if (ok) set('happy', combo >= 3 && combo % 3 === 0 ? 'jump big' : 'jump', cheer(combo >= 3 && combo % 3 === 0 ? 'combo' : 'right'));
+      else set('sad', 'oops', cheer('miss'));
     },
     idle() { set('calm', '', ''); }
   };

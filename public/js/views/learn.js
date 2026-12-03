@@ -3,6 +3,7 @@ import { store } from '../store.js';
 import { esc, $, $$, icon, toast } from '../ui.js';
 import * as G from '../game.js';
 import { speak } from '../speech.js';
+import { cheer } from '../cheer.js';
 import { listenBtn, bindListen } from '../listen-ex.js';
 import { translateWord, translateSentence } from '../translate.js';
 import { examRow } from './exam.js';
@@ -243,7 +244,7 @@ export function renderLesson(main, id) {
         $('#ans') && ($('#ans').disabled = true);
         const gap = $('.gap-fill', box); // в вопросе без пропуска «___» подставлять нечего
         if (gap) { gap.textContent = ex.a.split('/')[0]; gap.classList.add(ok ? 'ok' : 'bad'); }
-        $('#fb').innerHTML = `<div class="feedback ${ok ? 'ok' : 'bad'}">${icon(ok ? 'check' : 'x')}<div>${close ? `Засчитано! Пишется так: <b>${esc(ex.a.split('/')[0])}</b>` : ok ? 'Верно!' : `Правильный ответ: <b>${esc(ex.a.split('/')[0])}</b>`}</div><button class="btn" id="next">Дальше</button></div>`;
+        $('#fb').innerHTML = `<div class="feedback ${ok ? 'ok' : 'bad'}">${icon(ok ? 'check' : 'x')}<div>${close ? `Засчитано! Пишется так: <b>${esc(ex.a.split('/')[0])}</b>` : ok ? cheer('correct') : `Правильный ответ: <b>${esc(ex.a.split('/')[0])}</b>`}</div><button class="btn" id="next">Дальше</button></div>`;
         $('#next').focus();
         $('#next').onclick = () => { i++; step(); };
       };
