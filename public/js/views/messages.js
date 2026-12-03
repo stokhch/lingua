@@ -4,6 +4,7 @@
 //   #reports         — жалобы (только модераторам из LINGVA_ADMINS)
 // Правила безопасности — в messages.js на сервере.
 import { store } from '../store.js';
+import { avatarHtml } from '../avatar.js';
 import { esc, $, $$, icon, toast, modal, plural } from '../ui.js';
 import { GIFTS, giftById, BADGE_TITLES, CHEERS, REACTIONS, reactionById, badgeIcon, rareAttrs } from '../kudos.js';
 import { badgeArt } from '../badge-art.js';
@@ -159,11 +160,11 @@ export function renderMessages(main, code) {
       ${news.length ? `<h2 class="sets-h">${icon('trophy')} Достижения друзей <a class="small more-link" href="#feed">Вся лента →</a></h2><ul class="kudos-news">${news.map(n => `<li${rareAttrs(n.badge)}><i class="news-ic">${badgeArt(n.badge)}</i><div><b>${esc(n.name)}</b><span>получил(а) достижение «${esc(n.title)}»</span><time>${badgeTime(n.at)}</time></div>${reactBar(n.reactions, n.code, n.badge)}</li>`).join('')}</ul>` : ''}
       <h2 class="sets-h">Переписки</h2>
       ${d.convs.length ? `<ul class="convs">${d.convs.map(c => `<li><a href="#messages-${esc(c.with.code)}" class="${c.unread ? 'unread' : ''}${c.blocked ? ' blocked' : ''}">
-          <span class="ava">${esc(c.with.name.slice(0, 1).toUpperCase())}</span>
+          ${avatarHtml(c.with, 40)}
           <div><b>${esc(c.with.name)}${c.blocked ? ' · заблокирован(а)' : ''}</b><span>${c.last.mine ? 'Вы: ' : ''}${esc(c.last.text)}</span></div>
           <span class="when">${time(c.last.at)}${c.unread ? `<i class="dot">${c.unread}</i>` : ''}</span></a></li>`).join('')}</ul>`
         : `<div class="empty"><p>${d.contacts.length ? 'Переписок пока нет — напишите кому-нибудь из списка ниже.' : 'Писать можно друзьям и одноклассникам. Добавьте друга на странице «Друзья» или вступите в класс.'}</p>${d.contacts.length ? '' : '<a class="btn" href="#friends">К друзьям</a>'}</div>`}
-      ${fresh.length ? `<h2 class="sets-h">Написать</h2><ul class="contacts">${fresh.map(c => `<li><span class="ava">${esc(c.name.slice(0, 1).toUpperCase())}</span><div><b>${esc(c.name)}</b><span>${KIND[c.kind] || ''}${c.can ? '' : ' · не принимает сообщения'}</span></div>
+      ${fresh.length ? `<h2 class="sets-h">Написать</h2><ul class="contacts">${fresh.map(c => `<li>${avatarHtml(c, 40)}<div><b>${esc(c.name)}</b><span>${KIND[c.kind] || ''}${c.can ? '' : ' · не принимает сообщения'}</span></div>
           ${c.can ? `<span class="row gap"><button class="icon-btn" data-gift="${esc(c.code)}" data-name="${esc(c.name)}" title="Подарить картинку" aria-label="Подарить картинку ${esc(c.name)}">${icon('gift')}</button><a class="btn small" href="#messages-${esc(c.code)}">Написать</a></span>` : ''}</li>`).join('')}</ul>` : ''}
     </section>
     <section class="band narrow">
@@ -176,7 +177,7 @@ export function renderMessages(main, code) {
       <label class="field">Кто может мне писать
         <select id="dm-from">${DM_FROM.map(([v, t]) => `<option value="${v}" ${d.dmFrom === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       <p class="muted small">Незнакомые ученики из общего списка написать вам не могут. Друзья и одноклассники — только если вы это разрешили.</p>
-      ${d.blocked.length ? `<h3>Заблокированы</h3><ul class="contacts">${d.blocked.map(b => `<li><span class="ava">${esc(b.name.slice(0, 1).toUpperCase())}</span><div><b>${esc(b.name)}</b></div><button class="btn ghost small" data-unblock="${esc(b.code)}">Разблокировать</button></li>`).join('')}</ul>` : ''}
+      ${d.blocked.length ? `<h3>Заблокированы</h3><ul class="contacts">${d.blocked.map(b => `<li>${avatarHtml(b, 40)}<div><b>${esc(b.name)}</b></div><button class="btn ghost small" data-unblock="${esc(b.code)}">Разблокировать</button></li>`).join('')}</ul>` : ''}
     </section>`;
     $('#dm-from').onchange = async e => {
       try { await store.api('POST', 'api/messages/settings', { dmFrom: e.target.value }); toast('Сохранено'); } catch (err) { toast(err.message); }
@@ -220,7 +221,7 @@ function renderThread(main, code) {
     <section class="band narrow chat">
       ${back}
       <div class="chat-head">
-        <span class="ava">${esc(w.name.slice(0, 1).toUpperCase())}</span>
+        ${avatarHtml(w, 48)}
         <div><h1>${esc(w.name)}</h1><span class="muted small">${KIND[w.kind] || 'больше не в друзьях и не в одном классе'}</span></div>
         <span class="row gap">
           ${w.pid && w.req !== 'friend' && !d.blocked ? reqButton(w.req, w.pid, w.name) : ''}

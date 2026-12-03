@@ -14,6 +14,7 @@
 // виден только pid (не код), поэтому стать другом без согласия второго нельзя.
 // Счёт считает сервер по выбранным вариантам, а не по словам клиента.
 import crypto from 'node:crypto';
+import { avatarView } from './avatar.js';
 
 const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const MAX_FRIENDS = 100;
@@ -145,11 +146,11 @@ export function createSocial({ getDb, persist, send, readJson, weekXp }) {
     return c ? Object.values(db().users).find(u => u.code === c) : null;
   };
   const card = u => ({
-    code: codeOf(u), name: u.name, xp: u.state?.xp || 0, level: levelOf(u.state?.xp || 0), week: weekXp(u.state),
+    code: codeOf(u), name: u.name, avatar: avatarView(u.state), xp: u.state?.xp || 0, level: levelOf(u.state?.xp || 0), week: weekXp(u.state),
     streak: u.state?.streak || 0, active: u.state?.lastActive || null, lang: u.state?.lang || 'en'
   });
   // Карточка для запроса: без кода — по нему добавляли бы без согласия
-  const reqCard = (u, r, me) => ({ pid: pidOf(u), name: u.name, xp: u.state?.xp || 0, level: levelOf(u.state?.xp || 0), week: weekXp(u.state),
+  const reqCard = (u, r, me) => ({ pid: pidOf(u), name: u.name, avatar: avatarView(u.state), xp: u.state?.xp || 0, level: levelOf(u.state?.xp || 0), week: weekXp(u.state),
     streak: u.state?.streak || 0, lang: u.state?.lang || 'en', at: r.at, classmate: sameClass(db(), u, me) });
 
   function pruneDuels() {
@@ -164,7 +165,7 @@ export function createSocial({ getDb, persist, send, readJson, weekXp }) {
     const w = winner(d);
     return {
       id: d.id, lang: d.lang, role, created: d.created, n: d.words.length,
-      opponent: other ? { name: other.name, code: codeOf(other) } : { name: 'Удалённый пользователь', code: '' },
+      opponent: other ? { name: other.name, avatar: avatarView(other.state), code: codeOf(other) } : { name: 'Удалённый пользователь', code: '' },
       mine, theirs: mine ? theirs : theirs ? { played: true } : null, // чужой счёт виден только после своей игры
       result: w ? (w === 'draw' ? 'draw' : w === role ? 'win' : 'lose') : null,
       words: role === 'b' && !d.b ? d.words.map(x => ({ w: x.w, opts: x.opts })) : mine ? d.words.map(x => ({ w: x.w, t: x.t })) : undefined

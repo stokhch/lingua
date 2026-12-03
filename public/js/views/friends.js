@@ -1,5 +1,6 @@
 // Друзья и дуэли: запросы в друзья, код для добавления, рейтинг среди друзей, вызов друга на дуэль по словам.
 import { store } from '../store.js';
+import { avatarHtml } from '../avatar.js';
 import { esc, $, $$, icon, toast, modal, shuffle, plural } from '../ui.js';
 import * as G from '../game.js';
 import { L, LANGS } from '../lang.js';
@@ -53,7 +54,7 @@ export function renderFriends(main) {
     <section class="band">
       <h2>Рейтинг друзей за неделю</h2>
       ${friends.length ? `<ol class="leaders friends">${table.map((f, i) => `<li class="${f.isMe ? 'me' : ''}"><span class="pos">${i + 1}</span>
-        <div class="fr-name"><b>${esc(f.name)}${f.isMe ? ' (вы)' : ''}</b><span>${esc(rankFor(f.level).title)} · ур. ${f.level} · ${LANGS[f.lang]?.code || ''} · ${ago(f.active)}</span></div>
+        <div class="fr-name fr-who">${avatarHtml(f, 36)}<div><b>${esc(f.name)}${f.isMe ? ' (вы)' : ''}</b><span>${esc(rankFor(f.level).title)} · ур. ${f.level} · ${LANGS[f.lang]?.code || ''} · ${ago(f.active)}</span></div></div>
         <span title="Дней подряд">${icon('fire')}${f.streak}</span><span class="num">${f.week} XP</span>
         ${f.isMe ? '<span></span>' : `<span class="fr-act"><a class="icon-btn" href="#messages-${esc(f.code)}" title="Написать" aria-label="Написать ${esc(f.name)}">${icon('mail')}</a><button class="btn small" data-duel="${esc(f.code)}" data-name="${esc(f.name)}">Дуэль</button><button class="icon-btn" data-rm="${esc(f.code)}" data-name="${esc(f.name)}" title="Удалить из друзей" aria-label="Удалить ${esc(f.name)} из друзей">${icon('x')}</button></span>`}</li>`).join('')}</ol>`
         : `<div class="empty"><p>Пока никого. Найдите ученика во <a href="#students">«Всех учениках»</a> и отправьте запрос в друзья, либо поделитесь ссылкой-приглашением или кодом <b>${esc(code)}</b>.</p></div>`}
@@ -98,7 +99,7 @@ export function renderFriends(main) {
   return () => { alive = false; };
 }
 
-const reqRow = (r, actions) => `<li><span class="ava">${esc(r.name.slice(0, 1).toUpperCase())}</span>
+const reqRow = (r, actions) => `<li>${avatarHtml(r, 40)}
   <div class="fr-name"><b>${esc(r.name)}</b><span>${esc(rankFor(r.level).title)} · ур. ${r.level} · ${LANGS[r.lang]?.code || ''} · ${r.week} XP за неделю${r.classmate ? ' · из вашего класса' : ''}</span></div>
   <span class="fr-act row gap">${actions}</span></li>`;
 
@@ -108,7 +109,7 @@ function duelCard(d) {
   const theirs = d.theirs?.score !== undefined ? `${d.theirs.score}/${d.n} · ${fmtTime(d.theirs.ms)}` : d.theirs?.played ? 'сыграл(а), счёт откроется после вашей игры' : 'ещё не сыграл(а)';
   const res = d.result === 'win' ? '<em class="win">Победа</em>' : d.result === 'lose' ? '<em class="lose">Поражение</em>' : d.result === 'draw' ? '<em>Ничья</em>' : '';
   return `<div class="duel ${d.result || (d.mine ? 'wait' : 'todo')}">
-    <div class="duel-head"><b>${esc(d.opponent.name)}</b><span class="lv">${esc(lang)}</span>${res}</div>
+    <div class="duel-head">${avatarHtml(d.opponent, 28)}<b>${esc(d.opponent.name)}</b><span class="lv">${esc(lang)}</span>${res}</div>
     <div class="duel-score"><span>Вы: <b>${mine}</b></span><span>${esc(d.opponent.name)}: <b>${theirs}</b></span></div>
     ${!d.mine ? `<button class="btn" data-play="${d.id}">${icon('bolt')} Принять вызов · ${d.n} слов</button>` : ''}
     ${d.words && d.mine ? `<details><summary>Слова дуэли</summary><p class="muted small">${d.words.map(w => `${esc(w.w)} — ${esc(w.t)}`).join(' · ')}</p></details>` : ''}

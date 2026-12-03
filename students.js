@@ -3,6 +3,7 @@
 // Показываем только имя и учебные цифры (никаких e-mail). Кто включил в профиле «скрыть меня»
 // (state.hideFromAll), в списке не виден другим; себя ученик видит всегда, с пометкой.
 import { levelOf } from './social.js';
+import { avatarView } from './avatar.js';
 
 const DAY = 86400000;
 const LIMIT = 500;
@@ -31,7 +32,7 @@ export function studentRow(u, weekXp, now = Date.now()) {
   const s = u.state || {};
   const xp = s.xp || 0;
   return {
-    id: u.id, name: u.name, xp, level: levelOf(xp), week: weekXp(s), streak: currentStreak(s, now), best: s.bestStreak || 0,
+    id: u.id, name: u.name, avatar: avatarView(s), xp, level: levelOf(xp), week: weekXp(s), streak: currentStreak(s, now), best: s.bestStreak || 0,
     active: s.lastActive || null, since: u.createdAt || s.createdAt || null, hidden: !!s.hideFromAll, langs: languagesOf(s)
   };
 }

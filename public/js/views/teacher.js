@@ -3,6 +3,7 @@
 //   #class-<id>     — панель учителя по классу
 //   #join-<КОД>     — приглашение в класс: ученик видит, что увидит учитель, и сам даёт согласие
 import { store } from '../store.js';
+import { avatarHtml } from '../avatar.js';
 import { esc, $, $$, icon, toast, modal, plural } from '../ui.js';
 import * as G from '../game.js';
 import { LANGS } from '../lang.js';
@@ -44,7 +45,7 @@ function board(rows, fmt, { goal = 0, empty = 'В классе пока нет �
   const top = Math.max(1, ...rows.map(r => r.score), goal);
   return `<ol class="leaders class-board">${rows.map(r => `<li class="${r.me ? 'me' : ''}${goal && r.score >= goal ? ' goal-hit' : ''}">
     <span class="pos">${r.pos <= 3 && r.score > 0 ? ['🥇', '🥈', '🥉'][r.pos - 1] : r.pos}</span>
-    <div class="fr-name"><b>${esc(r.name)}${r.me ? ' (вы)' : ''}</b><i class="bar"><i style="width:${Math.round((r.score / top) * 100)}%"></i></i></div>
+    <div class="fr-name fr-who">${avatarHtml(r, 32)}<div><b>${esc(r.name)}${r.me ? ' (вы)' : ''}</b><i class="bar"><i style="width:${Math.round((r.score / top) * 100)}%"></i></i></div></div>
     ${r.streak !== undefined ? `<span title="Дней подряд">${icon('fire')}${r.streak}</span>` : '<span></span>'}
     <span class="num">${fmt(r.score)}${goal && r.score >= goal ? ' ✓' : ''}</span></li>`).join('')}</ol>`;
 }

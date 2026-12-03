@@ -1,6 +1,7 @@
 // «Все ученики»: прогресс всех зарегистрированных пользователей — имя, звание, уровень, опыт, стрик и языки.
 // E-mail не показывается; скрыть себя можно в профиле.
 import { store } from '../store.js';
+import { avatarHtml } from '../avatar.js';
 import { esc, $, $$, icon, plural } from '../ui.js';
 import * as G from '../game.js';
 import { LANGS } from '../lang.js';
@@ -43,9 +44,9 @@ export function renderStudents(main) {
         ${langs.length > 1 ? `<select data-v="lang" aria-label="Язык"><option value="all">Все языки</option>${langs.map(id => `<option value="${id}" ${V.lang === id ? 'selected' : ''}>${esc(LANGS[id].name)}</option>`).join('')}</select>` : ''}
       </div>
       ${list.length ? `<ol class="leaders students">${list.map((s, i) => `<li class="${s.me ? 'me' : ''}"><span class="pos">${i + 1}</span>
-        <div class="fr-name"><b>${esc(s.name)}${s.me ? ' (вы)' : ''}</b><span>${esc(rankFor(s.level).title)} · ур. ${s.level} · ${ago(s.active)}</span>
+        <div class="fr-name fr-who">${avatarHtml(s, 36)}<div><b>${esc(s.name)}${s.me ? ' (вы)' : ''}</b><span>${esc(rankFor(s.level).title)} · ур. ${s.level} · ${ago(s.active)}</span>
           <span class="st-langs">${s.langs.map(l => `<i title="${esc(LANGS[l.id]?.name || l.id)}: ${l.words} ${plural(l.words, 'слово', 'слова', 'слов')}, изучено ${l.known}, текстов ${l.texts}">${esc(LANGS[l.id]?.code || l.id)}${l.level ? ' ' + esc(l.level) : ''} · ${l.words} ${plural(l.words, 'слово', 'слова', 'слов')}</i>`).join('')}</span>
-          ${s.pid ? `<span class="st-act">${reqButton(s.rel, s.pid, s.name)}</span>` : ''}</div>
+          ${s.pid ? `<span class="st-act">${reqButton(s.rel, s.pid, s.name)}</span>` : ''}</div></div>
         <span title="Дней подряд (рекорд ${s.best})">${icon('fire')}${s.streak}</span>
         <span class="num" title="Опыт за неделю">${s.week} XP</span>
         <span class="num total" title="Опыт всего">${s.xp}</span></li>`).join('')}</ol>`
