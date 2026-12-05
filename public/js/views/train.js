@@ -3,7 +3,7 @@
 import { store } from '../store.js';
 import { esc, $, $$, icon, shuffle, plural, mascot } from '../ui.js';
 import * as G from '../game.js';
-import { speak, canSpeak } from '../speech.js';
+import { speak, autoSpeak, canSpeak } from '../speech.js';
 import { GRADES, intervalLabel } from '../srs.js';
 import { L, lower, fold, same, lettersOnly, keysBar, translitHtml, dirAttr } from '../lang.js';
 import { EXTRA, EXTRA_INFO, extraPlan, EXTRA_QUESTIONS } from './train-extra.js';
@@ -143,7 +143,7 @@ export function renderTraining(main, kind) {
     fb.className = 'feedback ' + (ok ? 'ok' : 'bad');
     fb.innerHTML = `${icon(ok ? 'check' : 'x')}<div><b>${esc(word.w)}</b>${translitHtml(word.w)} — ${esc(word.t)}${extra}</div><button class="btn" id="next">Дальше</button>`;
     stage.append(fb);
-    if (!word.silent) speak(word.w, store.state.rate);
+    if (!word.silent) autoSpeak(word.w, store.state.rate);
     streak = ok ? streak + 1 : 0;
     const cheer = ok && streak % 5 === 0 && i < steps.length - 1;
     if (cheer) kirpiSay('streak', true);
@@ -197,7 +197,7 @@ export function renderTraining(main, kind) {
 }
 
 export const QUESTIONS = {
-  wt(stage, word, answer) { choice(stage, word, 't', answer, `<button class="big-word say">${esc(word.w)}${translitHtml(word.w)} ${icon('sound')}</button>`); speak(word.w, store.state.rate); },
+  wt(stage, word, answer) { choice(stage, word, 't', answer, `<button class="big-word say">${esc(word.w)}${translitHtml(word.w)} ${icon('sound')}</button>`); autoSpeak(word.w, store.state.rate); },
   tw(stage, word, answer) { choice(stage, word, 'w', answer, `<div class="big-word">${esc(word.t)}</div>`); },
 
   au(stage, word, answer) {
@@ -206,7 +206,7 @@ export const QUESTIONS = {
       ${can ? `<button class="play say" aria-label="Прослушать ещё раз">${icon('sound')}</button><p class="muted center">Напишите услышанное слово</p>` : `<div class="big-word">${esc(word.t)}</div><p class="muted center">Озвучка недоступна ${L().tts ? 'в этом браузере' : 'для этого языка'} — напишите слово по переводу</p>`}
       <form class="type-form"><input id="typed" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Слово"><button class="btn">Проверить</button></form>
       ${keysBar()}<button class="link" id="hint">Подсказка: показать перевод</button>`;
-    if (can) { speak(word.w, store.state.rate); $('.say', stage).onclick = () => speak(word.w, store.state.rate * 0.8); }
+    if (can) { autoSpeak(word.w, store.state.rate); $('.say', stage).onclick = () => speak(word.w, store.state.rate * 0.8); }
     $('#hint').onclick = e => { e.target.textContent = word.t; };
     $('#typed').focus();
     $('.type-form', stage).onsubmit = e => {
@@ -257,7 +257,7 @@ export const QUESTIONS = {
       </div>
       <button class="btn big" id="flip">Показать перевод</button>
       <div class="grades" hidden>${GRADES.map(g => `<button class="opt grade g${g.id}" data-g="${g.id}"><b>${g.label}</b><span>${intervalLabel(word.srs, g.id)}</span></button>`).join('')}</div>`;
-    speak(word.w, store.state.rate);
+    autoSpeak(word.w, store.state.rate);
     $('.say', stage).onclick = e => { e.stopPropagation(); speak(word.w, store.state.rate); };
     const flip = () => { $('.back', stage).hidden = false; $('#flip').remove(); $('.grades', stage).hidden = false; $('.grade.g2', stage).focus(); };
     $('#flip').onclick = flip;

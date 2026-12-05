@@ -3,7 +3,8 @@
 // кнопка «Послушать» читает поздравление голосом, «Музыка» играет праздничную мелодию (js/holiday-music.js),
 // «Поздравить» запускает салют. Открытку можно скрыть
 // крестиком — до следующего праздника.
-import { esc } from './ui.js';
+import { esc, toast } from './ui.js';
+import { store } from './store.js';
 import { L } from './lang.js';
 import { canSpeak, speak } from './speech.js';
 import { fanfare } from './sfx.js';
@@ -99,6 +100,7 @@ export function bindHolidayCard(root) {
   if (music) {
     music.onclick = () => {
       if (music.getAttribute('aria-pressed') === 'true') return stop();
+      if (store.state?.mute) return toast('Звук выключен — включите его кнопкой с динамиком вверху');
       setPlaying(!!playTune(tuneFor(sec.dataset.holiday), () => setPlaying(false)));
     };
     // ушли с главной — музыка замолкает

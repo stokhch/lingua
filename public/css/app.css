@@ -1378,3 +1378,8 @@ a.avatar.av-link{display:inline-grid;flex:none;padding:0;margin:0 2px;width:auto
 .tp-say .cheer{align-items:center;margin:0}
 .trainer-pim.jump.big .tp-say .cheer-ru{color:#5a4300}
 .chest-cheer{margin:4px 0 0;font-size:20px;text-align:center}.chest-cheer .cheer{align-items:center;margin:0}
+/* Кнопка звука в шапке */
+.pill.sound{border:0;font:inherit;color:inherit;cursor:pointer;padding:6px 8px}
+.pill.sound .ic{width:18px;height:18px}
+.pill.sound:hover{filter:brightness(1.15)}
+.pill.sound.off{color:var(--muted)}

@@ -3,6 +3,8 @@ import { lianas, fernBush, fernRow } from './jungle.js';
 import { sideScenery, postcard } from './scenery.js';
 import { store } from './store.js';
 import { esc, $, $$, icon, mascot, toast, modal, plural, setMascotWear } from './ui.js';
+import { hush } from './speech.js';
+import { stopTune } from './holiday-music.js';
 import { isRareBadge, rareAttrs } from './kudos.js';
 import { badgeArt } from './badge-art.js';
 import { badgeSummary } from './badge-summary.js';
@@ -68,6 +70,7 @@ function shell() {
     <a class="logo" href="#home" aria-label="Лингва — на главную">${mascot('happy', 40)}<span>Лингва</span></a>
     <nav class="nav" aria-label="Разделы">${navHtml()}</nav>
     <div class="hud">
+      <button class="pill sound" id="hud-sound" type="button"></button>
       <button class="pill lang" id="hud-lang" title="Изучаемый язык — сменить" aria-label="Сменить изучаемый язык">${icon('globe')}<b></b></button>
       <a class="pill streak" href="#progress" title="Дней подряд — открыть прогресс">${icon('fire')}<b id="hud-streak">0</b></a>
       <a class="pill xp" id="hud-xpbar" href="#progress" title="Опыт за сегодня / цель — открыть прогресс">${icon('star')}<span class="xb" aria-hidden="true"><i class="xb-fill"></i></span><b id="hud-xp">0</b></a>
@@ -86,6 +89,7 @@ function shell() {
   sceneLang = null;
   store.on(updateHud);
   $('#hud-lang').onclick = pickLang;
+  $('#hud-sound').onclick = toggleSound;
   $('#hud-auth').onclick = authAction;
   updateHud();
   watchUnread();
@@ -134,8 +138,30 @@ function authAction() {
   if (store.mode === 'server') logoutNow();
   else { location.hash = ''; renderAuth(); }
 }
+// Кнопка с динамиком в шапке: выключает и включает все звуки сайта — фанфары, песенку Кирпи,
+// его возгласы, праздничную музыку и автоматическую озвучку слов. Кнопки «Прослушать» звучат всегда.
+// Выбор хранится в профиле (store.state.mute) — тот же флажок, что в настройках.
+function soundBtn() {
+  const b = $('#hud-sound'); if (!b) return;
+  const on = soundOn();
+  b.innerHTML = icon(on ? 'sound' : 'mute');
+  b.classList.toggle('off', !on);
+  b.setAttribute('aria-pressed', on ? 'false' : 'true');
+  b.title = on ? 'Звук включён — нажмите, чтобы выключить' : 'Звук выключен — нажмите, чтобы включить';
+  b.setAttribute('aria-label', on ? 'Выключить звук' : 'Включить звук');
+}
+function toggleSound() {
+  const s = store.state; if (!s) return;
+  if (s.mute) delete s.mute; else { s.mute = true; hush(); stopTune(); }
+  store.save(); soundBtn();
+  toast(s.mute ? 'Звук выключен. Слова можно прослушать кнопкой с динамиком' : 'Звук включён');
+  if (!s.mute) fanfare('chime');
+  const set = $('#settings input[name=sound]'); if (set) set.checked = !s.mute;
+}
+
 function updateHud() {
   if (!store.state || !$('#hud-xp')) return;
+  soundBtn();
   $('#hud-lang b').textContent = L().code;
   if (sceneLang !== L().id) { sceneLang = L().id; $('#scenery').innerHTML = sideScenery(sceneLang); $('#postcard').innerHTML = postcard(sceneLang); }
   document.body.classList.toggle('no-tts', !L().tts);
@@ -287,7 +313,7 @@ function pimSings(pic, mood) {
     busy = true;
     const svg = pic.querySelector('.mascot');
     const len = sing();
-    if (!soundOn()) toast('Звук выключен в профиле — Кирпи поёт беззвучно');
+    if (!soundOn()) toast('Звук выключен — Кирпи поёт беззвучно');
     if (svg) svg.outerHTML = mascot('sing', 150);
     pic.classList.add('singing');
     const notes = [];
@@ -489,7 +515,7 @@ function renderProfile(main, param = '') {
       <label>Дневная цель<select name="goal">${[20, 50, 100, 150, 250].map(g => `<option value="${g}" ${g === s.goal ? 'selected' : ''}>${g} XP — ${g <= 20 ? 'спокойно' : g <= 50 ? 'обычно' : g <= 100 ? 'серьёзно' : 'интенсив'}</option>`).join('')}</select></label>
       <label>Изучаемый язык<select name="lang">${Object.values(LANGS).map(l => `<option value="${l.id}" ${l.id === L().id ? 'selected' : ''}>${l.name}</option>`).join('')}</select></label>
       <label>Скорость озвучки<select name="rate">${[[0.7, 'медленно'], [0.9, 'обычно'], [1.1, 'быстро']].map(([v, t]) => `<option value="${v}" ${v === s.rate ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-      <label class="check"><input type="checkbox" name="sound" ${s.mute ? '' : 'checked'}> Звуки: фанфары за выполненные задания</label>
+      <label class="check"><input type="checkbox" name="sound" ${s.mute ? '' : 'checked'}> Звук: фанфары, песенка и возгласы Кирпи, музыка и автоматическая озвучка слов</label>
       ${store.mode === 'server' ? `<label class="check"><input type="checkbox" name="shown" ${s.hideFromAll ? '' : 'checked'}> Показывать мой прогресс в списке «Все ученики» и рейтинге недели (видны только имя и учебные цифры)</label>` : ''}
       <button class="btn" type="submit">Сохранить</button>
     </form>

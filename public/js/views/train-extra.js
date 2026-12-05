@@ -2,7 +2,7 @@
 import { store } from '../store.js';
 import { esc, $, $$, icon, shuffle, plural } from '../ui.js';
 import * as G from '../game.js';
-import { speak, canSpeak } from '../speech.js';
+import { speak, autoSpeak, canSpeak } from '../speech.js';
 import { L, lower, fold, lettersOnly, keysBar, cellForm, translitHtml, dirAttr } from '../lang.js';
 import { distractors } from './train.js';
 import { buildCrossword } from '../crossword.js';
@@ -71,7 +71,7 @@ export const EXTRA_QUESTIONS = {
       <p class="muted center">Знакомство со словом</p>
       <div class="flash"><button class="big-word say">${esc(word.w)}${translitHtml(word.w)} ${icon('sound')}</button><div class="tr">${esc(word.t)}</div>${word.ctx ? `<p class="ctx">${esc(word.ctx)}</p>` : ''}</div>
       <button class="btn big" id="got">Запомнил(а)</button>`;
-    speak(word.w, store.state.rate);
+    autoSpeak(word.w, store.state.rate);
     $('.say', stage).onclick = () => speak(word.w, store.state.rate);
     $('#got').focus();
     $('#got').onclick = next;
@@ -131,7 +131,7 @@ export const EXTRA_QUESTIONS = {
       <form class="type-form wide"><input id="typed" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Фраза"><button class="btn">Проверить</button></form>${keysBar()}
       ${can ? '<button class="link" id="hint">Подсказка: перевод фразы</button>' : ''}`;
     if (can) {
-      speak(word.w, store.state.rate);
+      autoSpeak(word.w, store.state.rate);
       $('.say', stage).onclick = () => speak(word.w, store.state.rate);
       $('#slow').onclick = () => speak(word.w, 0.6);
       $('#hint').onclick = e => { e.target.textContent = word.t; };
@@ -188,7 +188,7 @@ function fall(main) {
     const ok = val === item.t; n++;
     G.recordAnswer(ok);
     $$('.opt', fo).forEach(b => { b.disabled = true; if (b.dataset.v === item.t) b.classList.add('right'); else if (b.dataset.v === val) b.classList.add('wrong'); });
-    if (ok) { score++; dur = Math.max(2600, dur * 0.94); fw.classList.add('ok'); fanfare('catch'); speak(item.w, store.state.rate); }
+    if (ok) { score++; dur = Math.max(2600, dur * 0.94); fw.classList.add('ok'); fanfare('catch'); autoSpeak(item.w, store.state.rate); }
     else { lives--; fw.classList.add('bad'); hearts(); }
     $('#fs').textContent = score;
     timer = setTimeout(nextWord, ok ? 500 : 1300);
