@@ -3,7 +3,7 @@
 import { store } from '../store.js';
 import { esc, $, $$, icon, shuffle } from '../ui.js';
 import * as G from '../game.js';
-import { speak, canSpeak } from '../speech.js';
+import { speak, autoSpeak, canSpeak } from '../speech.js';
 import { L, lower, lettersOnly, translitHtml, dirAttr } from '../lang.js';
 import { distractors } from './train.js';
 import { spokenMatch, cleanRu, ruTokens, sameTokens } from '../drill-check.js';
@@ -89,7 +89,7 @@ export const MIX_QUESTIONS = {
       </div>`;
     $('.pairs', stage).onclick = e => {
       const b = e.target.closest('.pair'); if (!b || b.disabled) return;
-      if (b.dataset.side === 'l') speak(group[b.dataset.k].w, store.state.rate);
+      if (b.dataset.side === 'l') autoSpeak(group[b.dataset.k].w, store.state.rate);
       if (!sel || sel.dataset.side === b.dataset.side) { sel?.classList.remove('sel'); sel = b; b.classList.add('sel'); return; }
       const a = sel; sel = null; a.classList.remove('sel');
       if (a.dataset.k === b.dataset.k) {
@@ -111,7 +111,7 @@ export const MIX_QUESTIONS = {
       <div class="row gap center"><button class="play say" aria-label="Прослушать">${icon('sound')}</button><button class="btn ghost" id="slow">Медленнее</button></div>
       <p class="muted center">Какое слово прозвучало?</p>
       <div class="opts"${dirAttr()}>${opts.map((o, k) => `<button class="opt" data-v="${esc(o)}"><i>${k + 1}</i>${esc(o)}${translitHtml(o)}</button>`).join('')}</div>`;
-    speak(word.w, store.state.rate);
+    autoSpeak(word.w, store.state.rate);
     $('.say', stage).onclick = () => speak(word.w, store.state.rate);
     $('#slow').onclick = () => speak(word.w, 0.6);
     $('.opts', stage).onclick = e => {
@@ -145,7 +145,7 @@ export const MIX_QUESTIONS = {
       <div class="row gap center"><button class="btn ghost" id="clear">Сбросить</button><button class="btn" id="check" disabled>Проверить</button></div>`;
     const all = [...target, ...extra];
     const line = $('#line', stage), pool = $('#pool', stage);
-    speak(word.w, store.state.rate);
+    autoSpeak(word.w, store.state.rate);
     $('.say', stage).onclick = () => speak(word.w, store.state.rate);
     const draw = () => {
       line.innerHTML = picked.map((k, n) => `<button class="tile word-tile in" data-n="${n}">${esc(all[k])}</button>`).join('');
