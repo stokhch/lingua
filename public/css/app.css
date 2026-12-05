@@ -1378,6 +1378,36 @@ a.avatar.av-link{display:inline-grid;flex:none;padding:0;margin:0 2px;width:auto
 .tp-say .cheer{align-items:center;margin:0}
 .trainer-pim.jump.big .tp-say .cheer-ru{color:#5a4300}
 .chest-cheer{margin:4px 0 0;font-size:20px;text-align:center}.chest-cheer .cheer{align-items:center;margin:0}
+/* Лавка Кирпи: полки «можно купить», «копим», «мои», «редкие» */
+.shop{max-width:680px;text-align:left}
+.shop-head{display:flex;align-items:center;gap:14px}.shop-head h2{margin:0}.shop-head p{margin:.25em 0 0}.shop-head .mascot{flex:none}
+.shop-coins{font-size:18px;font-weight:800}.shop-coins .coin-ic{width:20px;height:20px;vertical-align:-4px}
+.shop h3{margin:16px 0 6px;font-size:17px}
+.shop-hint{font-size:13px;margin:4px 0 8px}
+.shop-note{display:flex;align-items:center;gap:10px;margin:12px 0 0;padding:10px 14px;border-radius:16px;background:light-dark(#e8f5e9,#1f3a24);border:2px solid light-dark(#81c784,#3c7a44);font-weight:700;animation:loot-up .4s ease-out both}
+.shop-note svg{flex:none}
+.shop-empty{margin:14px 0 0;padding:10px 14px;border-radius:14px;background:var(--bg2);font-weight:700}
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px;max-height:none}
+.shop-card{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 8px;border:2px solid var(--line);border-radius:16px;background:var(--card);text-align:center;font-size:13px;line-height:1.2}
+.shop-card b{font-size:14px;min-height:2.4em;display:flex;align-items:center}
+.shop-card.now{border-color:var(--sun);background:light-dark(#fffaf0,#2f2a14)}
+.shop-card.on{border-color:var(--gold)}
+.shop-card em{font-style:normal;font-size:12px;color:var(--gold-ink);font-weight:800;margin-top:-4px}
+.shop-card.later .gift-ic,.shop-card.rare .gift-ic{filter:grayscale(1) opacity(.45)}
+.shop-card.rare{border-style:dashed;border-color:light-dark(#c9a2f0,#7c5aa6)}
+.shop-card .need{font-weight:800;color:var(--muted);font-size:13px}
+.shop-card .btn{width:100%;justify-content:center;white-space:nowrap}
+.shop .coin-ic{width:16px;height:16px;vertical-align:-3px}
+.shop .row-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.shop-btn{margin-top:6px}.shop-btn .gift-ic{vertical-align:-6px}
+.gift-offer.quiet{border-width:2px;border-style:dashed;padding:10px 16px}
+.gift-offer.quiet>.coin-ic{width:34px;height:34px;flex:none}
+.gift-offer .row-btns .link{align-self:center}
+@media (max-width:520px){.shop-grid{grid-template-columns:repeat(2,1fr)}.shop-head .mascot{width:64px;height:64px}.shop .row-btns .btn{flex:1}}
+.modal:has(.shop){width:min(720px,100%);max-height:calc(100dvh - 32px);overflow-y:auto;padding-bottom:0}
+.shop .row-btns{position:sticky;bottom:0;padding:12px 0 18px;background:linear-gradient(transparent,var(--card) 30%)}
+@media (max-width:560px){.gift-offer .row-btns .btn{flex:1 1 40%;white-space:nowrap}
+  .apple-shop{flex-wrap:wrap}.apple-shop>.btn{flex:1 1 100%;justify-content:center}}
 /* Кнопка звука в шапке */
 .pill.sound{border:0;font:inherit;color:inherit;cursor:pointer;padding:6px 8px}
 .pill.sound .ic{width:18px;height:18px}

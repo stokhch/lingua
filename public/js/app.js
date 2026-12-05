@@ -10,6 +10,7 @@ import { badgeArt } from './badge-art.js';
 import { badgeSummary } from './badge-summary.js';
 import { wearSvg } from './gifts.js';
 import { giftOfferCard, bindGiftOffer } from './gift-offer.js';
+import { openShop } from './shop.js';
 import { COIN } from './fx.js';
 import * as G from './game.js';
 import { renderDictionary, renderSets, renderSet } from './views/dictionary.js';
@@ -74,7 +75,7 @@ function shell() {
       <button class="pill lang" id="hud-lang" title="Изучаемый язык — сменить" aria-label="Сменить изучаемый язык">${icon('globe')}<b></b></button>
       <a class="pill streak" href="#progress" title="Дней подряд — открыть прогресс">${icon('fire')}<b id="hud-streak">0</b></a>
       <a class="pill xp" id="hud-xpbar" href="#progress" title="Опыт за сегодня / цель — открыть прогресс">${icon('star')}<span class="xb" aria-hidden="true"><i class="xb-fill"></i></span><b id="hud-xp">0</b></a>
-      <a class="pill coins" href="#path" title="Монетки — за шаги тропы и сундуки. На них покупают подарки для Кирпи">${COIN}<b id="hud-coins">0</b></a>
+      <a class="pill coins" href="#path" id="hud-shop" title="Монетки — за шаги тропы, сундуки и тренировки. Нажмите, чтобы открыть лавку Кирпи и купить подарок" aria-label="Монетки: открыть лавку Кирпи">${COIN}<b id="hud-coins">0</b></a>
       <a class="pill msg" href="#friends" title="Запросы в друзья" id="hud-fr" aria-label="Запросы в друзья" hidden>${icon('heart')}<b>0</b></a>
       <a class="pill msg" href="#feed" title="Лента событий друзей" id="hud-feed" aria-label="Лента событий друзей" hidden>${icon('trophy')}<b>0</b></a>
       <a class="pill msg" href="#messages" title="Сообщения" id="hud-msg" aria-label="Сообщения" hidden>${icon('mail')}<b hidden>0</b></a>
@@ -91,6 +92,7 @@ function shell() {
   $('#hud-lang').onclick = pickLang;
   $('#hud-sound').onclick = toggleSound;
   $('#hud-auth').onclick = authAction;
+  $('#hud-shop').onclick = e => { e.preventDefault(); openShop({ onChange: route }); };
   updateHud();
   watchUnread();
 }
@@ -396,7 +398,7 @@ function renderHome(main) {
   bindLevelUp(main, () => renderHome(main));
   pimSings($('.hero-pic'), mood);
   bindHolidayCard(main);
-  bindGiftOffer(main, () => renderHome(main));
+  bindGiftOffer(main, () => renderHome(main), () => openShop({ onChange: () => renderHome(main) }));
   $('#buy-apple') && ($('#buy-apple').onclick = () => {
     if (!G.buyApple()) return toast(`Нужно ${APPLE_PRICE} монеток`);
     fanfare('step'); toast('Кирпи хрумкает яблоко. Спасибо!', 'xp');

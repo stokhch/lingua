@@ -4,14 +4,14 @@ import { esc, $, $$, icon, plural, toast, modal, mascot, setMascotWear } from '.
 import * as G from '../game.js';
 import { L, LANGS, switchLang } from '../lang.js';
 import { buildTrail, chunkWords, migrateChests, TRACKS, availableTracks, pickTrack, trackOf } from '../trail.js';
-import { GIFTS, giftById, giftIcon, pickGift, wearSvg, BONUS_XP, STEP_COINS, CHEST_COINS, GOLD_COINS, GIFT_PRICE, CHEAP_PRICE, giftPrice } from '../gifts.js';
+import { GIFTS, giftById, giftIcon, pickGift, wearSvg, BONUS_XP, STEP_COINS, CHEST_COINS, GOLD_COINS } from '../gifts.js';
 import { giftOfferCard, bindGiftOffer } from '../gift-offer.js';
+import { openShop } from '../shop.js';
 import { starShower, coinBurst, COIN } from '../fx.js';
 import { fanfare } from '../sfx.js';
 import { cheer } from '../cheer.js';
 import { hasPlacement, levelUpBanner, bindLevelUp } from './placement.js';
 import { sat } from '../pimfx.js';
-import { APPLE_PRICE, canBuyApple, apple } from '../pim.js';
 import { ensureDefs, chestSvg, bigItem, smallItem, use, stream, rnd } from '../trail-art.js';
 
 const ROW = 112, HEAD = 190, PAD = 30;
@@ -55,10 +55,10 @@ export function renderPath(main) {
         <div><b>${tr.done}<small>/${tr.total}</small></b><span>шагов пройдено</span><i class="bar"><i style="width:${tr.total ? (tr.done / tr.total) * 100 : 0}%"></i></i></div>
         <div><b>${tr.chestsOpened}<small>/${tr.chests}</small></b><span>сундуков открыто${tr.chestsReady ? ` · <em>${tr.chestsReady} ждёт!</em>` : ''}</span></div>
         <div class="langs">${Object.values(LANGS).map(l => `<button class="chip ${l.id === lang.id ? 'on' : ''}" data-l="${l.id}">${l.code}</button>`).join('')}</div>
-        <div><b>${GIFTS.filter(g => s.gifts[g.id]).length}<small>/${GIFTS.length}</small></b><span><button class="link" id="gifts-open">подарков Кирпи</button> · ${COIN} ${s.coins || 0}</span></div>
+        <div><b>${GIFTS.filter(g => s.gifts[g.id]).length}<small>/${GIFTS.length}</small></b><span>подарков Кирпи · ${COIN} ${s.coins || 0}</span><button class="btn small shop-btn" id="gifts-open">${giftIcon('bowtie', 22)} Лавка Кирпи</button></div>
       </div>
       ${nextChestBar(tr.nextChest)}
-      ${giftOfferCard()}
+      ${giftOfferCard(false)}
       ${tr.current ? `<button class="btn" id="to-current">${icon('star')} К текущему шагу</button>` : ''}
     </section>
     <section class="band trail-band"><div class="trail" id="trail"></div></section>`;
@@ -131,7 +131,7 @@ export function renderPath(main) {
     const toCurrent = (smooth = true) => $('.node.current', box)?.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' });
     $('#to-current') && ($('#to-current').onclick = () => toCurrent());
     $('#gifts-open').onclick = () => giftsModal();
-    bindGiftOffer(main, () => { cleanupRo(); toCurrentFn = draw(); });
+    bindGiftOffer(main, () => { cleanupRo(); toCurrentFn = draw(); }, () => giftsModal());
     celebrateSteps(lang, track, tr);
     bindLevelUp(main, () => { cleanupRo(); toCurrentFn = draw(); });
     $$('[data-track]', main).forEach(b => b.onclick = () => {
@@ -228,41 +228,8 @@ export function renderPath(main) {
     cleanupRo(); toCurrentFn = draw();
   }
 
-  // Коллекция подарков: полученные можно надеть, обычные — купить за монетки, редкие — только в золотых сундуках
-  function giftsModal() {
-    const coins = s.coins || 0;
-    const cell = g => {
-      const got = !!s.gifts[g.id], on = s.kirpiWear === g.id, buy = !got && !g.rare;
-      const p = giftPrice(g);
-      const act = got ? `data-wear="${g.id}"` : buy ? `data-buy="${g.id}"${coins < p ? ' disabled' : ''}` : 'disabled';
-      return `<button class="gift-cell${got ? '' : ' locked'}${on ? ' on' : ''}${g.rare ? ' rare' : ''}" ${act} aria-pressed="${on}">
-        ${giftIcon(g.id, 56)}<span>${got ? esc(g.name) : g.rare ? 'Редкий: из золотого сундука' : `${esc(g.name)}`}</span>
-        ${on ? '<em>надето</em>' : buy ? `<em class="price">${COIN} ${p}</em>` : ''}</button>`;
-    };
-    const have = GIFTS.filter(g => s.gifts[g.id]).length;
-    modal(`<div class="gifts-modal"><div class="gm-head">${mascot('happy', 96)}<div><h2>Лавка Кирпи</h2>
-      <p class="muted">Собрано ${have} из ${GIFTS.length} · у вас ${COIN} <b>${coins}</b> монеток. Нажмите на подарок, чтобы надеть его или снять. Подарочки попроще стоят ${CHEAP_PRICE} монеток, обычные подарки — ${GIFT_PRICE}, а редкие лежат только в золотых сундуках.</p></div></div>
-      <div class="apple-shop">${apple(1, 40)}<div><b>Яблоко для Кирпи</b><span class="muted">${canBuyApple(coins, sat()) ? `Сразу в миску, за ${COIN} ${APPLE_PRICE}` : sat().xp >= sat().goal ? 'Миска сегодня уже полная' : `Стоит ${COIN} ${APPLE_PRICE} монеток`}</span></div>
-        <button class="btn small" data-apple${canBuyApple(coins, sat()) ? '' : ' disabled'}>Купить</button></div>
-      <div class="gift-grid">${GIFTS.map(cell).join('')}</div><button class="btn" data-close>Готово</button></div>`,
-      (m, close) => {
-        $$('[data-wear]', m).forEach(b => b.onclick = () => { close(); wear(b.dataset.wear); giftsModal(); });
-        $('[data-apple]', m).onclick = e => {
-          if (!G.buyApple()) return toast(`Нужно ${APPLE_PRICE} монеток`);
-          fanfare('step'); starShower(e.currentTarget, { count: 16 });
-          toast('Кирпи хрумкает яблоко. Спасибо!', 'xp');
-          close(); cleanupRo(); toCurrentFn = draw(); giftsModal();
-        };
-        $$('[data-buy]', m).forEach(b => b.onclick = () => {
-          const g = giftById(b.dataset.buy);
-          if (!G.spendCoins(giftPrice(g))) return toast(`Нужно ${giftPrice(g)} монеток`);
-          s.gifts[g.id] = Date.now(); delete s.giftOfferSkip; store.save();
-          fanfare('chest'); starShower(b, { count: 28, gold: true });
-          toast(`Куплено: ${g.name}`, 'xp');
-          close(); wear(g.id); giftsModal();
-        });
-      });
-  }
+  // Лавка: покупка подарков и яблок (окно общее для всего сайта — shop.js)
+  function giftsModal() { openShop({ onChange: () => { cleanupRo(); toCurrentFn = draw(); } }); }
 
   function nodeSheet(it) {
     if (!it) return;
