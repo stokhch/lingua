@@ -206,8 +206,8 @@ function wordTimeline(days) {
 
 // ---------- грамматика ----------
 function grammarBlock(now) {
-  const { lessons, g } = grammarState(now.getTime());
-  const x = D.grammarSummary(lessons, g, now.getTime()), plan = D.grammarPlan(lessons, g, now.getTime());
+  const { lessons, g, track } = grammarState(now.getTime());
+  const x = D.grammarSummary(lessons, g, now.getTime()), plan = D.grammarPlan(lessons, g, now.getTime(), track);
   const order = ['strong', 'solid', 'fresh', 'weak', 'new'];
   return `
   <div class="kpis small">

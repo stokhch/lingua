@@ -23,7 +23,7 @@ const dayNo = date => Math.round((noonOf(date) - noonOf(date.slice(0, 4) + '-01-
 const pl = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 12 || h > 14) ? b : c; };
 
 // Построить план. words — словарь текущего языка; gp — grammarPlan(); text — предложенный текст или null.
-export function buildPlan({ date, goal, words = {}, gp = null, text = null, now = Date.now() }) {
+export function buildPlan({ date, goal, track = null, words = {}, gp = null, text = null, now = Date.now() }) {
   const size = planSize(goal);
   const list = Object.entries(words);
   const fresh = list.filter(([, w]) => !w.srs).length;
@@ -47,7 +47,7 @@ export function buildPlan({ date, goal, words = {}, gp = null, text = null, now 
   if (gp && (size.both || odd)) {
     tasks.push({ id: 'grammar', target: 1, href: gp.href, icon: 'grammar',
       title: gp.kind === 'review' ? `Повторить ${gp.count === 1 ? 'правило' : 'правила'} грамматики` : gp.kind === 'lesson' ? `Урок: ${gp.lesson.title}` : 'Потренировать грамматику',
-      sub: gp.kind === 'review' ? `${gp.lesson.title}${gp.count > 1 ? ` и ещё ${gp.count - 1}` : ''}` : gp.kind === 'lesson' ? 'Следующий урок грамматики' : `Подтянуть правило: ${gp.lesson.title}` });
+      sub: gp.kind === 'review' ? `${gp.lesson.title}${gp.count > 1 ? ` и ещё ${gp.count - 1}` : ''}` : gp.kind === 'lesson' ? `Следующий урок грамматики${gp.lesson.level ? ' · ' + gp.lesson.level : ''}` : `Подтянуть правило: ${gp.lesson.title}` });
   }
   if (text && (size.both || !odd || !gp)) {
     tasks.push({ id: 'read', target: 1, href: `#read-${text.id}`, icon: 'read', textId: text.id,
@@ -57,7 +57,7 @@ export function buildPlan({ date, goal, words = {}, gp = null, text = null, now 
     tasks.push({ id: 'train', target: size.train, href: '#train', icon: 'bolt',
       title: `Пройти ${size.train} ${pl(size.train, 'тренировку', 'тренировки', 'тренировок')}`, sub: 'Любые: по словам, Спринт, Водопад, кроссворд' });
   }
-  return { date, goal, tasks };
+  return { date, goal, track, tasks };
 }
 
 // Сколько сделано по заданию. ctx: { words, readTexts, log, date }
@@ -74,10 +74,10 @@ export function progressOf(task, { words = {}, readTexts = {}, log = {}, date })
   return Math.min(task.target, n);
 }
 
-// План на сегодня: старый план заменяется новым днём; при смене цели задания пересобираются,
+// План на сегодня: старый план заменяется новым днём; при смене цели или тропы (уровня) задания пересобираются,
 // а отметки о наградах и счётчики дня сохраняются
 export function ensurePlan(saved, input) {
-  if (saved?.tasks && saved.date === input.date && saved.goal === input.goal) return saved;
+  if (saved?.tasks && saved.date === input.date && saved.goal === input.goal && (saved.track ?? null) === (input.track ?? null)) return saved;
   const keep = saved?.date === input.date ? saved : {};
   return { ...buildPlan(input), log: keep.log || {}, done: keep.done || {}, bonus: !!keep.bonus };
 }

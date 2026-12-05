@@ -5,6 +5,7 @@ import { listenBtn, bindListen } from '../listen-ex.js';
 import { esc, $, $$, icon, plural, shuffle } from '../ui.js';
 import * as G from '../game.js';
 import * as D from '../grammar-drill.js';
+import { pickTrack } from '../trail.js';
 import { L, lower, fold, keysBar } from '../lang.js';
 import { cheer } from '../cheer.js';
 import { resultBlock, markStart, say } from '../pimfx.js';
@@ -22,9 +23,11 @@ export const GRAMMAR_STATS_INFO = Object.fromEntries(Object.entries(GRAMMAR_TRAI
 
 // Уроки текущего языка и записи о них; у старых пройденных уроков появляются карточки повторения
 export function grammarState(now = Date.now()) {
-  const { ALL_LESSONS } = L(), g = store.state.grammar;
+  const lang = L(), { ALL_LESSONS } = lang, s = store.state, g = s.grammar;
   if (D.ensureCards(ALL_LESSONS, g, now)) store.save();
-  return { lessons: ALL_LESSONS, g };
+  // тропа ученика — как на «Тропе»: выбранная вручную или по тесту на уровень
+  const track = pickTrack(lang, s.placement?.[lang.id], s.trailTrack?.[lang.id]);
+  return { lessons: ALL_LESSONS, g, track };
 }
 
 // Карточки грамматических тренировок для страниц «Тренировки» и «Грамматика»
@@ -46,7 +49,7 @@ const ctxLine = it => [it.ctx, ...(it.hints || [])].filter(Boolean).length
 // План: param = «form», «build.tr-past» (вид и, необязательно, один урок)
 function plan(param) {
   const [kind = 'mix', one] = param.split('.');
-  const { lessons, g } = grammarState();
+  const { lessons, g, track } = grammarState();
   const letters = L().letters, now = Date.now();
   if (kind === 'review') {
     const due = D.dueLessons(lessons, g, now).slice(0, 4);
@@ -59,7 +62,7 @@ function plan(param) {
   if (!scope?.length) {
     scope = lessons.filter(l => g[l.id]);
     if (!scope.length) {
-      const next = D.grammarPlan(lessons, g, now).lesson;
+      const next = D.grammarPlan(lessons, g, now, track).lesson;
       scope = [next];
       note = `Вы ещё не проходили уроки — тренируем правило «${esc(next.title)}». <a href="#lesson-${next.id}">Прочитать объяснение</a>`;
     }

@@ -134,3 +134,24 @@ test('План на день и сводка: повторение важнее 
   assert.equal(sum.passed, 3); assert.equal(sum.by.strong, 3); assert.equal(sum.due, 0);
   assert.deepEqual(sum.weakest.map(l => l.id), ['present-continuous']);
 });
+
+test('План на день: следующий урок грамматики — с уровня (тропы) ученика', async () => {
+  const { ALL_LESSONS: DE } = await import('../public/js/data/de/grammar.js');
+  const { trackOf } = await import('../public/js/trail.js');
+  const now = Date.UTC(2026, 11, 5, 12);
+  const L = [
+    { id: 'c1', level: 'C1' }, { id: 'b2', level: 'B2' }, { id: 'b1', level: 'B1' },
+    { id: 'a2', level: 'A2' }, { id: 'a1', level: 'A1' }, { id: 'a0', level: 'A0' }
+  ];
+  assert.equal(D.grammarPlan(L, {}, now).lesson.id, 'a0', 'без уровня — от простого к сложному');
+  assert.equal(D.grammarPlan(L, {}, now, 'A1').lesson.id, 'a0');
+  assert.equal(D.grammarPlan(L, {}, now, 'B1').lesson.id, 'b1');
+  assert.equal(D.grammarPlan(L, {}, now, 'B2').lesson.id, 'b2', 'B2–C1: сначала B2');
+  const passed = ids => Object.fromEntries(ids.map(id => [id, { best: 90, passed: true, at: now, srs: { due: now + DAY, ivl: 40, ef: 2.5, reps: 4, lapses: 0, last: now } }]));
+  assert.equal(D.grammarPlan(L, passed(['b1']), now, 'B1').lesson.id, 'b2', 'свой уровень пройден — следующий уровень');
+  assert.equal(D.grammarPlan(L, passed(['b1', 'b2', 'c1']), now, 'B1').lesson.id, 'a2', 'выше всё пройдено — пробелы ниже');
+  const all = passed(L.map(l => l.id)); all.c1.best = 40; all.a2.best = 60;
+  assert.equal(D.grammarPlan(L, all, now, 'B1').lesson.id, 'a2', 'подтянуть правило — своего уровня или ниже');
+  // немецкий: ученик B1 не получает в плане урок B2/C1, хотя эти курсы раньше шли в списке перед курсами B1
+  for (const t of ['A1', 'A2', 'B1', 'B2']) assert.equal(trackOf(D.grammarPlan(DE, {}, now, t).lesson.level), t, `de ${t}`);
+});

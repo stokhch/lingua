@@ -20,9 +20,9 @@ export function todayPlan() {
   const s = store.state, lang = s.lang || 'en', date = G.today();
   const saved = s.plans?.[lang];
   let plan = saved;
-  if (!(saved?.tasks && saved.date === date && saved.goal === s.goal)) {
-    const { lessons, g } = grammarState();
-    plan = ensurePlan(saved, { date, goal: s.goal, words: s.words, gp: lessons.length ? grammarPlan(lessons, g) : null, text: suggestText() });
+  const { lessons, g, track } = grammarState(); // урок грамматики в плане — с тропы (уровня) ученика
+  if (!(saved?.tasks && saved.date === date && saved.goal === s.goal && saved.track === track)) {
+    plan = ensurePlan(saved, { date, goal: s.goal, track, words: s.words, gp: lessons.length ? grammarPlan(lessons, g, Date.now(), track) : null, text: suggestText() });
   }
   const r = settle(plan, { words: s.words, readTexts: s.readTexts, log: plan.log, date });
   if (r.plan !== saved) s.plans = { ...(s.plans || {}), [lang]: r.plan };
