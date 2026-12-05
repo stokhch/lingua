@@ -2,6 +2,7 @@
 // подсказки «какое правило в этом тексте» и сводка для страницы «Прогресс».
 // Только чистые функции без DOM и store: задания строятся из упражнений уроков любого языка.
 import { newCard, review, isDue } from './srs.js';
+import { TRACKS, trackOf } from './trail.js';
 
 const DAY = 86400000;
 const GAP = '___';
@@ -159,13 +160,24 @@ export function grammarSummary(lessons, grammar = {}, now = Date.now()) {
   return { total: lessons.length, passed, started, due: dueLessons(lessons, grammar, now).length, avg: started ? Math.round(best / started) : 0, by, weakest };
 }
 
-// Что делать с грамматикой сегодня: повторить правила, пройти следующий урок или подтянуть слабое
-export function grammarPlan(lessons, grammar = {}, now = Date.now()) {
+// Что делать с грамматикой сегодня: повторить правила, пройти следующий урок или подтянуть слабое.
+// track — тропа ученика (A1, A2, B1, B2 из TRACKS): следующий урок берётся с его уровня, затем с уровней выше
+// (своё пройдено — идём дальше), и только потом с уровней ниже; внутри — от простого к сложному.
+// Подтягиваем правило тоже своего уровня или ниже. Без track — просто от простого к сложному.
+// Уровень урока — lesson.level (в ALL_LESSONS он уже учитывает уровень курса).
+export function grammarPlan(lessons, grammar = {}, now = Date.now(), track = null) {
   const due = dueLessons(lessons, grammar, now);
   if (due.length) return { kind: 'review', count: due.length, lesson: due[0], href: '#gtrain-review' };
-  const next = lessons.find(l => !grammar[l.id]?.passed);
+  const ti = l => TRACKS.findIndex(t => t.id === trackOf(l.level));
+  const me = TRACKS.findIndex(t => t.id === track);
+  const dist = l => me < 0 || ti(l) < 0 ? 0 : ti(l) >= me ? ti(l) - me : TRACKS.length + me - ti(l);
+  const rank = l => ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'].indexOf(String(l.level).slice(0, 2));
+  const ordered = lessons.map((l, i) => ({ l, i })).sort((a, b) => dist(a.l) - dist(b.l) || rank(a.l) - rank(b.l) || a.i - b.i).map(x => x.l);
+  const next = ordered.find(l => !grammar[l.id]?.passed);
   if (next) return { kind: 'lesson', lesson: next, href: `#lesson-${next.id}` };
-  const weak = lessons.filter(l => grammar[l.id]).sort((a, b) => (grammar[a.id].best || 0) - (grammar[b.id].best || 0))[0] || lessons[0];
+  const fits = l => me < 0 || ti(l) < 0 || ti(l) <= me;
+  const started = lessons.filter(l => grammar[l.id]);
+  const weak = [...(started.some(fits) ? started.filter(fits) : started)].sort((a, b) => (grammar[a.id].best || 0) - (grammar[b.id].best || 0))[0] || ordered[0];
   return { kind: 'practice', lesson: weak, href: `#gtrain-mix.${weak.id}` };
 }
 

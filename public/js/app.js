@@ -347,7 +347,7 @@ function renderHome(main) {
   const pim = satiety(pimLog(s.xpLog, s.applesBought, s.goal), s.goal), mood = pim.mood;
   const nextText = TEXTS.find(t => !s.readTexts[t.id]) || TEXTS[0];
   const ready = c.new + c.learning;
-  const { lessons, g } = grammarState(), gp = grammarPlan(lessons, g);
+  const { lessons, g, track } = grammarState(), gp = grammarPlan(lessons, g, Date.now(), track);
   const R = 70, CIRC = 2 * Math.PI * R;
   main.innerHTML = `${levelUpBanner()}
   <section class="hero">

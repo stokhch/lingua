@@ -79,3 +79,12 @@ test('счётчики дня сохраняются при сборке пла�
   assert.deepEqual(tomorrow.log, {});
   assert.equal(bump(plan, '2026-03-11', 'grammar').log.train, undefined);
 });
+
+test('План на день пересобирается, если сменилась тропа (уровень), счётчики дня сохраняются', () => {
+  const gp = { kind: 'lesson', lesson: { id: 'x', title: 'X', level: 'A2' }, href: '#lesson-x' };
+  const a = { ...buildPlan({ date: '2026-12-05', goal: 50, track: 'A1', gp }), log: { grammar: 1 }, done: { grammar: true }, bonus: false };
+  assert.equal(ensurePlan(a, { date: '2026-12-05', goal: 50, track: 'A1', gp }), a);
+  const b = ensurePlan(a, { date: '2026-12-05', goal: 50, track: 'B1', gp });
+  assert.notEqual(b, a); assert.equal(b.track, 'B1'); assert.deepEqual(b.log, { grammar: 1 }); assert.deepEqual(b.done, { grammar: true });
+  assert.match(b.tasks.find(t => t.id === 'grammar').sub, /A2/);
+});
