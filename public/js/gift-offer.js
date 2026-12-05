@@ -3,7 +3,7 @@
 import { store } from './store.js';
 import { esc, $, toast, mascot, plural, setMascotWear } from './ui.js';
 import { giftOffer, giftIcon, giftPrice, wearSvg, CHEAP_PRICE } from './gifts.js';
-import { COIN, starShower } from './fx.js';
+import { COIN, starShower, ring, praise } from './fx.js';
 import { fanfare } from './sfx.js';
 import * as G from './game.js';
 
@@ -45,7 +45,7 @@ export function bindGiftOffer(root, onDone = () => {}, shop = () => {}) {
     delete s.giftOfferSkip;
     setMascotWear(wearSvg(g.id));
     store.save();
-    fanfare('chest'); starShower(e.currentTarget, { count: 28, gold: true });
+    fanfare('chest'); ring(e.currentTarget, { size: 200 }); starShower(e.currentTarget, { count: 28, gold: true }); praise('Подарок для Кирпи!', { tier: 'small' });
     toast(`Подарок для Кирпи: ${g.name}. Уже надел!`, 'xp');
     onDone();
   };

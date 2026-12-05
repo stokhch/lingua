@@ -6,7 +6,7 @@ import { store } from './store.js';
 import { esc, $, $$, toast, modal, mascot, plural, setMascotWear } from './ui.js';
 import { giftById, giftIcon, giftPrice, wearSvg, shopShelves, STEP_COINS, CHEST_COINS } from './gifts.js';
 import { APPLE_PRICE, canBuyApple, apple, satiety, pimLog } from './pim.js';
-import { COIN, starShower } from './fx.js';
+import { COIN, starShower, ring, praise } from './fx.js';
 import { fanfare } from './sfx.js';
 import * as G from './game.js';
 
@@ -55,7 +55,7 @@ export function openShop({ onChange = () => {}, note = '' } = {}) {
       if (!G.spendCoins(giftPrice(g))) return toast(`Нужно ${giftPrice(g)} ${coinsWord(giftPrice(g))}`);
       s.gifts[g.id] = Date.now(); s.kirpiWear = g.id; delete s.giftOfferSkip;
       setMascotWear(wearSvg(g.id)); store.save();
-      fanfare('chest'); starShower(b, { count: 28, gold: true });
+      fanfare('chest'); ring(b, { size: 200 }); starShower(b, { count: 28, gold: true }); praise('Куплено!', { tier: 'small' });
       toast(`Куплено: ${g.name}`, 'xp');
       reopen(`${giftIcon(g.id, 44)}<span>Куплено! Кирпи уже надел <b>«${esc(g.name)}»</b>. Снять или надеть другой подарок можно ниже, на полке «Подарки Кирпи».</span>`);
     });
