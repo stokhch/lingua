@@ -12,6 +12,7 @@ import { KINDS, SHELVES, youtubeId } from '../materials.js';
 import { openMaterialEditor, deleteMaterial } from './materials.js';
 import { allTexts, sightTexts, getLv, levelChips, bindLevelChips } from './library.js';
 import { textArt } from '../text-art.js';
+import { unmarkedWords } from '../text-known.js';
 import { songListen } from '../data/hit-links.js';
 import * as D from '../grammar-drill.js';
 import { grammarCards, grammarState } from './grammar-train.js';
@@ -77,6 +78,7 @@ export function renderReader(main, id) {
   });
   paint();
 
+  const looked = new Set(); // слова, которые открывали при чтении — их «знаю» не предлагаем
   let pop;
   const closePop = () => { pop?.remove(); pop = null; $$('.tk.sel', body).forEach(x => x.classList.remove('sel')); };
   body.onclick = async e => {
@@ -87,6 +89,7 @@ export function renderReader(main, id) {
     tk.classList.add('sel');
     const ctx = tk.closest('.sent').textContent.trim();
     const raw = tk.dataset.w;
+    looked.add(lower(raw)); looked.add(lower(lemma(raw)));
     autoSpeak(raw, store.state.rate);
     pop = document.createElement('div');
     pop.className = 'pop';
@@ -106,6 +109,7 @@ export function renderReader(main, id) {
     if (pop !== myPop) return;
     // у текстов о достопримечательностях есть свой список слов — он выручает, если слова нет во встроенном словаре
     if (!res.translation && t.gloss?.[lower(raw)]) Object.assign(res, { word: res.word || lower(raw), translation: t.gloss[lower(raw)], source: 'dict' });
+    if (res.word) looked.add(lower(res.word));
     const have = store.state.words[res.word];
     $('.pop-head b', pop).textContent = res.word;
     if (L().translit && res.word) $('.pop-head b', pop).insertAdjacentHTML('afterend', translitHtml(res.word));
@@ -148,9 +152,42 @@ export function renderReader(main, id) {
   $('#done') && ($('#done').onclick = () => {
     store.state.readTexts[t.id] = Date.now(); G.addXp(10, 'текст прочитан');
     $('.done-row').innerHTML = `<p class="muted">${icon('check')} Текст прочитан</p>`;
+    offerKnown($('.done-row'), t, looked, paint);
   });
   return () => { closePop(); document.removeEventListener('click', outside); };
 }
+
+// После чтения: слова текста, которых нет в словаре, — предложить отметить «знаю» (один раз на текст).
+// Все отмечены сразу: ученик снимает галочку с незнакомых, а слова, которые он открывал при чтении, не показываем.
+function offerKnown(box, t, looked, paint) {
+  const asked = (store.state.knownAsked ||= {});
+  if (asked[t.id]) return;
+  const list = unmarkedWords(t.body, L(), store.state.words, looked);
+  if (!list.length) return;
+  asked[t.id] = Date.now(); store.save();
+  const off = new Set();
+  const el = document.createElement('div');
+  el.className = 'know-offer';
+  el.innerHTML = `<p><b>Остальные слова текста уже знаете?</b> Их нет в словаре: ${list.length} ${plural(list.length)}. Снимите отметку с незнакомых — остальные добавим как «знаю», в тренировки они не попадут.</p>
+    <div class="ko-words"${dirAttr()}>${list.map((x, i) => `<button type="button" class="ko-w on" data-i="${i}" title="${esc(x.t)}" aria-pressed="true">${esc(x.w)}</button>`).join('')}</div>
+    <div class="row gap"><button type="button" class="btn small ko-yes">${icon('check')} Знаю отмеченные · <span>${list.length}</span></button><button type="button" class="btn small ghost ko-no">Не сейчас</button></div>`;
+  box.append(el);
+  const count = () => { $('.ko-yes span', el).textContent = list.length - off.size; $('.ko-yes', el).disabled = off.size === list.length; };
+  $('.ko-words', el).onclick = e => {
+    const b = e.target.closest('.ko-w'); if (!b) return;
+    const i = +b.dataset.i, on = off.has(i);
+    on ? off.delete(i) : off.add(i);
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+    count();
+  };
+  $('.ko-no', el).onclick = () => el.remove();
+  $('.ko-yes', el).onclick = () => {
+    const n = list.filter((x, i) => !off.has(i) && G.markKnown(x.w, x.t, '', t.title)).length;
+    el.remove(); paint();
+    if (n) toast(`${n} ${plural(n)} — «знаю», в тренировки не попадут`, 'learned');
+  };
+}
+const plural = n => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'слово' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'слова' : 'слов'; };
 
 // Правила из уроков, которые встречаются в тексте
 function grammarInText(body) {

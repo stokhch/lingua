@@ -1427,3 +1427,9 @@ a.avatar.av-link{display:inline-grid;flex:none;padding:0;margin:0 2px;width:auto
 .pill.sound .ic{width:18px;height:18px}
 .pill.sound:hover{filter:brightness(1.15)}
 .pill.sound.off{color:var(--muted)}
+/* После чтения: «остальные слова уже знаете?» */
+.know-offer{margin-top:14px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.know-offer p{display:block;margin:0 0 10px}
+.ko-words{display:flex;flex-wrap:wrap;gap:6px;max-height:220px;overflow:auto;margin-bottom:12px}
+.ko-w{font:inherit;font-size:14px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;text-decoration:line-through}
+.ko-w.on{background:light-dark(#e7f7ef,#12392a);border-color:#18a564;color:light-dark(#0d6b3f,#8fe0b6);text-decoration:none}
