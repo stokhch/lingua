@@ -8,6 +8,7 @@ import * as D from '../grammar-drill.js';
 import { L, lower, fold, keysBar } from '../lang.js';
 import { cheer } from '../cheer.js';
 import { resultBlock, markStart, say } from '../pimfx.js';
+import { rightAnswer } from '../fx.js';
 
 export const GRAMMAR_TRAIN = {
   review: { title: 'Повторение правил', desc: 'Правила, которые пора освежить: задания из пройденных уроков', ic: 'cards' },
@@ -89,6 +90,7 @@ export function renderGrammarTraining(main, param = '') {
   </section>`;
   const stage = $('#stage');
 
+  let streak = 0;
   const answer = (ok, right) => {
     const it = steps[i];
     results.push({ it, ok, right });
@@ -99,6 +101,8 @@ export function renderGrammarTraining(main, param = '') {
     fb.className = 'feedback ' + (ok ? 'ok' : 'bad');
     fb.innerHTML = `${icon(ok ? 'check' : 'x')}<div>${ok ? cheer('correct') : 'Правильно:'} <b>${esc(right)}</b><br><small>Правило: <a href="#lesson-${it.lesson}">${esc(it.title)}</a></small></div><button class="btn" id="next">Дальше</button>`;
     stage.append(fb);
+    streak = ok ? streak + 1 : 0;
+    if (ok) rightAnswer($('.ic', fb) || fb, { xp: 1, streak });
     $('#next').focus();
     $('#next').onclick = next;
   };

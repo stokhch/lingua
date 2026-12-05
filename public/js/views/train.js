@@ -11,6 +11,7 @@ import { focusBar, bindFocusBar } from './mysets.js';
 import { pleaBlock, resultBlock, say } from '../pimfx.js';
 import { grammarCards } from './grammar-train.js';
 import { blip, fanfare, kirpiSay } from '../sfx.js';
+import { rightAnswer, praise, floatText } from '../fx.js';
 import { cheer } from '../cheer.js';
 import { MIX_INFO, mixPlan, MIX_QUESTIONS } from './train-mix.js';
 
@@ -145,6 +146,7 @@ export function renderTraining(main, kind) {
     stage.append(fb);
     if (!word.silent) autoSpeak(word.w, store.state.rate);
     streak = ok ? streak + 1 : 0;
+    if (ok) rightAnswer($('.feedback.ok .ic', stage) || fb, { xp: practice === 'free' ? 1 : 2, streak });
     const cheer = ok && streak % 5 === 0 && i < steps.length - 1;
     if (cheer) kirpiSay('streak', true);
     if (!ok && !oopsSaid && i < steps.length - 1) { oopsSaid = true; kirpiSay('oops', true); }
@@ -323,6 +325,8 @@ function sprint(main) {
     if (ok) score += 10 * (1 + Math.min(3, Math.floor(combo / 4)));
     $('#score').textContent = score;
     $('#combo').textContent = combo >= 4 ? `×${1 + Math.min(3, Math.floor(combo / 4))}` : '';
+    if (ok) floatText($('#score'), `+${10 * mult(combo)}`);
+    if (up) praise(`Множитель ×${mult(combo)}!`, { tier: 'small' });
     const box = $('.sprint'); box.classList.remove('right', 'wrong'); void box.offsetWidth; box.classList.add(ok ? 'right' : 'wrong');
     nextPair();
   };

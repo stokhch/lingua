@@ -10,7 +10,7 @@ import { chunkWords } from './trail.js';
 import { bump } from './dayplan.js';
 import { fanfare, kirpiSay } from './sfx.js';
 import { levelOf } from './feed-events.js';
-import { starShower } from './fx.js';
+import { celebrate, trainingPraise } from './fx.js';
 import { giftOffer } from './gifts.js';
 import { APPLE_PRICE } from './pim.js';
 
@@ -137,8 +137,8 @@ export function addXp(n, why = '', sound = why ? 'done' : 'none') {
   x[lang] = (x[lang] || 0) + n;
   if (why) toast(`+${n} XP · ${why}`, 'xp');
   const goal = before < s.goal && s.xpLog[d] >= s.goal, up = levelInfo().level > lvl;
-  if (goal) toast('Дневная цель выполнена — Кирпи сыт и доволен!', 'goal');
-  if (up) toast(`Новый уровень: ${levelInfo().level}!`, 'level');
+  if (goal) { toast('Дневная цель выполнена — Кирпи сыт и доволен!', 'goal'); celebrate({ tier: 'big', text: 'Цель дня выполнена!', sub: 'Кирпи сыт и доволен' }); }
+  if (up) { toast(`Новый уровень: ${levelInfo().level}!`, 'level'); celebrate({ tier: 'big', text: `Уровень ${levelInfo().level}!`, sub: 'Новый уровень' }); }
   fanfare(goal || up ? 'big' : sound);
   store.save();
   checkBadges();
@@ -177,7 +177,8 @@ export function finishTraining(correct, total, kind) {
   if (perfect) fanfare('bravo'); // без единой ошибки — Кирпи хвалит: «Молодец!», «Огонь!»…
   else if (total >= 3) setTimeout(() => kirpiSay('done'), 900); // с ошибками — подбадривает после фанфар
   addCoins(perfect ? 3 : 1);
-  starShower(null, { count: perfect ? 40 : 22, gold: perfect });
+  const p = trainingPraise(correct, total), xp = perfect ? 10 : 5;
+  celebrate({ ...p, sub: `+${xp} XP · +${perfect ? 3 : 1} ${perfect ? 'монетки' : 'монетка'}`, xp });
 }
 
 // Монетки: копятся за шаги тропы, тренировки и сундуки, тратятся на подарки для Кирпи

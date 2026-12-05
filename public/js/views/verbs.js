@@ -1,6 +1,7 @@
 // Неправильные глаголы (английский): справочник и тренировка трёх форм.
 import { store } from '../store.js';
 import { esc, $, $$, icon, shuffle, toast, plural } from '../ui.js';
+import { rightAnswer } from '../fx.js';
 import * as G from '../game.js';
 import { speak, autoSpeak } from '../speech.js';
 import { L } from '../lang.js';
@@ -50,7 +51,7 @@ function train(main) {
   const pool = IRREGULAR.map((v, i) => ({ v, i, ok: p[v.base]?.ok || 0 }))
     .filter(x => x.ok < KNOWN).sort((a, b) => (a.i < COMMON ? 0 : 1) - (b.i < COMMON ? 0 : 1) || a.ok - b.ok || Math.random() - 0.5);
   const list = (pool.length >= 5 ? shuffle(pool.slice(0, 15)).slice(0, 10) : shuffle(IRREGULAR.map(v => ({ v }))).slice(0, 10)).map(x => x.v);
-  let i = 0, right = 0;
+  let i = 0, right = 0, streak = 0;
   const results = [];
   main.innerHTML = `
   <section class="band narrow trainer">
@@ -89,6 +90,8 @@ function train(main) {
       autoSpeak(`${v.base}, ${v.past.split('/')[0]}, ${v.pp.split('/')[0]}`, store.state.rate);
       stage.classList.add(ok ? 'right' : 'wrong');
       $('#fb').innerHTML = `<div class="feedback ${ok ? 'ok' : 'bad'}">${icon(ok ? 'check' : 'x')}<div>${ok ? cheer('correct') : 'Правильно:'} <b>${esc(v.base)} — ${esc(v.past)} — ${esc(v.pp)}</b></div><button class="btn" id="next">Дальше</button></div>`;
+      streak = ok ? streak + 1 : 0;
+      if (ok) rightAnswer($('#fb .ic'), { xp: 2, streak });
       $('#next').focus();
       $('#next').onclick = () => { i++; show(); };
       store.save();

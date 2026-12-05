@@ -7,7 +7,7 @@ import { buildTrail, chunkWords, migrateChests, TRACKS, availableTracks, pickTra
 import { GIFTS, giftById, giftIcon, pickGift, wearSvg, BONUS_XP, STEP_COINS, CHEST_COINS, GOLD_COINS } from '../gifts.js';
 import { giftOfferCard, bindGiftOffer } from '../gift-offer.js';
 import { openShop } from '../shop.js';
-import { starShower, coinBurst, COIN } from '../fx.js';
+import { starShower, coinBurst, COIN, ring as fxRing, sunburst, floatText, celebrate } from '../fx.js';
 import { fanfare } from '../sfx.js';
 import { cheer } from '../cheer.js';
 import { hasPlacement, levelUpBanner, bindLevelUp } from './placement.js';
@@ -173,8 +173,9 @@ export function renderPath(main) {
       const els = fresh.slice(-3).map(i => $(`[data-node="${CSS.escape(i.id)}"]`, main)).filter(Boolean);
       els.at(-1)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
       setTimeout(() => {
-        els.forEach(el => starShower(el, { count: chapterDone ? 34 : 22, gold: chapterDone }));
-        if (chapterDone) starShower(null, { count: 50, gold: true });
+        els.forEach(el => { fxRing(el, { size: 160 }); starShower(el, { count: chapterDone ? 34 : 22, gold: chapterDone }); });
+        if (els.length) floatText(els.at(-1), `+${fresh.length * STEP_COINS} ${plural(fresh.length * STEP_COINS, 'монетка', 'монетки', 'монеток')}`, { kind: 'coins' });
+        if (chapterDone) celebrate({ tier: 'big', text: 'Глава пройдена!', sub: 'Кирпи идёт дальше по тропе' });
         if (els.length) coinBurst(els.at(-1), Math.min(10, fresh.length * STEP_COINS));
       }, 450);
     }, 120);
@@ -195,7 +196,7 @@ export function renderPath(main) {
     store.save();
     if (it.gift) fanfare(it.gold ? 'gold' : 'chest');
     setTimeout(() => {
-      if (it.gift) { starShower(el, { count: it.gold ? 46 : 30, gold: it.gold }); if (it.gold) starShower(null, { count: 40, gold: true }); }
+      if (it.gift) { fxRing(el, { size: 220 }); if (it.gold) sunburst(el); starShower(el, { count: it.gold ? 46 : 30, gold: it.gold }); if (it.gold) starShower(null, { count: 40, gold: true }); }
       if (coins) { G.addCoins(coins); coinBurst(el, Math.min(12, coins)); }
       if (it.xp + bonus) G.addXp(it.xp + bonus, it.gold ? 'золотой сундук открыт' : 'сундук открыт', 'none');
       const have = GIFTS.filter(g => s.gifts[g.id]).length;
