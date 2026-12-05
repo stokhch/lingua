@@ -8,6 +8,7 @@
 // с сервера (/api/tts, mp3 на нужном языке), а встроенный синтез остаётся запасным вариантом.
 import { L } from './lang.js';
 import { ttsChunks } from './tts-chunks.js';
+import { store } from './store.js';
 
 const voices = {};
 function pickVoices() {
@@ -93,6 +94,15 @@ export function speak(text, rate = 0.9) {
     return speakFrom(text, rate, variants(L()));
   } catch { return false; }
 }
+
+// Озвучка, которая звучит сама (новое слово в тренировке, ответ, слово в тексте), — молчит,
+// когда звук выключен (кнопка с динамиком в шапке или настройка в профиле). Нажатие на кнопку
+// «Прослушать» (speak) звучит всегда: человек сам попросил.
+export const muted = () => !!store.state?.mute;
+export const autoSpeak = (text, rate) => (muted() ? false : speak(text, rate));
+
+// Замолчать сразу: и голос, и онлайн-озвучку
+export function hush() { try { stopAll(); } catch {} }
 
 // Говорит ли сейчас что-нибудь (озвучка слова или похвала)
 export const busy = () => { try { return speechSynthesis.speaking || !!(audio && !audio.paused && !audio.ended); } catch { return false; } };

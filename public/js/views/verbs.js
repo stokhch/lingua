@@ -2,7 +2,7 @@
 import { store } from '../store.js';
 import { esc, $, $$, icon, shuffle, toast, plural } from '../ui.js';
 import * as G from '../game.js';
-import { speak } from '../speech.js';
+import { speak, autoSpeak } from '../speech.js';
 import { L } from '../lang.js';
 import { cheer } from '../cheer.js';
 import { IRREGULAR, COMMON, formOk } from '../data/irregular.js';
@@ -86,7 +86,7 @@ function train(main) {
       p[v.base] = { ok: ok ? rec.ok + 1 : 0, at: Date.now() };
       if (ok) { right++; G.addXp(2); }
       results.push({ v, ok });
-      speak(`${v.base}, ${v.past.split('/')[0]}, ${v.pp.split('/')[0]}`, store.state.rate);
+      autoSpeak(`${v.base}, ${v.past.split('/')[0]}, ${v.pp.split('/')[0]}`, store.state.rate);
       stage.classList.add(ok ? 'right' : 'wrong');
       $('#fb').innerHTML = `<div class="feedback ${ok ? 'ok' : 'bad'}">${icon(ok ? 'check' : 'x')}<div>${ok ? cheer('correct') : 'Правильно:'} <b>${esc(v.base)} — ${esc(v.past)} — ${esc(v.pp)}</b></div><button class="btn" id="next">Дальше</button></div>`;
       $('#next').focus();

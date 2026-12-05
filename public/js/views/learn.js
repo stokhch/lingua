@@ -2,7 +2,7 @@
 import { store } from '../store.js';
 import { esc, $, $$, icon, toast } from '../ui.js';
 import * as G from '../game.js';
-import { speak } from '../speech.js';
+import { speak, autoSpeak } from '../speech.js';
 import { cheer } from '../cheer.js';
 import { listenBtn, bindListen } from '../listen-ex.js';
 import { translateWord, translateSentence } from '../translate.js';
@@ -87,7 +87,7 @@ export function renderReader(main, id) {
     tk.classList.add('sel');
     const ctx = tk.closest('.sent').textContent.trim();
     const raw = tk.dataset.w;
-    speak(raw, store.state.rate);
+    autoSpeak(raw, store.state.rate);
     pop = document.createElement('div');
     pop.className = 'pop';
     pop.innerHTML = `<div class="pop-head"><button class="icon-btn say">${icon('sound')}</button><b>${esc(lower(raw))}</b><button class="icon-btn close" aria-label="Закрыть">${icon('x')}</button></div><div class="pop-body muted">Ищем перевод…</div>`;
