@@ -82,3 +82,16 @@ export function giftOffer(s = {}) {
   const top = Math.max(...can.map(giftPrice)), pool = can.filter(g => giftPrice(g) === top);
   return pool[hash(Object.keys(owned).length + ':' + coins) % pool.length];
 }
+
+// Лавка Кирпи: полки «можно купить сейчас» (дешёвые первыми), «копим», «мои», «редкие» (только из золотых сундуков)
+export function shopShelves(s = {}) {
+  const coins = s.coins || 0, owned = s.gifts || {};
+  const forSale = GIFTS.filter(g => !owned[g.id] && !g.rare).sort((a, b) => giftPrice(a) - giftPrice(b));
+  return {
+    coins,
+    now: forSale.filter(g => giftPrice(g) <= coins),
+    later: forSale.filter(g => giftPrice(g) > coins),
+    mine: GIFTS.filter(g => owned[g.id]),
+    rare: GIFTS.filter(g => g.rare && !owned[g.id])
+  };
+}
