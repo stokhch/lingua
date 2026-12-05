@@ -94,9 +94,9 @@ function trainerPim(el) {
 
 // варианты ответа: перевод другого слова из словаря пользователя или встроенного словаря
 export function distractors(word, field, n = 4) {
-  const own = G.allWords().filter(w => w.w !== word.w).map(w => field === 't' ? w.t : w.w);
+  const own = G.studyWords().filter(w => w.w !== word.w).map(w => field === 't' ? w.t : w.w);
   const pool = shuffle([...new Set(own)]);
-  const extra = shuffle([...L().DICT.entries()]).map(([w, t]) => field === 't' ? t : w);
+  const extra = shuffle(G.dictPairs()).map(([w, t]) => field === 't' ? t : w);
   const out = [];
   for (const v of [...pool, ...extra]) { if (out.length >= n) break; if (v !== word[field] && !out.includes(v)) out.push(v); }
   return out;
@@ -294,7 +294,7 @@ export function choice(stage, word, field, answer, head) {
 // ---------- Спринт ----------
 function sprint(main) {
   const own = G.trainWords();
-  const src = own.length >= 8 ? own.map(w => ({ w: w.w, t: w.t })) : [...L().DICT.entries()].map(([w, t]) => ({ w, t }));
+  const src = own.length >= 8 ? own.map(w => ({ w: w.w, t: w.t })) : G.dictPairs().map(([w, t]) => ({ w, t }));
   let score = 0, combo = 0, time = 60, total = 0, wrong = 0, item, truth, tick;
   main.innerHTML = `
   <section class="band narrow trainer">

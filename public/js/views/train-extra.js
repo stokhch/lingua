@@ -150,7 +150,7 @@ export const EXTRA_QUESTIONS = {
 // ---------- Водопад ----------
 function wordSource() {
   const own = G.trainWords();
-  return own.length >= 8 ? own.map(w => ({ w: w.w, t: w.t })) : [...L().DICT.entries()].map(([w, t]) => ({ w, t }));
+  return own.length >= 8 ? own.map(w => ({ w: w.w, t: w.t })) : G.dictPairs().map(([w, t]) => ({ w, t }));
 }
 
 function fall(main) {
@@ -212,7 +212,7 @@ function cross(main) {
   const ok = w => letterRe.test(w) && w === lower(w);
   // в клетках — форма без ударений (для греческого), у остальных языков слово как есть
   let cands = shuffle(G.trainWords().filter(w => ok(w.w))).map(w => ({ w: cellForm(w.w), t: w.t }));
-  if (cands.length < 6) cands = cands.concat(shuffle([...L().DICT.entries()].filter(([w]) => ok(w))).slice(0, 30).map(([w, t]) => ({ w: cellForm(w), t })));
+  if (cands.length < 6) cands = cands.concat(shuffle(G.dictPairs().filter(([w]) => ok(w))).slice(0, 30).map(([w, t]) => ({ w: cellForm(w), t })));
   let cw = null;
   for (let tries = 0; tries < 8; tries++) { const c = buildCrossword(shuffle(cands).slice(0, 16)); if (c && (!cw || c.words.length > cw.words.length)) cw = c; if (cw?.words.length >= 7) break; }
   const cells = {};

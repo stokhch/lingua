@@ -20,3 +20,17 @@ test('addXp начисляет опыт без ошибок, в том числ�
   assert.equal(store.state.xp, 6);
   assert.equal(todayXp(), 6);
 });
+
+test('Слова «Знаю» не попадают в тренировки и во встроенный запас слов', async () => {
+  const G = await import('../public/js/game.js');
+  store.state = emptyState();
+  store.save = () => {};
+  for (const [w, t] of [['apple', 'яблоко'], ['dog', 'собака'], ['house', 'дом'], ['water', 'вода'], ['book', 'книга']]) G.addWord(w, t);
+  G.markKnown ? G.markKnown('dog') : (store.state.words.dog.known = Date.now());
+  store.state.words.house.known = Date.now();
+  const train = G.trainWords().map(w => w.w);
+  assert.ok(!train.includes('dog') && !train.includes('house'));
+  for (const k of G.TRAININGS) assert.ok(!G.wordsFor(k).some(w => w.known), k);
+  assert.ok(!G.dictPairs().some(([w]) => w === 'dog' || w === 'house'), 'спринт, водопад, кроссворд и варианты ответа');
+  assert.ok(G.dictPairs().some(([w]) => w === 'apple'));
+});

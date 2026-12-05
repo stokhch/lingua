@@ -75,6 +75,8 @@ export function setFocus(f) {
 }
 // Слова для тренировок и повторений: без отмеченных «знаю»
 export const studyWords = () => allWords().filter(w => !w.known);
+// Встроенный словарь без слов, отмеченных «Знаю», — запас для спринта, водопада, кроссворда и вариантов ответа
+export const dictPairs = () => [...L().DICT.entries()].filter(([w]) => !S().words[w]?.known);
 export const trainWords = () => { const f = focusInfo(); return f ? studyWords().filter(w => f.keys.has(w.w)) : studyWords(); };
 
 export function wordsFor(training) {
