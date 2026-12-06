@@ -84,3 +84,7 @@
 ## Английский: удивительные истории медицины
 
 Десять текстов о медицине (`public/js/data/en/library/part9.js`: сердце, кости, стетоскоп Лаэннека, пенициллин Флеминга, Флоренс Найтингейл, прививка Дженнера, лучи Рентгена, Земмельвейс и мытьё рук, Финеас Гейдж, клетки HeLa Генриетты Лакс) написаны для Лингвы по общедоступным сведениям: статьи Википедии о [Рене Лаэннеке](https://en.wikipedia.org/wiki/Ren%C3%A9_Laennec), [Эдварде Дженнере](https://en.wikipedia.org/wiki/Edward_Jenner), [Игнаце Земмельвейсе](https://en.wikipedia.org/wiki/Ignaz_Semmelweis), [Финеасе Гейдже](https://en.wikipedia.org/wiki/Phineas_Gage) и [Генриетте Лакс](https://en.wikipedia.org/wiki/Henrietta_Lacks), сайт [Нобелевского комитета](https://www.nobelprize.org/prizes/medicine/1945/summary/) и [ВОЗ об оспе](https://www.who.int/health-topics/smallpox). Рисунки в `public/js/en-medicine-art.js` нарисованы кодом: чужих фотографий нет.
+
+## Английский: работа в IT и командная работа
+
+Восемь текстов о работе в IT (`public/js/data/en/library/it-team.js`: первый день, стендап, баг, удалённая работа, спринт, код-ревью, дедлайн, разбор инцидента) написаны для Лингвы; персонажи и истории вымышлены. Рисунки в `public/js/en-it-art.js` нарисованы кодом: чужих картинок нет.
