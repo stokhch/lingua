@@ -74,7 +74,7 @@ export function setFocus(f) {
   const s = S(); s.focus = { ...(s.focus || {}), [s.lang || 'en']: f || null }; store.save();
 }
 // Слова для тренировок и повторений: без отмеченных «знаю»
-export const studyWords = () => allWords().filter(w => !w.known);
+export const studyWords = () => allWords().filter(w => !w.known && w.t); // без перевода тренировать нечего
 // Встроенный словарь без слов, отмеченных «Знаю», — запас для спринта, водопада, кроссворда и вариантов ответа
 export const dictPairs = () => [...L().DICT.entries()].filter(([w]) => !S().words[w]?.known);
 export const trainWords = () => { const f = focusInfo(); return f ? studyWords().filter(w => f.keys.has(w.w)) : studyWords(); };

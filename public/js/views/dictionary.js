@@ -46,7 +46,7 @@ export function renderDictionary(main) {
       const dots = G.TRAININGS.map(k => `<i class="${w.srs || w.trained?.[k] ? 'on' : ''}"></i>`).join('');
       return `<li class="word ${st}" data-w="${esc(w.w)}">
         <button class="icon-btn say" title="Произнести" aria-label="Произнести ${esc(w.w)}">${icon('sound')}</button>
-        <div class="wt"><b>${esc(w.w)}</b>${translitHtml(w.w)}<span>${esc(w.t)}</span>${w.ctx ? `<small>${esc(w.ctx)}</small>` : ''}</div>
+        <div class="wt"><b>${esc(w.w)}</b>${translitHtml(w.w)}${w.t ? `<span>${esc(w.t)}</span>` : `<span class="no-tr muted">Перевод не найден — <button type="button" class="link set-tr">впишите свой</button></span>`}${w.ctx ? `<small>${esc(w.ctx)}</small>` : ''}</div>
         <div class="prog" title="${G.STATUS_LABEL[st]}"><span class="dots">${dots}</span><em>${G.STATUS_LABEL[st]}</em></div>
         ${w.known ? `<button class="icon-btn unknow" title="Вернуть в изучение" aria-label="Вернуть в изучение ${esc(w.w)}">${icon('x')}</button>` : `<button class="icon-btn know" title="Уже знаю — убрать из тренировок" aria-label="Уже знаю ${esc(w.w)}">${icon('check')}</button>`}
         <button class="icon-btn del" title="Удалить" aria-label="Удалить ${esc(w.w)}">${icon('trash')}</button>
@@ -58,6 +58,13 @@ export function renderDictionary(main) {
   list.onclick = e => {
     const li = e.target.closest('[data-w]'); if (!li) return;
     if (e.target.closest('.say')) speak(li.dataset.w, store.state.rate);
+    if (e.target.closest('.set-tr')) {
+      const span = e.target.closest('.no-tr');
+      span.innerHTML = `<form class="tr-fix row gap"><input name="t" required aria-label="Перевод ${esc(li.dataset.w)}" placeholder="Перевод"><button class="btn small">Сохранить</button></form>`;
+      const f = $('form', span); f.t.focus();
+      f.onsubmit = ev => { ev.preventDefault(); const t = f.t.value.trim(); if (t) { G.updateWord(li.dataset.w, { t }); draw(); } };
+      return;
+    }
     if (e.target.closest('.know') && G.markKnown(li.dataset.w)) { toast(`«${li.dataset.w}» — знаю, убрано из тренировок`, 'learned'); renderDictionary(main); return; }
     if (e.target.closest('.unknow') && G.unmarkKnown(li.dataset.w)) { toast(`«${li.dataset.w}» снова в тренировках`); renderDictionary(main); return; }
     if (e.target.closest('.del')) { const w = li.dataset.w; const saved = store.state.words[w]; G.removeWord(w); draw(); toastUndo(w, saved, draw); }
