@@ -39,6 +39,7 @@ import { satiety, pimLog, canBuyApple, APPLE_PRICE, apple, appleRow, APPLES, ple
 import { initPim, onRoute, feedHref } from './pimfx.js';
 import { initSfx, fanfare, sing, soundOn } from './sfx.js';
 import { L, LANGS, switchLang, wordCount, toggleAccent } from './lang.js';
+import { repairWords } from './translate.js';
 import { flagsFor } from './flags.js';
 import { dayPlanHtml } from './views/dayplan.js';
 import { holidayCard, bindHolidayCard } from './holiday-card.js';
@@ -107,7 +108,7 @@ function pickLang() {
   (el, close) => { el.querySelector('.lang-pick').onclick = e => {
     const b = e.target.closest('[data-l]'); if (!b) return;
     close();
-    if (switchLang(b.dataset.l)) { updateHud(); toast(`Учим: ${L().acc}`); route(); }
+    if (switchLang(b.dataset.l)) { updateHud(); toast(`Учим: ${L().acc}`); route(); repairWords(); }
   }; });
 }
 
@@ -637,6 +638,7 @@ function start() {
   remindRating();
   syncReminders();
   acceptInvite().then(name => { if (name && location.hash === '#friends') route(); });
+  repairWords().then(n => { if (n && location.hash === '#dictionary') route(); });
 }
 
 async function boot() {

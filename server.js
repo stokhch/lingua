@@ -33,6 +33,8 @@ import { trackProgress } from './feed.js';
 import { studentsList } from './students.js';
 import { createExtensionApi } from './extension-api.js';
 import { createPush } from './push.js';
+import { createTranslator } from './translator.js';
+import { scrubNotices } from './public/js/mt-notice.js';
 import { buildPrecache } from './precache.js';
 import { avatarView, avatarPhoto, sanitizeStateAvatar } from './avatar.js';
 
@@ -66,6 +68,8 @@ function persist() {
   dirty = true;
   if (!saveTimer) saveTimer = setTimeout(flush, 200);
 }
+// Раньше служебное предупреждение MyMemory о лимите могло сохраниться в словаре как перевод — убираем
+{ let n = 0; for (const u of Object.values(db.users || {})) n += scrubNotices(u.state); if (n) { console.log(`Убрано служебных «переводов» MyMemory: ${n}`); persist(); } }
 
 // ---------- пароли и сессии ----------
 function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
@@ -164,22 +168,10 @@ function weekXp(state) {
   return sum;
 }
 
-// ---------- перевод неизвестных слов (MyMemory, бесплатный публичный API) ----------
-const translateCache = new Map();
+// ---------- перевод неизвестных слов (MyMemory, запасной — Google Translate; см. translator.js) ----------
+// MYMEMORY_EMAIL (необязательно) — e-mail для параметра de= у MyMemory: с ним дневной лимит больше.
 const ONLINE_LANGS = new Set(['en', 'tr', 'el', 'de', 'ar']);
-async function translate(q, lang = 'en', sentence = false) {
-  const key = lang + ':' + (sentence ? 's:' : '') + q;
-  if (translateCache.has(key)) return translateCache.get(key);
-  const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(q)}&langpair=${lang}|ru`;
-  const r = await fetch(url, { signal: AbortSignal.timeout(6000) });
-  const j = await r.json();
-  const t = (j?.responseData?.translatedText || '').trim();
-  const same = !t || t.toLocaleLowerCase(lang) === q.toLocaleLowerCase(lang);
-  const out = same ? '' : sentence ? t : t.toLowerCase();
-  if (translateCache.size > 5000) translateCache.clear();
-  translateCache.set(key, out);
-  return out;
-}
+const translate = createTranslator({ email: String(process.env.MYMEMORY_EMAIL || '').trim() });
 
 // ---------- онлайн-озвучка (если в браузере нет голоса нужного языка) ----------
 // Без этого Chrome на Windows/macOS без греческого (турецкого) голоса читает слово английским голосом.
@@ -276,7 +268,7 @@ async function api(req, res, url) {
     const ok = { tr: /^[a-zçğıöşüâîû' -]+$/, el: /^[α-ωάέήίόύώϊϋΐΰ' -]+$/, de: /^[a-zäöüß' -]+$/, ar: /^[\u0621-\u064A\u064B-\u0652\u0670\u0671' -]+$/ }[lang] || /^[a-z' -]+$/;
     if (!ok.test(q)) return send(res, 400, { error: 'bad word' });
     try { return send(res, 200, { word: q, translation: await translate(q, lang) }); }
-    catch { return send(res, 200, { word: q, translation: '' }); }
+    catch { return send(res, 200, { word: q, translation: '', unavailable: true }); }
   }
 
   if (route === 'GET /api/tts') {
@@ -300,7 +292,7 @@ async function api(req, res, url) {
     const q = (url.searchParams.get('q') || '').replace(/\s+/g, ' ').trim().slice(0, 450);
     if (!q || limitedTr(ip)) return send(res, q ? 429 : 400, { error: q ? 'Слишком много запросов' : 'empty' });
     try { return send(res, 200, { translation: await translate(q, lang, true) }); }
-    catch { return send(res, 200, { translation: '' }); }
+    catch { return send(res, 200, { translation: '', unavailable: true }); }
   }
 
   const session = auth(req);

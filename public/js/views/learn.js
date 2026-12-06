@@ -116,7 +116,7 @@ export function renderReader(main, id) {
     $('.pop-body', pop).classList.remove('muted');
     $('.pop-body', pop).innerHTML = have
       ? `<p class="tr">${esc(have.t)}</p><p class="muted">${icon('check')} Уже в словаре · ${G.STATUS_LABEL[G.wordStatus(have)]}</p>${have.known ? '<button type="button" class="btn small ghost unknow-have">Вернуть в изучение</button>' : '<button type="button" class="btn small ghost know-have">Я это уже знаю</button>'}`
-      : `${res.translation ? `<p class="tr">${esc(res.translation)}</p>` : '<p class="muted">Перевода нет во встроенном словаре — впишите свой:</p>'}
+      : `${res.translation ? `<p class="tr">${esc(res.translation)}</p>` : `<p class="muted">${res.unavailable ? 'Онлайн-перевод сейчас недоступен (закончился дневной лимит бесплатного сервиса или нет связи). Впишите свой перевод или попробуйте позже:' : 'Перевода нет во встроенном словаре — впишите свой:'}</p>`}
          <form class="pop-add"><input name="t" value="${esc(res.translation)}" aria-label="Перевод" ${res.translation ? 'hidden' : 'required'}><button class="btn small">${icon('plus')} В словарь</button><button type="button" class="btn small ghost know" title="Добавить в словарь сразу изученным">Уже знаю</button>${res.translation ? '<button type="button" class="link edit">изменить</button>' : ''}</form>
          ${res.source === 'online' ? '<p class="muted small">Машинный перевод</p>' : ''}`;
     const rl = ruleLink(raw);
