@@ -1,5 +1,6 @@
 // «Слово в контексте»: подбор предложения для слова, пропуск в нём и варианты ответа.
 // Чистые функции без DOM — их проверяют тесты (tests/ctx.test.js).
+import { ruKind, lookAlike } from './look-alike.js';
 
 // Корпус языка: фразы и предложения из текстов (с названием текста).
 export function buildCorpus(lang) {
@@ -77,30 +78,14 @@ export function gapParts(sent, spans) {
   return parts;
 }
 
-// Грубая часть речи по русскому переводу: глагол, прилагательное или прочее.
-export function ruKind(t) {
-  const first = String(t || '').toLowerCase().split(/[;,(/]/)[0].trim().split(/\s+/)[0] || '';
-  if (/(ть|ться|ти|тись|чь|чься)$/.test(first)) return 'verb';
-  if (/(ый|ий|ой|ая|яя|ое|ее|ые|ие)$/.test(first) && first.length > 3) return 'adj';
-  return 'other';
-}
+// Часть речи по переводу — в look-alike.js (общая для всех тренировок с выбором)
+export { ruKind };
 
-// Варианты ответа: сначала слова той же части речи и похожей длины, без слов, которые уже стоят в предложении.
-export function pickDistractors(word, pool, sent, idx, n = 3, rnd = Math.random) {
+// Варианты ответа: похожие на слово по смыслу и форме (см. look-alike.js), без слов, которые уже стоят
+// в предложении, и без синонимов. hard — ещё больше похожих вариантов.
+export function pickDistractors(word, pool, sent, idx, n = 3, rnd = Math.random, { sets, hard } = {}) {
   const inSent = new Set([...sent.matchAll(idx.re)].map(m => idx.lemma(m[0])));
-  const kind = ruKind(word.t), multi = word.w.includes(' ');
-  const seen = new Set([word.w]), cands = [];
-  for (const p of pool) {
-    if (!p.w || seen.has(p.w) || inSent.has(p.w) || (p.t && p.t === word.t)) continue;
-    seen.add(p.w);
-    let sc = rnd() * 2;
-    if (ruKind(p.t) === kind) sc += 4;
-    if (p.w.includes(' ') === multi) sc += 3;
-    sc -= Math.min(3, Math.abs(p.w.length - word.w.length) / 3);
-    if (p.own) sc += 2; // свои слова — заодно повторение
-    cands.push({ w: p.w, sc });
-  }
-  return cands.sort((a, b) => b.sc - a.sc).slice(0, n).map(c => c.w);
+  return lookAlike(word, pool, { n, field: 'w', sets, hard, rnd, skip: inSent }).map(p => p.w);
 }
 
 // Подсказка «по буквам»: первая буква формы и число букв — «w _ _ _».

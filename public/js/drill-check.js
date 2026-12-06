@@ -46,3 +46,14 @@ export function ruTokens(s) {
 }
 // Совпадение собранного перевода с образцом (без учёта регистра и «е/ё»)
 export const sameTokens = (a, b) => a.map(x => x.toLowerCase().replace(/ё/g, 'е')).join(' ') === b.map(x => x.toLowerCase().replace(/ё/g, 'е')).join(' ');
+
+// Лишние плитки для «Собери перевод»: сначала слова, похожие на слова перевода («живу» — «жил»), потом случайные
+export function similarTiles(target, spare, n, rnd = Math.random) {
+  const low = target.map(t => t.toLowerCase());
+  const scored = spare.map(x => ({ x, sc: Math.max(0, ...low.map(t => similarity(t, x.toLowerCase()))) + rnd() * 0.25 }));
+  scored.sort((a, b) => b.sc - a.sc);
+  const close = scored.filter(c => c.sc >= 0.5).slice(0, Math.ceil(n / 2)).map(c => c.x); // половина — похожие
+  const rest = scored.filter(c => !close.includes(c.x));
+  for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+  return [...close, ...rest.map(c => c.x)].slice(0, n);
+}

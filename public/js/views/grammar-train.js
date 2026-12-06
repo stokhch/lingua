@@ -10,6 +10,8 @@ import { L, lower, fold, keysBar } from '../lang.js';
 import { cheer } from '../cheer.js';
 import { resultBlock, markStart, say } from '../pimfx.js';
 import { rightAnswer } from '../fx.js';
+import { markHard } from '../look-alike.js';
+import { hardTag } from './train.js';
 
 export const GRAMMAR_TRAIN = {
   review: { title: 'Повторение правил', desc: 'Правила, которые пора освежить: задания из пройденных уроков', ic: 'cards' },
@@ -81,7 +83,9 @@ export function renderGrammarTraining(main, param = '') {
     return;
   }
   markStart();
-  const steps = p.items, results = [];
+  // около 20% заданий посложнее: в «Выбери форму» вместо выбора из вариантов — вписать форму самому
+  const canType = s => s.q === 'form' && s.word.type === 'choice' && s.word.a.split('/').every(x => /\p{L}/u.test(x));
+  const steps = markHard(p.items.map(it => ({ q: it.kind, word: it })), { can: canType }).map(s => s.word), results = [];
   let i = 0;
   main.innerHTML = `
   <section class="band narrow trainer">
@@ -98,14 +102,15 @@ export function renderGrammarTraining(main, param = '') {
     const it = steps[i];
     results.push({ it, ok, right });
     G.recordAnswer(ok);
-    if (ok) G.addXp(1);
+    const xp = it.hard ? 2 : 1;
+    if (ok) G.addXp(xp);
     stage.classList.add(ok ? 'right' : 'wrong');
     const fb = document.createElement('div');
     fb.className = 'feedback ' + (ok ? 'ok' : 'bad');
     fb.innerHTML = `${icon(ok ? 'check' : 'x')}<div>${ok ? cheer('correct') : 'Правильно:'} <b>${esc(right)}</b><br><small>Правило: <a href="#lesson-${it.lesson}">${esc(it.title)}</a></small></div><button class="btn" id="next">Дальше</button>`;
     stage.append(fb);
     streak = ok ? streak + 1 : 0;
-    if (ok) rightAnswer($('.ic', fb) || fb, { xp: 1, streak });
+    if (ok) rightAnswer($('.ic', fb) || fb, { xp, streak });
     $('#next').focus();
     $('#next').onclick = next;
   };
@@ -118,6 +123,7 @@ export function renderGrammarTraining(main, param = '') {
     stage.className = 'stage';
     delete stage.dataset.done;
     Q[it.kind](stage, it, answer);
+    if (it.hard) stage.insertAdjacentHTML('afterbegin', hardTag());
   };
 
   const finish = () => {
@@ -165,20 +171,20 @@ const Q = {
     const q = esc(it.q).replace('___', '<span class="gap-fill">___</span>');
     const a = it.a.split('/')[0];
     stage.innerHTML = `<p class="muted center small">${esc(it.title)}</p>${it.audio ? listenBtn() : ''}<p class="q g-q">${q}</p>
-      ${it.type === 'choice' ? `<div class="opts row-opts">${shuffle(it.options).map((o, k) => `<button class="opt" data-v="${esc(o)}"><i>${k + 1}</i>${esc(o)}</button>`).join('')}</div>`
+      ${it.type === 'choice' && !it.hard ? `<div class="opts row-opts">${shuffle(it.options).map((o, k) => `<button class="opt" data-v="${esc(o)}"><i>${k + 1}</i>${esc(o)}</button>`).join('')}</div>`
         : `<form class="type-form"><input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Ответ"><button class="btn">Проверить</button></form>${keysBar()}`}`;
     bindListen(stage, it);
     const check = val => {
       const answers = it.a.split('/').map(norm);
       const exact = answers.includes(norm(val));
-      const close = !exact && it.type !== 'choice' && answers.some(x => fold(x) === fold(norm(val)));
+      const close = !exact && (it.type !== 'choice' || it.hard) && answers.some(x => fold(x) === fold(norm(val)));
       $$('.opt', stage).forEach(b => { b.disabled = true; if (norm(b.dataset.v) === norm(it.a)) b.classList.add('right'); else if (b.dataset.v === val) b.classList.add('wrong'); });
       $('#ans') && ($('#ans').disabled = true);
       const gap = $('.gap-fill', stage);
       if (gap) { gap.textContent = a; gap.classList.add(exact || close ? 'ok' : 'bad'); }
       answer(exact || close, a);
     };
-    if (it.type === 'choice') $('.opts', stage).onclick = e => { const b = e.target.closest('.opt'); if (b && !b.disabled) check(b.dataset.v); };
+    if (it.type === 'choice' && !it.hard) $('.opts', stage).onclick = e => { const b = e.target.closest('.opt'); if (b && !b.disabled) check(b.dataset.v); };
     else { $('#ans').focus(); $('.type-form', stage).onsubmit = e => { e.preventDefault(); if ($('#ans').value.trim() && !$('#ans').disabled) check($('#ans').value); }; }
   },
 
