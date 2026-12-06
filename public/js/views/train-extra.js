@@ -10,7 +10,7 @@ import { resultBlock } from '../pimfx.js';
 import { fanfare } from '../sfx.js';
 import { myLevel } from './placement.js';
 import { pickPhrases, pickDecoys, decoyCount, phraseTokens, tileCase } from '../phrase-pick.js';
-import { buildCorpus, indexCorpus, findContext, gapParts, pickDistractors, letterHint, basicWords, wordParts } from '../ctx-pick.js';
+import { buildCorpus, indexCorpus, findContext, pickExample, gapParts, pickDistractors, letterHint, basicWords, wordParts } from '../ctx-pick.js';
 
 export const EXTRA_INFO = {
   storm: { title: 'Мозговой штурм', desc: '5 новых слов: знакомство и три тренировки подряд', ic: 'brain' },
@@ -34,6 +34,13 @@ export function extraPlan(kind) {
     if (all.length < 4) return null;
     let words = all.filter(w => !w.srs).sort((a, b) => a.added - b.added).slice(0, 5), practice = false;
     if (!words.length) { words = shuffle(all).slice(0, 5); practice = 'free'; }
+    // пример употребления — под уровень ученика: новичкам короткие простые предложения
+    const level = myLevel(), used = new Set();
+    words = words.map(w => {
+      const ex = pickExample(w, corpusIdx(), L(), level, { basic: basic(), used });
+      if (ex) used.add(ex.sent);
+      return { ...w, ex: ex?.sent || '' };
+    });
     const co = w => (lettersOnly(w.w).length <= 14 ? 'co' : 'au');
     return { practice, steps: [
       ...words.map(word => ({ word, q: 'intro' })),
@@ -72,7 +79,7 @@ export const EXTRA_QUESTIONS = {
   intro(stage, word, answer, next) {
     stage.innerHTML = `
       <p class="muted center">Знакомство со словом</p>
-      <div class="flash"><button class="big-word say">${esc(word.w)}${translitHtml(word.w)} ${icon('sound')}</button><div class="tr">${esc(word.t)}</div>${word.ctx ? `<p class="ctx">${esc(word.ctx)}</p>` : ''}</div>
+      <div class="flash"><button class="big-word say">${esc(word.w)}${translitHtml(word.w)} ${icon('sound')}</button><div class="tr">${esc(word.t)}</div>${word.ex ? `<p class="ctx"${dirAttr()}>${esc(word.ex)}</p>` : ''}</div>
       <button class="btn big" id="got">Запомнил(а)</button>`;
     autoSpeak(word.w, store.state.rate);
     $('.say', stage).onclick = () => speak(word.w, store.state.rate);
