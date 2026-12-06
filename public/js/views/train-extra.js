@@ -8,8 +8,7 @@ import { distractors } from './train.js';
 import { buildCrossword } from '../crossword.js';
 import { resultBlock } from '../pimfx.js';
 import { fanfare } from '../sfx.js';
-import { translateSentence } from '../translate.js';
-import { buildCorpus, indexCorpus, findContext, gapParts, pickDistractors, letterHint } from '../ctx-pick.js';
+import { buildCorpus, indexCorpus, findContext, gapParts, pickDistractors, letterHint, basicWords, wordParts } from '../ctx-pick.js';
 
 export const EXTRA_INFO = {
   storm: { title: 'Мозговой штурм', desc: '5 новых слов: знакомство и три тренировки подряд', ic: 'brain' },
@@ -24,6 +23,8 @@ export const EXTRA_INFO = {
 const ctxIndex = {};
 const corpusIdx = () => (ctxIndex[L().id] ||= indexCorpus(buildCorpus(L()), L()));
 const ctxFor = (w, opts) => findContext(w, corpusIdx(), L(), opts);
+const basicIdx = {};
+const basic = () => (basicIdx[L().id] ||= basicWords(L()));
 
 export function extraPlan(kind) {
   const all = G.trainWords();
@@ -82,33 +83,32 @@ export const EXTRA_QUESTIONS = {
     const pool = [...shuffle(own), ...shuffle(G.dictPairs()).slice(0, 400).map(([w, t]) => ({ w, t }))];
     const trOf = Object.fromEntries(pool.map(p => [p.w, p.t]));
     const opts = shuffle([word.w, ...pickDistractors(word, pool, word.sent, corpusIdx(), 3)]);
-    const canTr = !!word.sentRu || (store.serverAvailable && L().online !== false);
-    let hints = 0, sentRu = word.sentRu || '';
-    const loadRu = async () => (sentRu ||= await translateSentence(word.sent));
+    let hints = 0;
+    // перевод по клику — только для неэлементарных слов, которые ученик ещё не знает
+    const skip = new Set([word.w, ...G.allWords().filter(w => w.known || w.srs).map(w => w.w)]);
+    const textHtml = text => wordParts(text, L(), corpusIdx(), { basic: basic(), skip }).map(p => p.word
+      ? `<button class="ctx-w" data-t="${esc(p.t)}" data-b="${esc(p.base)}">${esc(p.word)}</button>` : esc(p.text)).join('');
+    const sentHtml = parts.map(p => p.gap ? `<span class="gap-fill">___</span>` : textHtml(p.text)).join('');
     stage.innerHTML = `
       <p class="muted center">Какое слово пропущено?</p>
-      <p class="ctx-sent"${dirAttr()}>${parts.map(p => p.gap ? `<span class="gap-fill">${'_'.repeat(3)}</span>` : esc(p.text)).join('')}</p>
-      <p class="ctx-ru muted center" hidden></p>
+      <p class="ctx-sent"${dirAttr()}>${sentHtml}</p>
+      <p class="ctx-tip muted center">${sentHtml.includes('ctx-w') ? 'Нажмите на подчёркнутое слово, чтобы увидеть перевод' : ''}</p>
       <div class="opts">${opts.map((o, k) => `<button class="opt" data-v="${esc(o)}"><i>${k + 1}</i>${esc(o)}</button>`).join('')}</div>
       <div class="ctx-hints row gap center">
-        ${canTr ? '<button class="link" data-h="ru">Перевод предложения</button>' : ''}
         <button class="link" data-h="letter">Первая буква</button>
         <button class="link" data-h="word">Перевод слова</button>
       </div>
       <p class="ctx-hint center" hidden></p>`;
-    const ruEl = $('.ctx-ru', stage), hintEl = $('.ctx-hint', stage);
-    const showRu = async asked => {
-      ruEl.hidden = false; ruEl.textContent = sentRu || 'Переводим…';
-      const tr = await loadRu();
-      if (!ruEl.isConnected) return;
-      ruEl.textContent = tr || 'Перевод сейчас недоступен';
-      if (!tr && !asked) ruEl.hidden = true;
-    };
+    const hintEl = $('.ctx-hint', stage), tipEl = $('.ctx-tip', stage);
+    $('.ctx-sent', stage).addEventListener('click', e => {
+      const b = e.target.closest('.ctx-w'); if (!b) return;
+      $$('.ctx-w.on', stage).forEach(x => x.classList.remove('on')); b.classList.add('on');
+      tipEl.innerHTML = `<b${dirAttr()}>${esc(b.dataset.b)}</b> — ${esc(b.dataset.t)}`; tipEl.classList.remove('muted');
+    });
     const addHint = text => { hintEl.hidden = false; hintEl.innerHTML += `${hintEl.innerHTML ? ' · ' : ''}${text}`; };
     $('.ctx-hints', stage).onclick = e => {
       const b = e.target.closest('[data-h]'); if (!b) return;
       hints++; b.remove();
-      if (b.dataset.h === 'ru') showRu(true);
       if (b.dataset.h === 'letter') addHint(`<b class="ctx-letters"${dirAttr()}>${esc(letterHint(word.form))}</b>`);
       if (b.dataset.h === 'word') addHint(esc(word.t));
     };
@@ -119,14 +119,13 @@ export const EXTRA_QUESTIONS = {
       $$('.opt', stage).forEach(x => { x.disabled = true; if (x.dataset.v === word.w) x.classList.add('right'); else if (x === b) x.classList.add('wrong'); });
       $$('.gap-fill', stage).forEach((g, k) => { g.textContent = parts.filter(p => p.gap)[k].gap; g.classList.add(ok ? 'ok' : 'bad'); });
       $('.ctx-hints', stage).remove(); hintEl.remove();
-      // предложение целиком: озвучка, кнопка «прослушать ещё раз» и перевод
+      // предложение целиком: озвучка и кнопка «прослушать ещё раз»
       const sent = $('.ctx-sent', stage);
       if (canSpeak()) {
         sent.insertAdjacentHTML('beforeend', ` <button class="ctx-say" aria-label="Прослушать предложение">${icon('sound')}</button>`);
         $('.ctx-say', stage).onclick = () => speak(word.sent, store.state.rate);
         autoSpeak(word.sent, store.state.rate);
       }
-      if (canTr && ruEl.hidden) showRu(false);
       const form = word.form.toLowerCase() !== word.w.toLowerCase() ? `<br><small>В предложении — форма «${esc(word.form)}»</small>` : '';
       const miss = ok ? '' : `<br><small>Вы выбрали «${esc(b.dataset.v)}»${trOf[b.dataset.v] ? ` — ${esc(trOf[b.dataset.v])}` : ''}${word.again ? '' : '. Слово вернётся в конце тренировки'}.</small>`;
       const src = word.src ? `<br><small class="muted">Из текста «${esc(word.src)}»</small>` : '';

@@ -1,29 +1,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildCorpus, indexCorpus, findContext, gapParts, pickDistractors, ruKind, letterHint, spansIn } from '../public/js/ctx-pick.js';
+import { buildCorpus, indexCorpus, findContext, gapParts, pickDistractors, ruKind, letterHint, spansIn, basicWords, wordParts } from '../public/js/ctx-pick.js';
 import * as en from '../public/js/data/dictionary.js';
 import * as de from '../public/js/data/de/dictionary.js';
 import { TEXTS as DE_TEXTS } from '../public/js/data/de/texts.js';
 import { PHRASES as DE_PHRASES } from '../public/js/data/de/phrases.js';
 
 const lang = {
-  tokenRe: /[A-Za-z’'-]+/g, lemma: en.lemma,
+  tokenRe: /[A-Za-z’'-]+/g, lemma: en.lemma, lookup: en.lookup, SETS: en.SETS,
   PHRASES: [{ en: 'I go to school every day.', ru: 'Я хожу в школу каждый день.' }, { en: 'Can you look after my dog?', ru: 'Присмотришь за моей собакой?' }],
   TEXTS: [{ title: 'Morning', body: 'Go! Yesterday I went to the old park with my friend Tom. We go there and go back. She looks after her little brother every evening.' }]
 };
 const idx = indexCorpus(buildCorpus(lang), lang);
 const fixed = () => 0.5;
 
-test('«Слово в контексте»: корпус из фраз (с переводом) и предложений текстов (с названием)', () => {
+test('«Слово в контексте»: корпус из фраз и предложений текстов (с названием)', () => {
   const c = buildCorpus(lang);
-  assert.equal(c[0].ru, 'Я хожу в школу каждый день.');
+  assert.equal(c[0].s, 'I go to school every day.');
+  assert.equal(c[0].ru, undefined, 'перевод предложения целиком больше не показываем');
   assert.ok(c.some(x => x.src === 'Morning' && x.s.startsWith('Yesterday')));
 });
 
-test('«Слово в контексте»: выбирает предложение средней длины, с переводом и одним вхождением', () => {
+test('«Слово в контексте»: выбирает предложение средней длины и с одним вхождением', () => {
   const f = findContext({ w: 'go', t: 'идти' }, idx, lang, { rnd: fixed });
-  assert.equal(f.sent, 'I go to school every day.', 'фраза с переводом лучше');
-  assert.equal(f.sentRu, 'Я хожу в школу каждый день.');
+  assert.equal(f.sent, 'I go to school every day.');
   const g = findContext({ w: 'go', t: 'идти' }, idx, lang, { rnd: fixed, exclude: f.sent });
   assert.equal(g.sent, 'Yesterday I went to the old park with my friend Tom.', 'короткое «Go!» и предложение с тремя go хуже');
   assert.equal(g.form, 'went');
@@ -75,4 +75,15 @@ test('«Слово в контексте»: немецкий корпус стр
   assert.ok(Date.now() - t0 < 1500);
   const f = findContext({ w: 'gehen', t: 'идти' }, di, L, { rnd: fixed });
   assert.ok(f && f.spans.length >= 1);
+});
+
+test('«Слово в контексте»: перевод по клику — только у неэлементарных и незнакомых слов', () => {
+  const basic = basicWords(lang);
+  assert.ok(basic.has('the') && basic.has('and'));
+  const parts = wordParts('Yesterday I went to the old park with my friend Tom.', lang, idx, { basic, skip: new Set(['friend']) });
+  const words = parts.filter(p => p.word).map(p => p.word);
+  assert.ok(words.includes('park'), 'park — не базовое слово');
+  for (const w of ['I', 'to', 'the', 'my', 'with', 'friend', 'Tom']) assert.ok(!words.includes(w), `${w} без перевода по клику`);
+  assert.equal(parts.map(p => p.word || p.text).join(''), 'Yesterday I went to the old park with my friend Tom.', 'текст не теряется');
+  assert.ok(parts.find(p => p.word === 'park').t);
 });
