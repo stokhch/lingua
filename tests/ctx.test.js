@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildCorpus, indexCorpus, findContext, gapParts, pickDistractors, ruKind, letterHint, spansIn } from '../public/js/ctx-pick.js';
+import * as en from '../public/js/data/dictionary.js';
+import * as de from '../public/js/data/de/dictionary.js';
+import { TEXTS as DE_TEXTS } from '../public/js/data/de/texts.js';
+import { PHRASES as DE_PHRASES } from '../public/js/data/de/phrases.js';
+
+const lang = {
+  tokenRe: /[A-Za-z’'-]+/g, lemma: en.lemma,
+  PHRASES: [{ en: 'I go to school every day.', ru: 'Я хожу в школу каждый день.' }, { en: 'Can you look after my dog?', ru: 'Присмотришь за моей собакой?' }],
+  TEXTS: [{ title: 'Morning', body: 'Go! Yesterday I went to the old park with my friend Tom. We go there and go back. She looks after her little brother every evening.' }]
+};
+const idx = indexCorpus(buildCorpus(lang), lang);
+const fixed = () => 0.5;
+
+test('«Слово в контексте»: корпус из фраз (с переводом) и предложений текстов (с названием)', () => {
+  const c = buildCorpus(lang);
+  assert.equal(c[0].ru, 'Я хожу в школу каждый день.');
+  assert.ok(c.some(x => x.src === 'Morning' && x.s.startsWith('Yesterday')));
+});
+
+test('«Слово в контексте»: выбирает предложение средней длины, с переводом и одним вхождением', () => {
+  const f = findContext({ w: 'go', t: 'идти' }, idx, lang, { rnd: fixed });
+  assert.equal(f.sent, 'I go to school every day.', 'фраза с переводом лучше');
+  assert.equal(f.sentRu, 'Я хожу в школу каждый день.');
+  const g = findContext({ w: 'go', t: 'идти' }, idx, lang, { rnd: fixed, exclude: f.sent });
+  assert.equal(g.sent, 'Yesterday I went to the old park with my friend Tom.', 'короткое «Go!» и предложение с тремя go хуже');
+  assert.equal(g.form, 'went');
+  assert.equal(g.src, 'Morning');
+  const used = findContext({ w: 'go', t: 'идти' }, idx, lang, { rnd: fixed, used: new Set([f.sent]) });
+  assert.notEqual(used.sent, f.sent, 'не повторяет предложение, которое уже было в тренировке');
+});
+
+test('«Слово в контексте»: своё предложение ученика — в приоритете', () => {
+  const f = findContext({ w: 'go', t: 'идти', ctx: 'We go there and go back.' }, idx, lang, { rnd: fixed });
+  assert.equal(f.sent, 'We go there and go back.');
+  assert.equal(f.spans.length, 2);
+});
+
+test('«Слово в контексте»: все вхождения слова скрыты пропусками', () => {
+  const s = 'We go there and go back.';
+  const parts = gapParts(s, spansIn(s, 'go', idx, lang));
+  assert.deepEqual(parts, [{ text: 'We ' }, { gap: 'go' }, { text: ' there and ' }, { gap: 'go' }, { text: ' back.' }]);
+  assert.ok(!parts.filter(p => p.text).some(p => /\bgo\b/.test(p.text)));
+});
+
+test('«Слово в контексте»: выражения из нескольких слов тоже тренируются', () => {
+  const f = findContext({ w: 'look after', t: 'присматривать' }, idx, lang, { rnd: fixed });
+  assert.equal(f.sent, 'Can you look after my dog?');
+  assert.equal(f.form, 'look after');
+  const s = 'Please look after my cat.';
+  assert.deepEqual(spansIn(s, 'look after', idx, lang), [{ at: 7, form: 'look after' }]);
+});
+
+test('«Слово в контексте»: варианты ответа — та же часть речи, без слов из предложения', () => {
+  assert.equal(ruKind('идти; ходить'), 'verb');
+  assert.equal(ruKind('красивый'), 'adj');
+  assert.equal(ruKind('дом'), 'other');
+  const pool = [{ w: 'house', t: 'дом' }, { w: 'friend', t: 'друг' }, { w: 'run', t: 'бежать' }, { w: 'eat', t: 'есть' }, { w: 'swim', t: 'плавать' }, { w: 'park', t: 'парк' }, { w: 'go', t: 'идти' }];
+  const d = pickDistractors({ w: 'go', t: 'идти' }, pool, 'Yesterday I went to the old park with my friend Tom.', idx, 3, fixed);
+  assert.equal(d.length, 3);
+  assert.deepEqual([...d].sort(), ['eat', 'run', 'swim'], 'глаголы; park и friend уже стоят в предложении');
+});
+
+test('«Слово в контексте»: подсказка по буквам', () => {
+  assert.equal(letterHint('went'), 'w _ _ _');
+  assert.equal(letterHint("don't"), "d _ _ ' _");
+});
+
+test('«Слово в контексте»: немецкий корпус строится быстро и находит формы', () => {
+  const L = { tokenRe: /[A-Za-zÄÖÜäöüß’'-]+/g, lemma: de.lemma, TEXTS: DE_TEXTS, PHRASES: DE_PHRASES };
+  const t0 = Date.now();
+  const di = indexCorpus(buildCorpus(L), L);
+  assert.ok(Date.now() - t0 < 1500);
+  const f = findContext({ w: 'gehen', t: 'идти' }, di, L, { rnd: fixed });
+  assert.ok(f && f.spans.length >= 1);
+});

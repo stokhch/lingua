@@ -138,6 +138,7 @@ export function renderTraining(main, kind) {
     const q = steps[i].q;
     if (ok) { if (practice !== 'free' && G.TRAININGS.includes(q) && G.hasWord(word.w)) G.markTrained(word.w, q); G.addXp(practice === 'free' ? 1 : 2); }
     if (!ok && lives) { lives--; hearts(); }
+    if (!ok && plan.retry && !steps[i].again) steps.push({ ...plan.retry(steps[i]), again: true }); // ошибка — слово вернётся в конце
     stage.classList.add(ok ? 'right' : 'wrong');
     pim.react(ok);
     const fb = document.createElement('div');
@@ -152,7 +153,7 @@ export function renderTraining(main, kind) {
     if (!ok && !oopsSaid && i < steps.length - 1) { oopsSaid = true; kirpiSay('oops', true); }
     $('#next').focus();
     $('#next').onclick = next;
-    if (ok) timer = setTimeout(next, cheer ? 2300 : 1100);
+    if (ok && !plan.stay) timer = setTimeout(next, cheer ? 2300 : 1100); // stay: ученик сам жмёт «Дальше» (прочитать и послушать предложение)
   };
 
   const next = () => {
