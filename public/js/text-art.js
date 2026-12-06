@@ -5,6 +5,7 @@ import { EL_MYTHS_ART } from './el-myths-art.js';
 import { SIGHTS_ART } from './sights-art.js';
 import { EL_THESS_ART } from './el-thessaloniki-art.js';
 import { EN_PLACES_ART } from './en-places-art.js';
+import { EN_MEDICINE_ART } from './en-medicine-art.js';
 import { EN_IT_ART } from './en-it-art.js';
 const W = 640, H = 280;
 
@@ -1048,6 +1049,8 @@ Object.assign(ART, EL_MYTHS_ART);
 Object.assign(ART, EL_THESS_ART);
 // Рисунки к текстам о необычных местах планеты (английский)
 Object.assign(ART, EN_PLACES_ART);
+// Рисунки к удивительным историям медицины (английский)
+Object.assign(ART, EN_MEDICINE_ART);
 // Рисунки к текстам о работе в IT (английский)
 Object.assign(ART, EN_IT_ART);
 // Рисунки к карточкам достопримечательностей (ключ = id карточки)
