@@ -68,6 +68,20 @@ We should not overlook the risks.|Нам не следует упускать и
 Her argument was clear and compelling.|Её аргумент был ясным и убедительным.
 The meeting has been put off until Friday.|Встречу перенесли на пятницу.
 I'm afraid the plan fell through.|Боюсь, план сорвался.
-It goes without saying that safety comes first.|Само собой разумеется, безопасность прежде всего.`;
+It goes without saying that safety comes first.|Само собой разумеется, безопасность прежде всего.
+Why didn't you tell me that you were leaving?|Почему ты не сказал мне, что уезжаешь?
+Do you know where the nearest pharmacy is?|Вы знаете, где ближайшая аптека?
+Not only did he forget my birthday, but he also lost the gift.|Он не только забыл о моём дне рождения, но и потерял подарок.
+The man who lives next door has three cats.|У мужчины, который живёт по соседству, три кошки.
+I will help you as soon as I finish my work.|Я помогу тебе, как только закончу свою работу.
+How long have you been waiting for the bus?|Как долго ты ждёшь автобус?
+If it rains tomorrow, we will stay at home.|Если завтра пойдёт дождь, мы останемся дома.
+Hardly had we arrived when it started to snow.|Едва мы приехали, как пошёл снег.
+Which of these two coats do you like more?|Какое из этих двух пальто тебе нравится больше?
+The book that you gave me was really interesting.|Книга, которую ты мне дал, была очень интересной.
+I don't think he will be able to come tonight.|Не думаю, что он сможет прийти сегодня вечером.
+She asked me whether I had ever been to Spain.|Она спросила меня, бывал ли я когда-нибудь в Испании.
+Had I known about the traffic, I would have left earlier.|Знай я о пробках, я бы выехал раньше.
+Where were you when the lights went out?|Где ты был, когда погас свет?`;
 
 export const PHRASES = RAW.split('\n').map(l => { const [en, ru] = l.split('|'); return { en, ru }; });

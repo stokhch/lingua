@@ -8,6 +8,8 @@ import { distractors } from './train.js';
 import { buildCrossword } from '../crossword.js';
 import { resultBlock } from '../pimfx.js';
 import { fanfare } from '../sfx.js';
+import { myLevel } from './placement.js';
+import { pickPhrases, pickDecoys, decoyCount, phraseTokens, tileCase } from '../phrase-pick.js';
 import { buildCorpus, indexCorpus, findContext, gapParts, pickDistractors, letterHint, basicWords, wordParts } from '../ctx-pick.js';
 
 export const EXTRA_INFO = {
@@ -58,7 +60,8 @@ export function extraPlan(kind) {
   }
   const PHRASES = G.freshPhrases();
   if ((kind === 'phrase' || kind === 'dict') && !PHRASES.length) return null;
-  if (kind === 'phrase') return { practice: false, steps: shuffle(PHRASES).slice(0, 8).map(p => ({ word: { w: p.en, t: p.ru }, q: 'phrase' })) };
+  // конструктор: фразы под уровень ученика, от простых к сложным
+  if (kind === 'phrase') return { practice: false, steps: pickPhrases(PHRASES, myLevel(), 8).map(p => ({ word: { w: p.en, t: p.ru }, q: 'phrase' })) };
   if (kind === 'dict') return { practice: false, steps: shuffle(PHRASES).slice(0, 6).map(p => ({ word: { w: p.en, t: p.ru }, q: 'dict' })) };
   return undefined;
 }
@@ -136,28 +139,39 @@ export const EXTRA_QUESTIONS = {
 
   phrase(stage, word, answer) {
     const end = (word.w.match(/[.!?؟]$/) || [''])[0];
-    const target = word.w.slice(0, word.w.length - end.length).split(' ');
-    const tiles = shuffle(target.map((t, k) => ({ t, k })));
+    const all = L().PHRASES, level = myLevel();
+    const target = phraseTokens(word.w);
+    // слова-обманки среди плиток: лишние слова из других фраз, похожие на слова ответа
+    const decoys = pickDecoys(word.w, all, decoyCount(level, target.length), Math.random, L().id);
+    const words = [...target, ...decoys];
+    // первое слово ответа — со строчной буквы, чтобы заглавная не выдавала начало фразы
+    const tileText = k => (k === 0 ? tileCase(words[0], all, L().id) : words[k]);
+    const tiles = shuffle(words.map((_, k) => ({ t: tileText(k), k })));
     const picked = [];
     stage.innerHTML = `
       <div class="big-word phrase-ru">${esc(word.t)}</div>
       <div class="phrase-line" id="line"${dirAttr()} aria-label="Ваш ответ"></div>
       <div class="tiles words-tiles" id="pool">${tiles.map(x => `<button class="tile word-tile" data-k="${x.k}">${esc(x.t)}</button>`).join('')}</div>
+      ${decoys.length ? `<p class="muted center">${decoys.length > 1 ? `Среди плиток есть лишние слова: ${decoys.length}` : 'Среди плиток есть одно лишнее слово'}</p>` : ''}
       <div class="row gap center"><button class="btn ghost" id="clear">Сбросить</button><button class="btn" id="check" disabled>Проверить</button></div>`;
     const line = $('#line'), pool = $('#pool');
+    const label = (k, n) => { const t = tileText(k); return n === 0 ? t.charAt(0).toLocaleUpperCase() + t.slice(1) : t; };
     const draw = () => {
-      line.innerHTML = picked.map((k, n) => `<button class="tile word-tile in" data-n="${n}">${esc(target[k])}</button>`).join('') + (picked.length === target.length ? `<span class="end">${esc(end)}</span>` : '');
+      line.innerHTML = picked.map((k, n) => `<button class="tile word-tile in" data-n="${n}">${esc(label(k, n))}</button>`).join('') + (picked.length === target.length ? `<span class="end">${esc(end)}</span>` : '');
       $$('.tile', pool).forEach(b => b.classList.toggle('used', picked.includes(Number(b.dataset.k))));
       $('#check').disabled = picked.length !== target.length;
     };
-    pool.onclick = e => { const b = e.target.closest('.tile'); if (!b || b.classList.contains('used')) return; picked.push(Number(b.dataset.k)); draw(); };
+    pool.onclick = e => { const b = e.target.closest('.tile'); if (!b || b.classList.contains('used') || stage.dataset.done || picked.length >= target.length) return; picked.push(Number(b.dataset.k)); draw(); };
     line.onclick = e => { const b = e.target.closest('.tile'); if (!b || stage.dataset.done) return; picked.splice(Number(b.dataset.n), 1); draw(); };
     $('#clear').onclick = () => { picked.length = 0; draw(); };
     $('#check').onclick = () => {
       stage.dataset.done = 1;
-      const ok = norm(picked.map(k => target[k]).join(' ')) === norm(target.join(' '));
+      const got = picked.map(k => words[k]);
+      const ok = norm(got.join(' ')) === norm(target.join(' '));
       $('#check').disabled = true; $('#clear').disabled = true;
-      answer(word, ok);
+      const extra = picked.filter(k => k >= target.length).map(k => `«${esc(words[k])}»`);
+      const why = ok ? '' : `<br><small>Вы собрали: ${esc(got.join(' '))}${extra.length ? ` · ${extra.length > 1 ? 'лишние слова' : 'лишнее слово'}: ${extra.join(', ')}` : ''}</small>`;
+      answer(word, ok, why);
     };
     draw();
   },
