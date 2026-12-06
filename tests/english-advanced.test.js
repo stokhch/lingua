@@ -75,3 +75,20 @@ test('Английский: красивейшие города США и Анг
     assert.deepEqual(miss, [], t.id);
   }
 });
+
+test('Английский: 10 текстов о самых необычных местах планеты — A1–C1, перевод, рисунок, все слова переводятся', async () => {
+  const { hasArt } = await import('../public/js/text-art.js');
+  const places = TEXTS.filter(t => t.id.startsWith('en-l-odd-'));
+  assert.equal(places.length, 10);
+  for (const lv of ['A1', 'A2', 'B1', 'B2', 'C1']) assert.ok(places.some(t => t.level === lv), lv);
+  for (const t of places) {
+    assert.equal(shelfOf(t), 'culture', t.id);
+    assert.equal(t.topic, 'Необычные места', t.id);
+    assert.ok(t.titleRu && hasArt(t), t.id);
+    assert.ok(t.translation && /[а-яё]/i.test(t.translation) && !/[а-яё]/i.test(t.body), t.id);
+    assert.equal(t.translation.split('\n\n').length, t.body.split('\n\n').length, `${t.id}: абзацы перевода`);
+    const miss = t.body.match(/[A-Za-z’'-]+/g).filter(w => !lookup(w).translation);
+    assert.deepEqual(miss, [], t.id);
+  }
+  assert.equal(new Set(places.map(t => t.art)).size, 10);
+});
