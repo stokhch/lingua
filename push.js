@@ -14,6 +14,7 @@
 //   POST /api/push/unsubscribe {endpoint}   (без endpoint — выключить на всех устройствах)
 //   POST /api/push/test                     -> пробное уведомление прямо сейчас
 import crypto from 'node:crypto';
+import { safePushEndpoint } from './security.js';
 
 const b64u = buf => Buffer.from(buf).toString('base64url');
 const unb64u = s => Buffer.from(String(s), 'base64url');
@@ -125,6 +126,7 @@ export function createPush({ getDb, persist, send, readJson, env = process.env, 
 
   /** Отправить одно уведомление на одну подписку. Возвращает HTTP-статус push-сервиса (0 — нет связи). */
   async function deliver(sub, message) {
+    if (!safePushEndpoint(sub.endpoint)) return 410; // не внешний push-сервис — подписку выбрасываем
     const body = encrypt(JSON.stringify(message), sub.keys);
     try {
       const r = await fetchImpl(sub.endpoint, {
@@ -184,7 +186,7 @@ export function createPush({ getDb, persist, send, readJson, env = process.env, 
       if (route === 'POST /api/push/subscribe') {
         const b = await readJson(req), sub = b.subscription || {};
         let ok = false;
-        try { ok = new URL(sub.endpoint).protocol === 'https:' && unb64u(sub.keys?.p256dh).length === 65 && unb64u(sub.keys?.auth).length >= 16; } catch {}
+        try { ok = safePushEndpoint(sub.endpoint) && unb64u(sub.keys?.p256dh).length === 65 && unb64u(sub.keys?.auth).length >= 16; } catch {}
         if (!ok) return send(res, 400, { error: 'Браузер не дал подписку на уведомления' });
         applySettings(u, b);
         u.push.subs = [...(u.push.subs || []).filter(s => s.endpoint !== sub.endpoint), { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth }, at: Date.now() }].slice(-5);

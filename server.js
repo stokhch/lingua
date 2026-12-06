@@ -37,6 +37,7 @@ import { createTranslator } from './translator.js';
 import { scrubNotices } from './public/js/mt-notice.js';
 import { buildPrecache } from './precache.js';
 import { avatarView, avatarPhoto, sanitizeStateAvatar } from './avatar.js';
+import { clientIp, RateLimit, securityHeaders, hashToken, migrateSessions, cleanName, sanitizeState } from './security.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
@@ -48,7 +49,6 @@ const SESSION_TTL = 1000 * 60 * 60 * 24 * 30; // 30 дней
 // ---------- хранилище ----------
 const store = await openStore({ databaseUrl: process.env.DATABASE_URL, dataDir: DATA_DIR });
 let db = await store.load();
-for (const [t, s] of Object.entries(db.sessions)) if (s.expires < Date.now()) delete db.sessions[t];
 console.log(`Хранилище: ${store.kind === 'postgres' ? 'PostgreSQL (DATABASE_URL)' : DATA_DIR + '/db.json'}`);
 
 // Изменения копятся в памяти и сохраняются не чаще раза в 200 мс; записи идут строго по очереди.
@@ -71,6 +71,17 @@ function persist() {
 // Раньше служебное предупреждение MyMemory о лимите могло сохраниться в словаре как перевод — убираем
 { let n = 0; for (const u of Object.values(db.users || {})) n += scrubNotices(u.state); if (n) { console.log(`Убрано служебных «переводов» MyMemory: ${n}`); persist(); } }
 
+// Сессии в базе — только хеши токенов; числа в прогрессе — только числа (см. security.js)
+{
+  let changed = migrateSessions(db.sessions);
+  for (const u of Object.values(db.users || {})) if (u.state && typeof u.state === 'object') {
+    const before = JSON.stringify([u.state.xp, u.state.streak, u.state.bestStreak]);
+    sanitizeState(u.state, u.state);
+    if (JSON.stringify([u.state.xp, u.state.streak, u.state.bestStreak]) !== before) changed = true;
+  }
+  if (changed) persist();
+}
+
 // ---------- пароли и сессии ----------
 function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
   const hash = crypto.scryptSync(password, salt, 64).toString('hex');
@@ -83,38 +94,38 @@ function checkPassword(password, stored) {
 }
 function newSession(userId) {
   const token = crypto.randomBytes(32).toString('base64url');
-  db.sessions[token] = { userId, expires: Date.now() + SESSION_TTL };
+  db.sessions[hashToken(token)] = { userId, expires: Date.now() + SESSION_TTL };
   persist();
   return token;
 }
 function auth(req) {
   const h = req.headers.authorization || '';
   const token = h.startsWith('Bearer ') ? h.slice(7) : '';
-  const s = token && db.sessions[token];
-  if (!s || s.expires < Date.now()) return null;
-  return { token, user: db.users[s.userId] };
+  const key = token && hashToken(token);
+  const s = key && db.sessions[key];
+  if (!s || s.expires < Date.now() || !db.users[s.userId]) return null;
+  return { token, key, user: db.users[s.userId] };
 }
 const publicUser = u => ({ id: u.id, email: u.email, name: u.name, createdAt: u.createdAt });
 
-// ---------- простейший лимит запросов на вход ----------
-const attempts = new Map();
-function limited(ip) {
-  const now = Date.now();
-  const list = (attempts.get(ip) || []).filter(t => now - t < 60_000);
-  list.push(now);
-  attempts.set(ip, list);
-  return list.length > 20;
-}
-// лимит на перевод предложений: не больше 30 в минуту с одного адреса
-const trHits = new Map();
-function limitedTr(ip) {
-  const now = Date.now();
-  const list = (trHits.get(ip) || []).filter(t => now - t < 60_000);
-  list.push(now);
-  trHits.set(ip, list);
-  if (trHits.size > 10000) trHits.clear();
-  return list.length > 30;
-}
+// ---------- лимиты запросов ----------
+// По адресу: вход и регистрация, перевод, озвучка, поиск по кодам приглашений.
+// По e-mail: неудачные попытки входа (подбор пароля с разных адресов). Общие: чтобы не исчерпать бесплатные квоты перевода.
+const LIMITS = {
+  auth: new RateLimit(20, 60_000),           // вход и регистрация с одного адреса в минуту
+  register: new RateLimit(30, 3600_000),     // новых аккаунтов с одного адреса в час (класс за одним роутером)
+  registerAll: new RateLimit(300, 3600_000), // новых аккаунтов на весь сервер в час
+  loginFail: new RateLimit(10, 15 * 60_000), // неудачных входов в один аккаунт за 15 минут
+  word: new RateLimit(120, 60_000),          // перевод слова (сайт и расширение)
+  sentence: new RateLimit(30, 60_000),       // перевод предложения
+  translateAll: new RateLimit(1500, 60_000), // все онлайн-переводы сервера в минуту
+  tts: new RateLimit(120, 60_000),
+  codes: new RateLimit(30, 60_000),          // проверки кодов: приглашения, классы, добавление в друзья
+  thread: new RateLimit(90, 60_000),          // открытие переписки по коду (страница сама обновляет её раз в 6 секунд)
+  writes: new RateLimit(240, 60_000)         // прочие изменения от одного ученика
+};
+setInterval(() => { for (const l of Object.values(LIMITS)) l.prune(); for (const [k, s] of Object.entries(db.sessions)) if (s.expires < Date.now()) { delete db.sessions[k]; persist(); } }, 10 * 60_000).unref();
+const TOO_MANY = { error: 'Слишком много запросов — подождите минуту' };
 
 // ---------- помощники HTTP ----------
 function send(res, status, data) {
@@ -146,7 +157,7 @@ function sendFile(req, res, data, type) {
 
 async function serveStatic(req, res, pathname) {
   let file = path.normalize(path.join(PUBLIC, decodeURIComponent(pathname)));
-  if (!file.startsWith(PUBLIC)) { res.writeHead(403); return res.end(); }
+  if (file !== PUBLIC && !file.startsWith(PUBLIC + path.sep)) { res.writeHead(403); return res.end(); }
   try {
     const st = await fsp.stat(file);
     if (st.isDirectory()) file = path.join(file, 'index.html');
@@ -178,15 +189,6 @@ const translate = createTranslator({ email: String(process.env.MYMEMORY_EMAIL ||
 // Берём mp3 у Google Translate (тот же звук, что на translate.google.com) и кэшируем в памяти.
 const TTS_LANGS = new Set(['en', 'tr', 'el', 'de', 'ar', 'kk', 'ru']); // kk — казахский голос для карачаево-балкарского, ru — похвала Кирпи
 const ttsCache = new Map();
-const ttsHits = new Map();
-function limitedTts(ip) {
-  const now = Date.now();
-  const list = (ttsHits.get(ip) || []).filter(t => now - t < 60_000);
-  list.push(now);
-  ttsHits.set(ip, list);
-  if (ttsHits.size > 10000) ttsHits.clear();
-  return list.length > 120;
-}
 async function ttsAudio(q, lang) {
   const key = lang + ':' + q;
   if (ttsCache.has(key)) return ttsCache.get(key);
@@ -212,28 +214,37 @@ const push = createPush({ getDb: () => db, persist, send, readJson });
 // ---------- маршруты API ----------
 async function api(req, res, url) {
   const route = `${req.method} ${url.pathname}`;
-  const ip = req.socket.remoteAddress;
+  const ip = clientIp(req);
 
   if (route === 'GET /api/health') return send(res, 200, { ok: true, mode: 'server', storage: store.kind });
 
   if (route === 'POST /api/register') {
-    if (limited(ip)) return send(res, 429, { error: 'Слишком много попыток, подождите минуту' });
+    if (LIMITS.auth.hit(ip)) return send(res, 429, { error: 'Слишком много попыток, подождите минуту' });
     const { email = '', name = '', password = '' } = await readJson(req);
     const em = String(email).trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return send(res, 400, { error: 'Введите корректный e-mail' });
+    if (em.length > 254) return send(res, 400, { error: 'Слишком длинный e-mail' });
     if (String(password).length < 6) return send(res, 400, { error: 'Пароль должен быть не короче 6 символов' });
+    if (String(password).length > 200) return send(res, 400, { error: 'Пароль должен быть не длиннее 200 символов' });
     if (Object.values(db.users).some(u => u.email === em)) return send(res, 409, { error: 'Такой e-mail уже зарегистрирован' });
+    if (LIMITS.register.hit(ip) || LIMITS.registerAll.hit('all')) return send(res, 429, { error: 'Сейчас слишком много регистраций — попробуйте через час' });
     const id = crypto.randomUUID();
-    const user = { id, email: em, name: String(name).trim().slice(0, 40) || em.split('@')[0], password: hashPassword(String(password)), createdAt: Date.now(), state: null };
+    const user = { id, email: em, name: cleanName(name) || cleanName(em.split('@')[0]), password: hashPassword(String(password)), createdAt: Date.now(), state: null };
     db.users[id] = user; persist();
     return send(res, 201, { token: newSession(id), user: publicUser(user) });
   }
 
   if (route === 'POST /api/login') {
-    if (limited(ip)) return send(res, 429, { error: 'Слишком много попыток, подождите минуту' });
+    if (LIMITS.auth.hit(ip)) return send(res, 429, { error: 'Слишком много попыток, подождите минуту' });
     const { email = '', password = '' } = await readJson(req);
-    const user = Object.values(db.users).find(u => u.email === String(email).trim().toLowerCase());
-    if (!user || !checkPassword(String(password), user.password)) return send(res, 401, { error: 'Неверный e-mail или пароль' });
+    const em = String(email).trim().toLowerCase().slice(0, 254);
+    if (LIMITS.loginFail.over(em)) return send(res, 429, { error: 'Слишком много неудачных попыток входа в этот аккаунт — подождите 15 минут' });
+    const user = Object.values(db.users).find(u => u.email === em);
+    if (!user || String(password).length > 200 || !checkPassword(String(password), user.password)) {
+      LIMITS.loginFail.hit(em);
+      return send(res, 401, { error: 'Неверный e-mail или пароль' });
+    }
+    LIMITS.loginFail.reset(em);
     return send(res, 200, { token: newSession(user.id), user: publicUser(user) });
   }
 
@@ -267,6 +278,7 @@ async function api(req, res, url) {
     const q = (url.searchParams.get('q') || '').trim().toLocaleLowerCase(lang).slice(0, 60);
     const ok = { tr: /^[a-zçğıöşüâîû' -]+$/, el: /^[α-ωάέήίόύώϊϋΐΰ' -]+$/, de: /^[a-zäöüß' -]+$/, ar: /^[\u0621-\u064A\u064B-\u0652\u0670\u0671' -]+$/ }[lang] || /^[a-z' -]+$/;
     if (!ok.test(q)) return send(res, 400, { error: 'bad word' });
+    if (LIMITS.word.hit(ip) || LIMITS.translateAll.hit('all')) return send(res, 429, TOO_MANY);
     try { return send(res, 200, { word: q, translation: await translate(q, lang) }); }
     catch { return send(res, 200, { word: q, translation: '', unavailable: true }); }
   }
@@ -275,7 +287,7 @@ async function api(req, res, url) {
     const lang = url.searchParams.get('lang');
     const q = (url.searchParams.get('q') || '').replace(/\s+/g, ' ').trim();
     if (!TTS_LANGS.has(lang) || !q || q.length > 200) return send(res, 400, { error: 'bad request' });
-    if (limitedTts(ip)) return send(res, 429, { error: 'Слишком много запросов' });
+    if (LIMITS.tts.hit(ip)) return send(res, 429, { error: 'Слишком много запросов' });
     try {
       const buf = await ttsAudio(q, lang);
       res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'Content-Length': buf.length, 'Cache-Control': 'public, max-age=604800' });
@@ -283,6 +295,8 @@ async function api(req, res, url) {
     } catch { return send(res, 502, { error: 'tts unavailable' }); }
   }
 
+  if (route === 'GET /api/lookup' && (LIMITS.word.hit(ip) || LIMITS.translateAll.hit('all'))) return send(res, 429, TOO_MANY);
+  if (route === 'GET /api/invite' && LIMITS.codes.hit(ip)) return send(res, 429, TOO_MANY);
   if (await ext.handlePublic(route, req, res, url) !== false) return;
   if (social.handlePublic(route, req, res, url) !== false) return;
   if (push.handlePublic(route, req, res) !== false) return;
@@ -290,7 +304,8 @@ async function api(req, res, url) {
   if (route === 'GET /api/translate-sentence') {
     const lang = ONLINE_LANGS.has(url.searchParams.get('lang')) ? url.searchParams.get('lang') : 'en';
     const q = (url.searchParams.get('q') || '').replace(/\s+/g, ' ').trim().slice(0, 450);
-    if (!q || limitedTr(ip)) return send(res, q ? 429 : 400, { error: q ? 'Слишком много запросов' : 'empty' });
+    if (!q) return send(res, 400, { error: 'empty' });
+    if (LIMITS.sentence.hit(ip) || LIMITS.translateAll.hit('all')) return send(res, 429, TOO_MANY);
     try { return send(res, 200, { translation: await translate(q, lang, true) }); }
     catch { return send(res, 200, { translation: '', unavailable: true }); }
   }
@@ -298,13 +313,21 @@ async function api(req, res, url) {
   const session = auth(req);
   if (!session) return send(res, 401, { error: 'Нужно войти' });
 
-  if (route === 'POST /api/logout') { delete db.sessions[session.token]; persist(); return send(res, 200, { ok: true }); }
+  // перебор кодов (друзья, классы, переписка по коду) и поток изменений от одного ученика
+  const uid = 'u:' + session.user.id;
+  if (['POST /api/friends', 'POST /api/join', 'GET /api/join'].includes(route) && LIMITS.codes.hit(uid)) return send(res, 429, TOO_MANY);
+  if (route === 'GET /api/messages/thread' && LIMITS.thread.hit(uid)) return send(res, 429, TOO_MANY);
+  if (req.method !== 'GET' && req.method !== 'HEAD' && LIMITS.writes.hit(uid)) return send(res, 429, TOO_MANY);
+
+  if (route === 'POST /api/logout') { delete db.sessions[session.key]; persist(); return send(res, 200, { ok: true }); }
   if (route === 'GET /api/me') return send(res, 200, { user: publicUser(session.user) });
   if (route === 'GET /api/state') return send(res, 200, { state: session.user.state });
   if (route === 'PUT /api/state') {
     const { state } = await readJson(req);
-    if (!state || typeof state !== 'object') return send(res, 400, { error: 'state required' });
+    if (!state || typeof state !== 'object' || Array.isArray(state)) return send(res, 400, { error: 'state required' });
     sanitizeStateAvatar(state);
+    const fixes = sanitizeState(state, session.user.state);
+    if (fixes.length) console.warn(`Прогресс поправлен (${session.user.id}): ${fixes.join(', ')}`);
     trackProgress(session.user, session.user.state, state); // новый уровень или серия дней — событие для ленты друзей
     session.user.state = state; persist();
     return send(res, 200, { ok: true });
@@ -321,8 +344,10 @@ async function api(req, res, url) {
 let precache = null;
 
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://localhost');
+  securityHeaders(res, { https: String(req.headers['x-forwarded-proto'] || '').startsWith('https') });
+  let url;
   try {
+    url = new URL(req.url, 'http://localhost');
     // Будильник (cron-job.org и т. п.): пара байт текста, GET или HEAD — чтобы ответ никогда не был «слишком большим».
     if (url.pathname === '/api/ping' || url.pathname === '/ping') {
       res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Content-Length': 2, 'Cache-Control': 'no-store' });
