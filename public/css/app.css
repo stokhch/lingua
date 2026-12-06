@@ -268,6 +268,10 @@ button.big-word{cursor:pointer}.big-word .ic{width:28px;height:28px;color:var(--
 .train-card.storm .ic{background:#e2f7ec;color:#11683f}.train-card.fall .ic{background:#dff0ff;color:#1662a8}.train-card.cross .ic{background:#fff1c7;color:#7a5a00}
 .flash .tr{font-size:24px;font-weight:800;color:var(--brand-ink);text-align:center}
 .ctx-sent{font:clamp(20px,3vw,26px)/1.5 Georgia,"Times New Roman",serif;text-align:center;max-width:620px;margin:0}
+.ctx-say{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;border:0;background:var(--brand);color:#fff;cursor:pointer;vertical-align:middle;margin-left:4px}.ctx-say .ic{width:20px;height:20px}
+.ctx-ru{max-width:620px;margin:-4px 0 0;font-style:italic}
+.ctx-hints{flex-wrap:wrap}.ctx-hints .link{padding:4px 8px;font-size:14px}
+.ctx-hint{margin:0;color:var(--brand-ink);font-weight:700}.ctx-letters{letter-spacing:.08em;font-size:20px}
 .phrase-ru{font-size:clamp(22px,4vw,30px)}
 .phrase-line{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;min-height:64px;width:100%;max-width:620px;padding:8px;border-bottom:3px solid var(--line)}
 .phrase-line .end{font-size:24px;font-weight:900}

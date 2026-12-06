@@ -8,6 +8,8 @@ import { distractors } from './train.js';
 import { buildCrossword } from '../crossword.js';
 import { resultBlock } from '../pimfx.js';
 import { fanfare } from '../sfx.js';
+import { translateSentence } from '../translate.js';
+import { buildCorpus, indexCorpus, findContext, gapParts, pickDistractors, letterHint } from '../ctx-pick.js';
 
 export const EXTRA_INFO = {
   storm: { title: 'Мозговой штурм', desc: '5 новых слов: знакомство и три тренировки подряд', ic: 'brain' },
@@ -19,17 +21,9 @@ export const EXTRA_INFO = {
 };
 
 // ---------- планы для пошаговых тренировок ----------
-const sentenceCache = {};
-const sentences = () => (sentenceCache[L().id] ||= [...L().TEXTS.flatMap(t => t.body.split(/(?<=[.!?;؟])\s+/)), ...L().PHRASES.map(p => p.en)].map(s => s.trim()).filter(Boolean));
-
-function findSentence(w) {
-  const tokenRe = new RegExp(L().tokenRe.source, 'g'), { lemma } = L();
-  const ordered = w.ctx ? [w.ctx, ...shuffle(sentences())] : shuffle(sentences());
-  for (const s of ordered) {
-    for (const m of s.matchAll(tokenRe)) if (lemma(m[0]) === w.w) return { sent: s, form: m[0], at: m.index };
-  }
-  return null;
-}
+const ctxIndex = {};
+const corpusIdx = () => (ctxIndex[L().id] ||= indexCorpus(buildCorpus(L()), L()));
+const ctxFor = (w, opts) => findContext(w, corpusIdx(), L(), opts);
 
 export function extraPlan(kind) {
   const all = G.trainWords();
@@ -47,14 +41,19 @@ export function extraPlan(kind) {
   }
   if (kind === 'ctx') {
     if (all.length < 4) return null;
-    const items = [];
+    const items = [], used = new Set();
     for (const w of [...all.filter(x => !x.srs), ...shuffle(all.filter(x => x.srs))]) {
-      if (w.w.includes(' ')) continue;
-      const f = findSentence(w);
-      if (f) items.push({ ...w, ...f });
+      const f = ctxFor(w, { used });
+      if (f) { items.push({ ...w, ...f }); used.add(f.sent); }
       if (items.length >= 10) break;
     }
-    return items.length ? { practice: false, steps: shuffle(items).map(word => ({ word, q: 'ctx' })) } : null;
+    // ошибка — слово вернётся в конце тренировки, по возможности в другом предложении
+    const retry = step => {
+      const f = ctxFor(step.word, { used, exclude: step.word.sent });
+      if (f) used.add(f.sent);
+      return { word: { ...step.word, ...(f || {}), again: true }, q: 'ctx' };
+    };
+    return items.length ? { practice: false, retry, stay: true, steps: shuffle(items).map(word => ({ word, q: 'ctx' })) } : null;
   }
   const PHRASES = G.freshPhrases();
   if ((kind === 'phrase' || kind === 'dict') && !PHRASES.length) return null;
@@ -78,20 +77,61 @@ export const EXTRA_QUESTIONS = {
   },
 
   ctx(stage, word, answer) {
-    const before = word.sent.slice(0, word.at), after = word.sent.slice(word.at + word.form.length);
-    const opts = shuffle([word.w, ...distractors(word, 'w', 3)]);
+    const parts = gapParts(word.sent, word.spans || [{ at: word.at, form: word.form }]);
+    const own = G.studyWords().map(w => ({ w: w.w, t: w.t, own: true }));
+    const pool = [...shuffle(own), ...shuffle(G.dictPairs()).slice(0, 400).map(([w, t]) => ({ w, t }))];
+    const trOf = Object.fromEntries(pool.map(p => [p.w, p.t]));
+    const opts = shuffle([word.w, ...pickDistractors(word, pool, word.sent, corpusIdx(), 3)]);
+    const canTr = !!word.sentRu || (store.serverAvailable && L().online !== false);
+    let hints = 0, sentRu = word.sentRu || '';
+    const loadRu = async () => (sentRu ||= await translateSentence(word.sent));
     stage.innerHTML = `
-      <p class="ctx-sent"${dirAttr()}>${esc(before)}<span class="gap-fill">___</span>${esc(after)}</p>
+      <p class="muted center">Какое слово пропущено?</p>
+      <p class="ctx-sent"${dirAttr()}>${parts.map(p => p.gap ? `<span class="gap-fill">${'_'.repeat(3)}</span>` : esc(p.text)).join('')}</p>
+      <p class="ctx-ru muted center" hidden></p>
       <div class="opts">${opts.map((o, k) => `<button class="opt" data-v="${esc(o)}"><i>${k + 1}</i>${esc(o)}</button>`).join('')}</div>
-      <button class="link" id="hint">Подсказка: перевод слова</button>`;
-    $('#hint').onclick = e => { e.target.textContent = word.t; };
+      <div class="ctx-hints row gap center">
+        ${canTr ? '<button class="link" data-h="ru">Перевод предложения</button>' : ''}
+        <button class="link" data-h="letter">Первая буква</button>
+        <button class="link" data-h="word">Перевод слова</button>
+      </div>
+      <p class="ctx-hint center" hidden></p>`;
+    const ruEl = $('.ctx-ru', stage), hintEl = $('.ctx-hint', stage);
+    const showRu = async asked => {
+      ruEl.hidden = false; ruEl.textContent = sentRu || 'Переводим…';
+      const tr = await loadRu();
+      if (!ruEl.isConnected) return;
+      ruEl.textContent = tr || 'Перевод сейчас недоступен';
+      if (!tr && !asked) ruEl.hidden = true;
+    };
+    const addHint = text => { hintEl.hidden = false; hintEl.innerHTML += `${hintEl.innerHTML ? ' · ' : ''}${text}`; };
+    $('.ctx-hints', stage).onclick = e => {
+      const b = e.target.closest('[data-h]'); if (!b) return;
+      hints++; b.remove();
+      if (b.dataset.h === 'ru') showRu(true);
+      if (b.dataset.h === 'letter') addHint(`<b class="ctx-letters"${dirAttr()}>${esc(letterHint(word.form))}</b>`);
+      if (b.dataset.h === 'word') addHint(esc(word.t));
+    };
     $('.opts', stage).onclick = e => {
       const b = e.target.closest('.opt'); if (!b || b.disabled) return;
+      stage.dataset.done = '1';
       const ok = b.dataset.v === word.w;
       $$('.opt', stage).forEach(x => { x.disabled = true; if (x.dataset.v === word.w) x.classList.add('right'); else if (x === b) x.classList.add('wrong'); });
-      const gap = $('.gap-fill', stage); gap.textContent = word.form; gap.classList.add(ok ? 'ok' : 'bad');
-      $('#hint').remove();
-      answer(word, ok);
+      $$('.gap-fill', stage).forEach((g, k) => { g.textContent = parts.filter(p => p.gap)[k].gap; g.classList.add(ok ? 'ok' : 'bad'); });
+      $('.ctx-hints', stage).remove(); hintEl.remove();
+      // предложение целиком: озвучка, кнопка «прослушать ещё раз» и перевод
+      const sent = $('.ctx-sent', stage);
+      if (canSpeak()) {
+        sent.insertAdjacentHTML('beforeend', ` <button class="ctx-say" aria-label="Прослушать предложение">${icon('sound')}</button>`);
+        $('.ctx-say', stage).onclick = () => speak(word.sent, store.state.rate);
+        autoSpeak(word.sent, store.state.rate);
+      }
+      if (canTr && ruEl.hidden) showRu(false);
+      const form = word.form.toLowerCase() !== word.w.toLowerCase() ? `<br><small>В предложении — форма «${esc(word.form)}»</small>` : '';
+      const miss = ok ? '' : `<br><small>Вы выбрали «${esc(b.dataset.v)}»${trOf[b.dataset.v] ? ` — ${esc(trOf[b.dataset.v])}` : ''}${word.again ? '' : '. Слово вернётся в конце тренировки'}.</small>`;
+      const src = word.src ? `<br><small class="muted">Из текста «${esc(word.src)}»</small>` : '';
+      const hinted = ok && hints ? `<br><small>С ${hints > 1 ? 'подсказками' : 'подсказкой'}</small>` : '';
+      answer({ ...word, silent: canSpeak() }, ok, form + miss + hinted + src);
     };
   },
 
