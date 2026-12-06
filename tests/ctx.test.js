@@ -87,3 +87,42 @@ test('«Слово в контексте»: перевод по клику — �
   assert.equal(parts.map(p => p.word || p.text).join(''), 'Yesterday I went to the old park with my friend Tom.', 'текст не теряется');
   assert.ok(parts.find(p => p.word === 'park').t);
 });
+
+// ---------- «Мозговой штурм»: пример употребления под уровень ----------
+import { pickExample, exampleWindow } from '../public/js/ctx-pick.js';
+
+const exLang = {
+  tokenRe: /[A-Za-z’'-]+/g, lemma: en.lemma, lookup: en.lookup, SETS: en.SETS,
+  PHRASES: [{ en: 'I like my dog.', ru: 'Я люблю свою собаку.' }],
+  TEXTS: [{ title: 'Park', body: 'Although the weather was unexpectedly miserable, my grandmother insisted on walking her elderly dog around the enormous park twice. The dog is big.' }]
+};
+const exIdx = indexCorpus(buildCorpus(exLang), exLang);
+const exBasic = basicWords(exLang);
+const longCtx = 'Despite considerable reluctance, the committee eventually acknowledged that the dog had behaved remarkably well throughout the ceremony.';
+
+test('«Мозговой штурм»: новичку — короткий простой пример, а не длинное предложение из текста', () => {
+  for (const lv of ['A1', 'A2', null]) {
+    const ex = pickExample({ w: 'dog', t: 'собака', ctx: longCtx }, exIdx, exLang, lv, { basic: exBasic, rnd: fixed });
+    assert.ok(ex, lv);
+    assert.ok(ex.sent.split(' ').length <= exampleWindow(lv).hi, `${lv}: ${ex.sent}`);
+    assert.notEqual(ex.sent, longCtx);
+  }
+});
+
+test('«Мозговой штурм»: нет простого примера — новичку пример не показываем', () => {
+  const ex = pickExample({ w: 'grandmother', t: 'бабушка' }, exIdx, exLang, 'A1', { basic: exBasic, rnd: fixed });
+  assert.equal(ex, null);
+});
+
+test('«Мозговой штурм»: на высоком уровне годятся и длинные предложения, своё — в приоритете', () => {
+  const ex = pickExample({ w: 'grandmother', t: 'бабушка' }, exIdx, exLang, 'C1', { basic: exBasic, rnd: fixed });
+  assert.match(ex.sent, /^Although/);
+  const own = pickExample({ w: 'dog', t: 'собака', ctx: 'My old dog sleeps under the kitchen table all day.' }, exIdx, exLang, 'B2', { basic: exBasic, rnd: fixed });
+  assert.equal(own.sent, 'My old dog sleeps under the kitchen table all day.');
+});
+
+test('«Мозговой штурм»: окно длины растёт с уровнем', () => {
+  assert.ok(exampleWindow('A1').hi < exampleWindow('B1').hi);
+  assert.ok(exampleWindow('B1').hi < exampleWindow('C1').hi);
+  assert.deepEqual(exampleWindow(null), exampleWindow('A2'));
+});

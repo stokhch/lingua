@@ -44,15 +44,17 @@ export function scoreSentence(c, spans, { used, own }) {
   return sc;
 }
 
+// Предложения корпуса, где есть слово (для выражения — его первое слово), и своё предложение ученика первым.
+function candidates(word, idx, exclude = '') {
+  const key = word.w.includes(' ') ? idx.lemma(word.w.split(' ')[0]) : word.w;
+  const cands = [...(idx.byLemma.get(key) || [])].map(k => idx.corpus[k]);
+  if (word.ctx && word.ctx !== exclude) cands.unshift({ s: word.ctx.trim(), n: [...word.ctx.matchAll(idx.re)].length, src: word.src, own: true });
+  return cands;
+}
+
 // Лучшее предложение для слова (или null). exclude — предложение, которое уже было у этого слова.
 export function findContext(word, idx, lang, { used = new Set(), exclude = '', rnd = Math.random } = {}) {
-  const multi = word.w.includes(' ');
-  let cands;
-  if (multi) {
-    const first = idx.lemma(word.w.split(' ')[0]);
-    cands = [...(idx.byLemma.get(first) || [])].map(k => idx.corpus[k]);
-  } else cands = [...(idx.byLemma.get(word.w) || [])].map(k => idx.corpus[k]);
-  if (word.ctx && word.ctx !== exclude) cands.unshift({ s: word.ctx.trim(), n: [...word.ctx.matchAll(idx.re)].length, src: word.src, own: true });
+  const cands = candidates(word, idx, exclude);
   let best = null, bestSc = -Infinity;
   for (const c of cands) {
     if (c.s === exclude) continue;
@@ -64,6 +66,49 @@ export function findContext(word, idx, lang, { used = new Set(), exclude = '', r
   if (!best) return null;
   const { c, spans } = best;
   return { sent: c.s, spans, form: spans[0].form, src: c.src || '' };
+}
+
+// «Мозговой штурм»: пример употребления слова под уровень ученика.
+// Окно длины (в словах) — как у «Конструктора фраз»; без теста на уровень — как A2.
+// Новичкам (до A2) — только короткие предложения из простых слов и по возможности со словом в начальной форме;
+// длинное предложение из текста, где ученик нашёл слово, им не показываем. Нет подходящего — null (пример не нужен).
+const EX_WINDOW = { 0: [3, 6], 1: [3, 7], 2: [3, 9], 3: [4, 12], 4: [5, 16], 5: [5, 20], 6: [5, 20] };
+const EX_RANK = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+export function exampleWindow(level) {
+  const r = level ? Math.max(0, EX_RANK.indexOf(String(level).slice(0, 2))) : 2;
+  return { r, lo: EX_WINDOW[r][0], hi: EX_WINDOW[r][1] };
+}
+
+export function pickExample(word, idx, lang, level, { basic = new Set(), used = new Set(), rnd = Math.random } = {}) {
+  const { r, lo, hi } = exampleWindow(level);
+  const low = lang.lower || (x => x.toLowerCase());
+  const easy = r <= 2;
+  let best = null, bestSc = -Infinity;
+  for (const c of candidates(word, idx)) {
+    const spans = spansIn(c.s, word.w, idx, lang);
+    if (!spans.length || c.n < 3) continue;
+    if (c.n > hi + (easy ? 0 : 4)) continue; // слишком длинное для уровня
+    let sc = c.n >= lo ? 6 : 2;
+    if (c.own && c.n <= hi) sc += easy ? 3 : 8; // своё предложение — если оно по уровню
+    if (spans.length > 1) sc -= 3;
+    if (used.has(c.s)) sc -= 20;
+    if (easy) {
+      if (/^[—–-]|^[^\s:]+:\s/u.test(c.s)) sc -= 4; // реплика диалога («— To eat in.», «Priya: …») — без начала непонятна
+      // доля «трудных» слов: не элементарных и не само изучаемое слово
+      const toks = [...c.s.matchAll(idx.re)].map(m => m[0]);
+      const hard = toks.filter(t => {
+        const lt = low(t), lem = idx.lemma(t);
+        return [...t].length > 3 && !basic.has(lt) && !basic.has(lem) && lem !== word.w && lt !== low(word.w);
+      }).length;
+      sc -= hard * (r <= 1 ? 2.5 : 1.5);
+      if (low(spans[0].form) === low(word.w)) sc += 2; // начальная форма понятнее, чем went или kinderen
+      sc -= Math.max(0, c.n - lo) * 0.4; // при прочих равных — короче
+    } else if (c.n > hi) sc -= (c.n - hi) * 1.5;
+    sc += rnd() * 2;
+    if (sc > bestSc) { bestSc = sc; best = { c, spans }; }
+  }
+  if (!best) return null;
+  return { sent: best.c.s, form: best.spans[0].form, src: best.c.src || '' };
 }
 
 // Предложение, разрезанное на куски: текст и пропуски (все вхождения слова скрыты, чтобы не подсказывали).
