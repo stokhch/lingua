@@ -9,6 +9,7 @@
 import { L } from './lang.js';
 import { ttsChunks } from './tts-chunks.js';
 import { store } from './store.js';
+import { isQuiet } from './quiet.js';
 
 const voices = {};
 function pickVoices() {
@@ -98,7 +99,7 @@ export function speak(text, rate = 0.9) {
 // Озвучка, которая звучит сама (новое слово в тренировке, ответ, слово в тексте), — молчит,
 // когда звук выключен (кнопка с динамиком в шапке или настройка в профиле). Нажатие на кнопку
 // «Прослушать» (speak) звучит всегда: человек сам попросил.
-export const muted = () => !!store.state?.mute;
+export const muted = () => !!store.state?.mute || isQuiet(); // и 15 минут после «Не могу сейчас говорить»
 export const autoSpeak = (text, rate) => (muted() ? false : speak(text, rate));
 
 // Замолчать сразу: и голос, и онлайн-озвучку

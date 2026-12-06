@@ -8,6 +8,7 @@ import { L, lower, lettersOnly, translitHtml, dirAttr } from '../lang.js';
 import { distractors } from './train.js';
 import { spokenMatch, cleanRu, ruTokens, sameTokens, similarTiles } from '../drill-check.js';
 import { fanfare } from '../sfx.js';
+import { startQuiet } from '../quiet.js';
 
 export const MIX_INFO = {
   mix: { title: 'Урок-микс', desc: 'Все виды заданий вперемешку, три сердечка на ошибки', ic: 'star' },
@@ -186,13 +187,13 @@ export const MIX_QUESTIONS = {
       ${sample}
       <p class="muted center">${esc(word.t)}</p>`;
     stage.insertAdjacentHTML('beforeend', `<div id="say-box" class="say-box"></div>
-      <button class="link" id="skip">Не могу сейчас говорить</button>`);
+      <button class="link" id="skip">Не могу сейчас говорить</button><p class="muted small center">15 минут не будем предлагать задания со звуком</p>`);
     const box = $('#say-box', stage);
     let rec = null, tries = 0, silent = 0, watchdog, finished = false;
     const stop = () => { clearTimeout(watchdog); const r = rec; rec = null; try { r?.abort(); } catch {} };
     const done = (ok, extra) => { if (finished) return; finished = true; stop(); answer(word, ok, extra); };
     if (!recall) $('.say', stage).onclick = () => speak(word.w, store.state.rate);
-    $('#skip', stage).onclick = () => { finished = true; stop(); next(); };
+    $('#skip', stage).onclick = () => { finished = true; stop(); startQuiet(); next(); }; // 15 минут без заданий со звуком (quiet.js)
 
     const selfCheck = why => {
       stop();
