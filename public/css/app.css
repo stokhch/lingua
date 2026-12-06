@@ -120,6 +120,7 @@ label{display:grid;gap:6px;font-weight:700}
 .train-card .ic{width:38px;height:38px;padding:7px;border-radius:12px;background:var(--brand-soft);color:var(--brand-ink)}
 .train-card.cards .ic{background:var(--sun);color:#3a2a00}.train-card.sprint .ic{background:var(--coral);color:#fff}
 .train-card b{font-size:19px}.train-card span{color:var(--muted);font-size:14px}.train-card em{font-style:normal;font-size:14px;font-weight:800;color:var(--muted)}.train-card em.ready{color:var(--ok)}
+.train-card.paused{opacity:.6}.train-card.paused em{color:var(--muted)}
 .trainer .train-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
 .trainer .train-top .back{margin:0}.count{font-weight:900;color:var(--muted)}
 .note{background:var(--bg2);padding:10px 14px;border-radius:12px;color:var(--muted);font-size:14px}
