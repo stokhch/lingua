@@ -92,3 +92,20 @@ test('Английский: 10 текстов о самых необычных �
   }
   assert.equal(new Set(places.map(t => t.art)).size, 10);
 });
+
+test('Английский: тексты о работе в IT и командной работе — A1–C1, перевод, рисунок, все слова переводятся', async () => {
+  const { hasArt } = await import('../public/js/text-art.js');
+  const it = TEXTS.filter(t => t.id.startsWith('en-l-it-'));
+  assert.equal(it.length, 8);
+  for (const lv of ['A1', 'A2', 'B1', 'B2', 'C1']) assert.ok(it.some(t => t.level === lv), lv);
+  for (const t of it) {
+    assert.equal(shelfOf(t), 'reading', t.id);
+    assert.equal(t.topic, 'IT и команда', t.id);
+    assert.ok(t.titleRu && hasArt(t), t.id);
+    assert.ok(t.translation && /[а-яё]/i.test(t.translation) && !/[а-яё]/i.test(t.body), t.id);
+    assert.equal(t.translation.split('\n\n').length, t.body.split('\n\n').length, `${t.id}: абзацы перевода`);
+    const miss = t.body.match(/[A-Za-z’'-]+/g).filter(w => !lookup(w).translation);
+    assert.deepEqual(miss, [], t.id);
+  }
+  assert.equal(new Set(it.map(t => t.art)).size, 8);
+});
