@@ -12,7 +12,7 @@ test('Обманки похожи по смыслу: для «яблока» —
   const sets = setIndex(en.SETS), food = new Set(en.SETS.food || []);
   const d = lookAlike({ w: 'apple', t: en.DICT.get('apple') }, poolOf(en), { n: 4, sets, rnd: fixed });
   assert.equal(d.length, 4);
-  assert.ok(d.filter(p => sets.get(p.w)?.size && [...sets.get(p.w)].some(s => sets.get('apple').has(s))).length >= 3, d.map(p => p.w).join(', '));
+  assert.ok(d.filter(p => sets.get(p.w)?.size && [...sets.get(p.w).keys()].some(s => sets.get('apple').has(s))).length >= 3, d.map(p => p.w).join(', '));
   assert.ok(food.size === 0 || d.some(p => food.has(p.w)));
 });
 
@@ -20,6 +20,15 @@ test('Обманки похожи по форме: для «gitmek» — гла�
   const d = lookAlike({ w: 'gitmek', t: tr.DICT.get('gitmek') }, poolOf(tr), { n: 4, sets: setIndex(tr.SETS), hard: true, rnd: fixed });
   assert.ok(d.every(p => /m[ae]k$/.test(p.w)), d.map(p => p.w).join(', '));
   assert.ok(d.some(p => ['girmek', 'bitmek', 'giymek'].includes(p.w)));
+});
+
+test('Турецкий: цвет — к цветам, день недели — к дням, обманки не из песен', () => {
+  const sets = setIndex(tr.SETS), pool = poolOf(tr);
+  const opts = w => lookAlike({ w, t: tr.DICT.get(w) }, pool, { n: 4, sets, rnd: fixed }).map(p => p.w);
+  assert.deepEqual(opts('kırmızı').sort(), ['beyaz', 'mavi', 'sarı', 'siyah']);
+  assert.ok(opts('pazartesi').every(w => ['salı', 'çarşamba', 'perşembe', 'cuma', 'cumartesi', 'pazar'].includes(w)));
+  assert.ok(opts('ocak').every(w => ['şubat', 'mart', 'nisan', 'mayıs', 'haziran', 'temmuz', 'ağustos', 'eylül', 'ekim', 'kasım', 'aralık'].includes(w)));
+  assert.ok(![...sets.values()].some(m => [...m.keys()].some(id => id.startsWith('song_'))));
 });
 
 test('Синонимы и дубли не попадают в варианты — второго верного ответа нет', () => {
