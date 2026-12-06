@@ -4,7 +4,7 @@ import { esc, $, $$, icon, shuffle, plural } from '../ui.js';
 import * as G from '../game.js';
 import { speak, autoSpeak, canSpeak } from '../speech.js';
 import { L, lower, fold, lettersOnly, keysBar, cellForm, translitHtml, dirAttr } from '../lang.js';
-import { distractors } from './train.js';
+import { distractors, themeSets } from './train.js';
 import { buildCrossword } from '../crossword.js';
 import { resultBlock } from '../pimfx.js';
 import { fanfare } from '../sfx.js';
@@ -82,7 +82,8 @@ export const EXTRA_QUESTIONS = {
     const own = G.studyWords().map(w => ({ w: w.w, t: w.t, own: true }));
     const pool = [...shuffle(own), ...shuffle(G.dictPairs()).slice(0, 400).map(([w, t]) => ({ w, t }))];
     const trOf = Object.fromEntries(pool.map(p => [p.w, p.t]));
-    const opts = shuffle([word.w, ...pickDistractors(word, pool, word.sent, corpusIdx(), 3)]);
+    // варианты похожи на слово по смыслу и форме; посложнее — пять вариантов вместо четырёх
+    const opts = shuffle([word.w, ...pickDistractors(word, pool, word.sent, corpusIdx(), word.hard ? 4 : 3, Math.random, { sets: themeSets(), hard: word.hard })]);
     let hints = 0;
     // перевод по клику — только для неэлементарных слов, которые ученик ещё не знает
     const skip = new Set([word.w, ...G.allWords().filter(w => w.known || w.srs).map(w => w.w)]);
@@ -165,15 +166,14 @@ export const EXTRA_QUESTIONS = {
   dict(stage, word, answer) {
     const can = canSpeak();
     stage.innerHTML = `
-      ${can ? `<div class="row gap center"><button class="play say" aria-label="Прослушать">${icon('sound')}</button><button class="btn ghost" id="slow">Медленнее</button></div><p class="muted center">Запишите фразу целиком</p>`
+      ${can ? `<div class="row gap center"><button class="play say" aria-label="Прослушать">${icon('sound')}</button>${word.hard ? '' : '<button class="btn ghost" id="slow">Медленнее</button>'}</div><p class="muted center">Запишите фразу целиком${word.hard ? ' — без замедления и подсказки' : ''}</p>`
         : `<div class="big-word phrase-ru">${esc(word.t)}</div><p class="muted center">Озвучка недоступна — переведите фразу на ${L().acc}</p>`}
       <form class="type-form wide"><input id="typed" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Фраза"><button class="btn">Проверить</button></form>${keysBar()}
-      ${can ? '<button class="link" id="hint">Подсказка: перевод фразы</button>' : ''}`;
+      ${can && !word.hard ? '<button class="link" id="hint">Подсказка: перевод фразы</button>' : ''}`;
     if (can) {
       autoSpeak(word.w, store.state.rate);
       $('.say', stage).onclick = () => speak(word.w, store.state.rate);
-      $('#slow').onclick = () => speak(word.w, 0.6);
-      $('#hint').onclick = e => { e.target.textContent = word.t; };
+      if (!word.hard) { $('#slow').onclick = () => speak(word.w, 0.6); $('#hint').onclick = e => { e.target.textContent = word.t; }; }
     }
     $('#typed').focus();
     $('.type-form', stage).onsubmit = e => {
@@ -208,8 +208,9 @@ function fall(main) {
     if (lives <= 0 || n >= 30) return end();
     locked = false;
     item = src[Math.floor(Math.random() * src.length)];
-    const opts = shuffle([item.t, ...distractors({ w: item.w, t: item.t }, 't', 3)]);
-    fw.textContent = item.w; fw.className = 'fall-word'; fw.style.transform = 'translateY(0)';
+    const hard = n % 5 === 4; // каждое пятое слово — посложнее: самые похожие варианты
+    const opts = shuffle([item.t, ...distractors({ w: item.w, t: item.t }, 't', 3, { hard })]);
+    fw.textContent = item.w; fw.className = 'fall-word' + (hard ? ' hard' : ''); fw.style.transform = 'translateY(0)';
     fo.innerHTML = opts.map((o, k) => `<button class="opt" data-v="${esc(o)}"><i>${k + 1}</i>${esc(o)}</button>`).join('');
     t0 = performance.now();
     const H = arena.clientHeight - 60;

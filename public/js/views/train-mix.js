@@ -6,7 +6,7 @@ import * as G from '../game.js';
 import { speak, autoSpeak, canSpeak } from '../speech.js';
 import { L, lower, lettersOnly, translitHtml, dirAttr } from '../lang.js';
 import { distractors } from './train.js';
-import { spokenMatch, cleanRu, ruTokens, sameTokens } from '../drill-check.js';
+import { spokenMatch, cleanRu, ruTokens, sameTokens, similarTiles } from '../drill-check.js';
 import { fanfare } from '../sfx.js';
 
 export const MIX_INFO = {
@@ -79,10 +79,12 @@ export const MIX_QUESTIONS = {
   // Найди пары: слева слова, справа переводы; верная пара исчезает
   pairs(stage, word, answer) {
     const group = word.group;
-    const left = shuffle(group.map((w, k) => ({ k, v: w.w }))), right = shuffle(group.map((w, k) => ({ k, v: w.t })));
+    // посложнее: справа один лишний перевод — похожий, но без пары
+    const decoy = word.hard ? distractors(group[0], 't', 1, { hard: true }).filter(t => !group.some(w => w.t === t)) : [];
+    const left = shuffle(group.map((w, k) => ({ k, v: w.w }))), right = shuffle([...group.map((w, k) => ({ k, v: w.t })), ...decoy.map(v => ({ k: -1, v }))]);
     let sel = null, done = 0, mistakes = 0;
     stage.innerHTML = `
-      <p class="muted center">Нажмите на слово, а потом на его перевод</p>
+      <p class="muted center">Нажмите на слово, а потом на его перевод${decoy.length ? '. Один перевод — лишний' : ''}</p>
       <div class="pairs">
         <div class="pair-col"${dirAttr()}>${left.map(x => `<button class="pair" data-side="l" data-k="${x.k}">${esc(x.v)}</button>`).join('')}</div>
         <div class="pair-col">${right.map(x => `<button class="pair" data-side="r" data-k="${x.k}">${esc(x.v)}</button>`).join('')}</div>
@@ -106,7 +108,8 @@ export const MIX_QUESTIONS = {
   // Послушай и выбери: только звук, варианты — иностранные слова
   lsel(stage, word, answer) {
     if (!canSpeak()) return MIX_QUESTIONS.fallback(stage, word, answer);
-    const opts = shuffle([word.w, ...distractors(word, 'w', 3)]);
+    // похожие по звучанию и смыслу слова; посложнее — пять вариантов
+    const opts = shuffle([word.w, ...distractors(word, 'w', word.hard ? 4 : 3, { hard: word.hard })]);
     stage.innerHTML = `
       <div class="row gap center"><button class="play say" aria-label="Прослушать">${icon('sound')}</button><button class="btn ghost" id="slow">Медленнее</button></div>
       <p class="muted center">Какое слово прозвучало?</p>
@@ -123,7 +126,7 @@ export const MIX_QUESTIONS = {
 
   // Без озвучки «Послушай и выбери» превращается в выбор слова по переводу
   fallback(stage, word, answer) {
-    const opts = shuffle([word.w, ...distractors(word, 'w', 3)]);
+    const opts = shuffle([word.w, ...distractors(word, 'w', word.hard ? 4 : 3, { hard: word.hard })]);
     stage.innerHTML = `<div class="big-word">${esc(word.t)}</div><div class="opts"${dirAttr()}>${opts.map((o, k) => `<button class="opt" data-v="${esc(o)}"><i>${k + 1}</i>${esc(o)}</button>`).join('')}</div>`;
     $('.opts', stage).onclick = e => {
       const b = e.target.closest('.opt'); if (!b || b.disabled) return;
@@ -135,7 +138,10 @@ export const MIX_QUESTIONS = {
   // Собери перевод: иностранная фраза → русский перевод из плиток (с лишними словами)
   trans(stage, word, answer) {
     const target = ruTokens(word.t);
-    const extra = shuffle([...new Set(L().PHRASES.flatMap(p => ruTokens(p.ru)))].filter(x => !target.some(t => t.toLowerCase() === x.toLowerCase()))).slice(0, Math.min(4, Math.max(2, Math.round(target.length / 2))));
+    const spare = [...new Set(L().PHRASES.flatMap(p => ruTokens(p.ru)))].filter(x => !target.some(t => t.toLowerCase() === x.toLowerCase()));
+    // лишние плитки похожи на слова перевода («живу» — «жил», «тебя» — «тебе»); посложнее — их больше
+    const want = word.hard ? Math.min(6, target.length + 1) : Math.min(4, Math.max(2, Math.round(target.length / 2)));
+    const extra = similarTiles(target, spare, want);
     const tiles = shuffle([...target, ...extra].map((t, k) => ({ t, k })));
     const picked = [];
     stage.innerHTML = `
@@ -170,25 +176,32 @@ export const MIX_QUESTIONS = {
   // распознавания, микрофон запрещён) — после ошибки или 8 секунд тишины переходим на самопроверку.
   speak(stage, word, answer, next) {
     const Rec = canListen() ? Recognition() : null;
-    stage.innerHTML = `
+    // посложнее: слово не показываем — вспомнить его по переводу и сказать
+    const recall = word.hard && !word.phrase;
+    const sample = `<button class="big-word say ${word.phrase ? 'phrase-ru' : ''}"${dirAttr()}>${esc(word.w)}${translitHtml(word.w)} ${icon('sound')}</button>`;
+    stage.innerHTML = recall ? `
+      <p class="muted center">Вспомните слово и скажите его вслух</p>
+      <div class="big-word">${esc(word.t)}</div>` : `
       <p class="muted center">Скажите вслух</p>
-      <button class="big-word say ${word.phrase ? 'phrase-ru' : ''}"${dirAttr()}>${esc(word.w)}${translitHtml(word.w)} ${icon('sound')}</button>
-      <p class="muted center">${esc(word.t)}</p>
-      <div id="say-box" class="say-box"></div>
-      <button class="link" id="skip">Не могу сейчас говорить</button>`;
+      ${sample}
+      <p class="muted center">${esc(word.t)}</p>`;
+    stage.insertAdjacentHTML('beforeend', `<div id="say-box" class="say-box"></div>
+      <button class="link" id="skip">Не могу сейчас говорить</button>`);
     const box = $('#say-box', stage);
     let rec = null, tries = 0, silent = 0, watchdog, finished = false;
     const stop = () => { clearTimeout(watchdog); const r = rec; rec = null; try { r?.abort(); } catch {} };
     const done = (ok, extra) => { if (finished) return; finished = true; stop(); answer(word, ok, extra); };
-    $('.say', stage).onclick = () => speak(word.w, store.state.rate);
+    if (!recall) $('.say', stage).onclick = () => speak(word.w, store.state.rate);
     $('#skip', stage).onclick = () => { finished = true; stop(); next(); };
 
     const selfCheck = why => {
       stop();
-      box.innerHTML = `<p class="note">${why} Произнесите вслух, послушайте образец ${icon('sound')} и оцените себя сами.</p>
+      box.innerHTML = `${recall ? `<p class="note">${why} Вспомните и произнесите слово, потом откройте образец и оцените себя сами.</p><button class="btn ghost" id="reveal">Показать слово</button>` : `<p class="note">${why} Произнесите вслух, послушайте образец ${icon('sound')} и оцените себя сами.</p>`}
         <div class="row gap center"><button class="btn ghost" id="self-no">Не получилось</button><button class="btn" id="self-ok">Сказал(а) похоже</button></div>`;
       $('#self-ok', box).onclick = () => done(true);
       $('#self-no', box).onclick = () => done(false);
+      const rv = $('#reveal', box);
+      if (rv) rv.onclick = () => { rv.outerHTML = sample; $('.say', box).onclick = () => speak(word.w, store.state.rate); speak(word.w, store.state.rate); };
     };
     if (!Rec) return selfCheck(L().id === 'krc' ? 'Для карачаево-балкарского распознавания речи нет.' : 'Этот браузер не распознаёт речь.');
 

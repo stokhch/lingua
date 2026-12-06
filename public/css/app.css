@@ -281,6 +281,9 @@ button.big-word{cursor:pointer}.big-word .ic{width:28px;height:28px;color:var(--
 .fall-arena{position:relative;height:clamp(260px,42vh,380px);margin:16px 0;border-radius:22px;overflow:hidden;background:linear-gradient(var(--brand-soft),var(--bg2))}
 .fall-word{position:absolute;left:0;right:0;top:12px;text-align:center;font-size:clamp(26px,5vw,36px);font-weight:900;will-change:transform}
 .fall-word.ok{color:var(--ok)}.fall-word.bad{color:var(--bad)}
+.fall-word.hard{color:var(--gold-ink)}.fall-word.hard::after{content:' ⚡';font-size:.6em}
+/* задание посложнее (около 20% заданий в тренировках) */
+.hard-tag{display:flex;width:max-content;margin:0 auto 8px;align-items:center;gap:6px;padding:3px 12px;border-radius:99px;background:color-mix(in srgb,var(--sun) 22%,transparent);color:var(--gold-ink);font-size:13px;font-weight:800}.hard-tag .ic{width:15px;height:15px}
 .fall-floor{position:absolute;left:0;right:0;bottom:0;height:10px;background:var(--coral);opacity:.6}
 .fall-opts{grid-template-columns:repeat(2,minmax(0,1fr));max-width:none}
 .heart .ic{width:22px;height:22px;color:var(--line);fill:var(--line)}.heart.on .ic{color:var(--coral);fill:var(--coral)}

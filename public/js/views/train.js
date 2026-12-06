@@ -14,6 +14,7 @@ import { blip, fanfare, kirpiSay } from '../sfx.js';
 import { rightAnswer, praise, floatText } from '../fx.js';
 import { cheer } from '../cheer.js';
 import { MIX_INFO, mixPlan, MIX_QUESTIONS } from './train-mix.js';
+import { lookAlike, setIndex, markHard, decoyLetters } from '../look-alike.js';
 
 const SESSION = 10;
 export const TRAIN_INFO = {
@@ -92,15 +93,16 @@ function trainerPim(el) {
   };
 }
 
-// варианты ответа: перевод другого слова из словаря пользователя или встроенного словаря
-export function distractors(word, field, n = 4) {
-  const own = G.studyWords().filter(w => w.w !== word.w).map(w => field === 't' ? w.t : w.w);
-  const pool = shuffle([...new Set(own)]);
-  const extra = shuffle(G.dictPairs()).map(([w, t]) => field === 't' ? t : w);
-  const out = [];
-  for (const v of [...pool, ...extra]) { if (out.length >= n) break; if (v !== word[field] && !out.includes(v)) out.push(v); }
-  return out;
+// Варианты ответа: слова из словаря ученика и встроенного словаря, похожие на верный ответ
+// по смыслу и форме (look-alike.js). hard — самые похожие.
+const setIdx = {};
+export const themeSets = () => (setIdx[L().id] ||= setIndex(L().SETS));
+export function distractors(word, field, n = 4, { hard = false } = {}) {
+  const pool = [...G.studyWords().map(w => ({ w: w.w, t: w.t, own: true })), ...G.dictPairs().map(([w, t]) => ({ w, t }))];
+  return lookAlike(word, pool, { n, field, hard, sets: themeSets() }).map(p => p[field]);
 }
+// Пометка над сложным заданием
+export const hardTag = () => `<p class="hard-tag center">${icon('bolt')} Посложнее</p>`;
 
 export function renderTraining(main, kind) {
   const info = TRAIN_INFO[kind]; if (!info) { location.hash = 'train'; return; }
@@ -113,6 +115,7 @@ export function renderTraining(main, kind) {
     return;
   }
   const { steps, practice } = plan;
+  if (kind !== 'phrase') markHard(steps); // около 20% заданий — посложнее (конструктор фраз — отдельно)
   let lives = plan.lives || 0; // в уроке-миксе ошибки отнимают сердечки
 
   const results = [];
@@ -136,9 +139,10 @@ export function renderTraining(main, kind) {
     results.push({ word, ok });
     G.recordAnswer(ok);
     const q = steps[i].q;
-    if (ok) { if (practice !== 'free' && G.TRAININGS.includes(q) && G.hasWord(word.w)) G.markTrained(word.w, q); G.addXp(practice === 'free' ? 1 : 2); }
+    const xp = (practice === 'free' ? 1 : 2) + (steps[i].hard ? 1 : 0); // за сложное задание — на 1 XP больше
+    if (ok) { if (practice !== 'free' && G.TRAININGS.includes(q) && G.hasWord(word.w)) G.markTrained(word.w, q); G.addXp(xp); }
     if (!ok && lives) { lives--; hearts(); }
-    if (!ok && plan.retry && !steps[i].again) steps.push({ ...plan.retry(steps[i]), again: true }); // ошибка — слово вернётся в конце
+    if (!ok && plan.retry && !steps[i].again) { const r = plan.retry(steps[i]); steps.push({ ...r, word: { ...r.word, hard: false }, hard: false, again: true }); } // ошибка — слово вернётся в конце
     stage.classList.add(ok ? 'right' : 'wrong');
     pim.react(ok);
     const fb = document.createElement('div');
@@ -147,7 +151,7 @@ export function renderTraining(main, kind) {
     stage.append(fb);
     if (!word.silent) autoSpeak(word.w, store.state.rate);
     streak = ok ? streak + 1 : 0;
-    if (ok) rightAnswer($('.feedback.ok .ic', stage) || fb, { xp: practice === 'free' ? 1 : 2, streak });
+    if (ok) rightAnswer($('.feedback.ok .ic', stage) || fb, { xp, streak });
     const cheer = ok && streak % 5 === 0 && i < steps.length - 1;
     if (cheer) kirpiSay('streak', true);
     if (!ok && !oopsSaid && i < steps.length - 1) { oopsSaid = true; kirpiSay('oops', true); }
@@ -185,6 +189,7 @@ export function renderTraining(main, kind) {
     delete stage.dataset.done; // флаг «ответ дан» от прошлого шага (конструктор фраз, собери перевод)
     pim.idle();
     QUESTIONS[q](stage, word, answer, next);
+    if (steps[i].hard) stage.insertAdjacentHTML('afterbegin', hardTag());
   };
   show();
 
@@ -201,37 +206,41 @@ export function renderTraining(main, kind) {
 
 export const QUESTIONS = {
   wt(stage, word, answer) { choice(stage, word, 't', answer, `<button class="big-word say">${esc(word.w)}${translitHtml(word.w)} ${icon('sound')}</button>`); autoSpeak(word.w, store.state.rate); },
-  tw(stage, word, answer) { choice(stage, word, 'w', answer, `<div class="big-word">${esc(word.t)}</div>`); },
+  tw(stage, word, answer) {
+    if (!word.hard) return choice(stage, word, 'w', answer, `<div class="big-word">${esc(word.t)}</div>`);
+    // посложнее: не выбрать из вариантов, а вспомнить и написать слово самому
+    stage.innerHTML = `<div class="big-word">${esc(word.t)}</div><p class="muted center">Напишите слово сами — без вариантов</p>
+      <form class="type-form"><input id="typed" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Слово"><button class="btn">Проверить</button></form>
+      ${keysBar()}<button class="link" id="hint">Подсказка: первая буква</button>`;
+    $('#hint').onclick = e => { const ch = [...word.w]; e.target.textContent = ch.map((c, k) => (k && c !== ' ' ? '_' : c)).join(' '); };
+    $('#typed').focus();
+    typedCheck(stage, word, answer);
+  },
 
   au(stage, word, answer) {
-    const can = canSpeak();
+    const can = canSpeak(), noHint = word.hard && can; // посложнее: без подсказки-перевода
     stage.innerHTML = `
-      ${can ? `<button class="play say" aria-label="Прослушать ещё раз">${icon('sound')}</button><p class="muted center">Напишите услышанное слово</p>` : `<div class="big-word">${esc(word.t)}</div><p class="muted center">Озвучка недоступна ${L().tts ? 'в этом браузере' : 'для этого языка'} — напишите слово по переводу</p>`}
+      ${can ? `<button class="play say" aria-label="Прослушать ещё раз">${icon('sound')}</button><p class="muted center">Напишите услышанное слово${noHint ? ' — без подсказок' : ''}</p>` : `<div class="big-word">${esc(word.t)}</div><p class="muted center">Озвучка недоступна ${L().tts ? 'в этом браузере' : 'для этого языка'} — напишите слово по переводу</p>`}
       <form class="type-form"><input id="typed" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Слово"><button class="btn">Проверить</button></form>
-      ${keysBar()}<button class="link" id="hint">Подсказка: показать перевод</button>`;
+      ${keysBar()}${noHint ? '' : '<button class="link" id="hint">Подсказка: показать перевод</button>'}`;
     if (can) { autoSpeak(word.w, store.state.rate); $('.say', stage).onclick = () => speak(word.w, store.state.rate * 0.8); }
-    $('#hint').onclick = e => { e.target.textContent = word.t; };
+    if (!noHint) $('#hint').onclick = e => { e.target.textContent = word.t; };
     $('#typed').focus();
-    $('.type-form', stage).onsubmit = e => {
-      e.preventDefault();
-      const v = lower($('#typed').value.trim());
-      if (!v) return;
-      $('#typed').disabled = true; e.target.querySelector('button').disabled = true;
-      const exact = same(v, word.w), close = !exact && fold(v) === fold(word.w);
-      answer(word, exact || close, exact ? (v === word.w ? '' : `<br><small>С огласовками: ${esc(word.w)}</small>`) : close ? `<br><small>Засчитано. Обратите внимание на ${L().id === 'el' ? 'ударение и буквы' : L().id === 'ar' ? 'хамзу и буквы' : 'буквы'}: ${esc(v)} → ${esc(word.w)}</small>` : `<br><small>Вы написали: ${esc(v)}</small>`);
-    };
+    typedCheck(stage, word, answer);
   },
 
   co(stage, word, answer) {
     const target = (L().coForm || (x => x))(word.w);
-    const letters = shuffle([...target].map((ch, idx) => ({ ch, idx })).filter(x => x.ch !== ' '));
+    // посложнее: среди букв есть 2–3 лишние — из похожих слов
+    const decoys = word.hard ? decoyLetters(target, distractors(word, 'w', 4, { hard: true }), Math.min(3, Math.max(2, Math.round(target.length / 3)))) : [];
+    const letters = shuffle([...[...target].map((ch, idx) => ({ ch, idx })).filter(x => x.ch !== ' '), ...decoys.map(ch => ({ ch, idx: -1 }))]);
     let pos = 0, mistakes = 0;
     const skipSpaces = () => { while (target[pos] === ' ') pos++; };
     stage.innerHTML = `
       <div class="big-word">${esc(word.t)}</div>
       <div class="slots"${dirAttr()}>${[...target].map(ch => ch === ' ' ? '<span class="sgap"></span>' : '<span class="slot"></span>').join('')}</div>
       <div class="tiles">${letters.map((l, k) => `<button class="tile" data-k="${k}">${esc(l.ch)}</button>`).join('')}</div>
-      <p class="muted center">Нажимайте на буквы по порядку или печатайте с клавиатуры</p>`;
+      <p class="muted center">Нажимайте на буквы по порядку или печатайте с клавиатуры${decoys.length ? '. Среди букв есть лишние' : ''}</p>`;
     const slots = $$('.slot', stage);
     let filled = 0;
     const pick = btn => {
@@ -253,16 +262,18 @@ export const QUESTIONS = {
   },
 
   cards(stage, word, answer) {
+    // посложнее — карточка наоборот: по переводу вспомнить иностранное слово
+    const say = `<button class="big-word say">${esc(word.w)}${translitHtml(word.w)} ${icon('sound')}</button>`, tr = `<div class="tr">${esc(word.t)}</div>`;
     stage.innerHTML = `
       <div class="flash" tabindex="0">
-        <div class="front"><button class="big-word say">${esc(word.w)}${translitHtml(word.w)} ${icon('sound')}</button></div>
-        <div class="back" hidden><div class="tr">${esc(word.t)}</div>${word.ctx ? `<p class="ctx">${esc(word.ctx)}</p>` : ''}</div>
+        <div class="front">${word.hard ? `<div class="big-word">${esc(word.t)}</div><p class="muted center">Вспомните слово на ${L().acc}</p>` : say}</div>
+        <div class="back" hidden>${word.hard ? say : tr}${word.ctx ? `<p class="ctx">${esc(word.ctx)}</p>` : ''}</div>
       </div>
       <button class="btn big" id="flip">Показать перевод</button>
       <div class="grades" hidden>${GRADES.map(g => `<button class="opt grade g${g.id}" data-g="${g.id}"><b>${g.label}</b><span>${intervalLabel(word.srs, g.id)}</span></button>`).join('')}</div>`;
-    autoSpeak(word.w, store.state.rate);
+    if (!word.hard) autoSpeak(word.w, store.state.rate);
     $('.say', stage).onclick = e => { e.stopPropagation(); speak(word.w, store.state.rate); };
-    const flip = () => { $('.back', stage).hidden = false; $('#flip').remove(); $('.grades', stage).hidden = false; $('.grade.g2', stage).focus(); };
+    const flip = () => { if (word.hard) autoSpeak(word.w, store.state.rate); $('.back', stage).hidden = false; $('#flip').remove(); $('.grades', stage).hidden = false; $('.grade.g2', stage).focus(); };
     $('#flip').onclick = flip;
     $('.flash', stage).onclick = () => $('#flip') && flip();
     $('.grades', stage).onclick = e => {
@@ -279,7 +290,8 @@ Object.assign(QUESTIONS, EXTRA_QUESTIONS, MIX_QUESTIONS);
 
 export function choice(stage, word, field, answer, head) {
   const right = word[field];
-  const opts = shuffle([right, ...distractors(word, field)]);
+  // посложнее — на один вариант больше и самые похожие обманки
+  const opts = shuffle([right, ...distractors(word, field, word.hard ? 5 : 4, { hard: word.hard })]);
   stage.innerHTML = `${head}<div class="opts">${opts.map((o, k) => `<button class="opt" data-v="${esc(o)}"><i>${k + 1}</i>${esc(o)}</button>`).join('')}</div>
     <button class="link" id="dunno">Не знаю</button>`;
   $('.say', stage) && ($('.say', stage).onclick = () => speak(word.w, store.state.rate));
@@ -290,6 +302,18 @@ export function choice(stage, word, field, answer, head) {
   };
   $('.opts', stage).onclick = e => { const b = e.target.closest('.opt'); if (b && !b.disabled) pick(b.dataset.v); };
   $('#dunno').onclick = () => pick(null);
+}
+
+// Проверка написанного слова (аудирование, «Перевод — слово» посложнее): без ударений и огласовок — засчитываем
+function typedCheck(stage, word, answer) {
+  $('.type-form', stage).onsubmit = e => {
+    e.preventDefault();
+    const v = lower($('#typed').value.trim());
+    if (!v) return;
+    $('#typed').disabled = true; e.target.querySelector('button').disabled = true;
+    const exact = same(v, word.w), close = !exact && fold(v) === fold(word.w);
+    answer(word, exact || close, exact ? (v === word.w ? '' : `<br><small>С огласовками: ${esc(word.w)}</small>`) : close ? `<br><small>Засчитано. Обратите внимание на ${L().id === 'el' ? 'ударение и буквы' : L().id === 'ar' ? 'хамзу и буквы' : 'буквы'}: ${esc(v)} → ${esc(word.w)}</small>` : `<br><small>Вы написали: ${esc(v)}</small>`);
+  };
 }
 
 // ---------- Спринт ----------
@@ -310,7 +334,9 @@ function sprint(main) {
   const nextPair = () => {
     item = src[Math.floor(Math.random() * src.length)];
     truth = Math.random() < 0.5;
-    const shown = truth ? item.t : (src.filter(x => x.t !== item.t)[Math.floor(Math.random() * (src.length - 1))] || item).t;
+    // каждая пятая «неверная» пара — с переводом похожего слова, её труднее распознать
+    const alike = !truth && Math.random() < 0.2 && lookAlike(item, src, { n: 1, field: 't', hard: true, sets: themeSets() })[0];
+    const shown = truth ? item.t : (alike || src.filter(x => x.t !== item.t)[Math.floor(Math.random() * (src.length - 1))] || item).t;
     truth = shown === item.t;
     $('#sw').textContent = item.w; $('#st').textContent = shown;
   };
