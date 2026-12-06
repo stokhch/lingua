@@ -123,7 +123,7 @@ export function studentDetail(s, now = new Date()) {
       if (w.added) words.push({ lang: id, w: w.w, t: w.t, at: w.added, kind: 'added' });
       if (w.srs && w.learnedAt) words.push({ lang: id, w: w.w, t: w.t, at: w.learnedAt, kind: 'learned' });
     }
-    for (const [lid, g] of Object.entries(d.grammar)) if (g?.at) lessons.push({ lang: id, id: lid, best: g.best || 0, passed: !!g.passed, at: g.at });
+    for (const [lid, g] of Object.entries(d.grammar)) if (g?.at) lessons.push({ lang: id, id: lid, best: Math.max(0, Math.min(100, Math.round(Number(g.best) || 0))), passed: !!g.passed, at: Number(g.at) || 0 });
   }
   const byAt = (a, b) => b.at - a.at;
   return { days, recentWords: words.sort(byAt).slice(0, 30), recentLessons: lessons.sort(byAt).slice(0, 15) };
