@@ -62,6 +62,14 @@ Ich bin nicht sicher, ob er heute kommt.|Я не уверен, придёт ли
 Kannst du mir sagen, wann der Zug abfährt?|Можешь сказать мне, когда отправляется поезд?
 Ich habe vergessen, meine Mutter anzurufen.|Я забыл позвонить маме.
 Wegen des Wetters bleiben wir heute zu Hause.|Из-за погоды мы сегодня остаёмся дома.
-Du solltest mehr Wasser trinken.|Тебе следует пить больше воды.`;
+Du solltest mehr Wasser trinken.|Тебе следует пить больше воды.
+Weißt du, wo die nächste Apotheke ist?|Ты знаешь, где ближайшая аптека?
+Wenn ich mehr Zeit hätte, würde ich öfter lesen.|Если бы у меня было больше времени, я бы чаще читал.
+Gestern hat mein Bruder mir ein altes Buch geschenkt.|Вчера мой брат подарил мне старую книгу.
+Warum hast du mir nicht gesagt, dass du umziehst?|Почему ты не сказал мне, что переезжаешь?
+Die Frau, die neben uns wohnt, ist Ärztin.|Женщина, которая живёт рядом с нами, — врач.
+Seit wann lernst du eigentlich Deutsch?|С каких пор ты, собственно, учишь немецкий?
+Morgen muss ich früh aufstehen, weil mein Zug um sechs fährt.|Завтра мне нужно рано вставать, потому что мой поезд в шесть.
+Kannst du mir bitte erklären, wie diese Maschine funktioniert?|Можешь мне, пожалуйста, объяснить, как работает эта машина?`;
 
 export const PHRASES = RAW.split('\n').map(l => { const [w, ru] = l.split('|'); return { en: w, ru }; });
