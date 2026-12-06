@@ -37,6 +37,9 @@ export function renderReader(main, id) {
   const listen = songListen(t);
   const src = /^https?:[/][/]/.test(t.source || '') ? t.source : '';
   const wordRe = splitRe();
+  const backHref = t.sight ? '#texts' : `#shelf-${t.shelf}`;
+  // Текст прочитан: отметка и кнопка «Закрыть» — назад к списку текстов
+  const readRow = `<div class="read-row"><p class="muted">${icon('check')} Текст прочитан</p><a class="btn ghost" id="close-text" href="${backHref}">${icon('x')} Закрыть</a></div>`;
   const paras = t.body.split(/\n\s*\n/);
   const tokenized = paras.map((p, pi) => {
     // делим на предложения, затем на слова, сохраняя пунктуацию
@@ -46,7 +49,7 @@ export function renderReader(main, id) {
   }).join('');
   main.innerHTML = `
   <section class="band reader-wrap">
-    <a class="back" href="${t.sight ? '#texts' : `#shelf-${t.shelf}`}">${icon('back')} ${esc(t.sight ? 'Библиотека' : SHELVES.find(x => x.id === t.shelf)?.title || 'Все материалы')}</a>
+    <a class="back" href="${backHref}">${icon('back')} ${esc(t.sight ? 'Библиотека' : SHELVES.find(x => x.id === t.shelf)?.title || 'Все материалы')}</a>
     <article class="reader">
       <div class="meta"><span class="lv">${t.level}</span> ${t.kind && t.kind !== 'text' ? `${KINDS[t.kind]} · ` : ''}${esc(t.topic || '')}${t.own ? ` · <button class="link" id="edit-mat">изменить</button> · <button class="link danger" id="del-mat">удалить</button>` : ''}</div>
       ${textArt(t)}
@@ -67,7 +70,7 @@ export function renderReader(main, id) {
       <div class="legend"><span class="mine">в словаре</span><span class="known">изучено</span><span>нажмите на слово — перевод слова и всего предложения</span></div>
       ${grammarInText(t.body)}
       <div class="body" id="body"${dirAttr()}>${tokenized}</div>
-      <div class="done-row">${store.state.readTexts[t.id] ? `<p class="muted">${icon('check')} Текст прочитан</p>` : '<button class="btn big" id="done">Я прочитал(а) текст · +10 XP</button>'}</div>
+      <div class="done-row">${store.state.readTexts[t.id] ? readRow : '<button class="btn big" id="done">Я прочитал(а) текст · +10 XP</button>'}</div>
     </article>
   </section>`;
   const body = $('#body');
@@ -151,7 +154,7 @@ export function renderReader(main, id) {
   document.addEventListener('click', outside);
   $('#done') && ($('#done').onclick = () => {
     store.state.readTexts[t.id] = Date.now(); G.addXp(10, 'текст прочитан');
-    $('.done-row').innerHTML = `<p class="muted">${icon('check')} Текст прочитан</p>`;
+    $('.done-row').innerHTML = readRow;
     offerKnown($('.done-row'), t, looked, paint);
   });
   return () => { closePop(); document.removeEventListener('click', outside); };
