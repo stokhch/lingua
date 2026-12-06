@@ -36,7 +36,7 @@ export function openAvatarEditor(onSaved) {
             <button type="button" data-bg="" aria-pressed="${!d.bg}" title="Цвет по имени" aria-label="Цвет по имени">${avatarHtml({ name: store.state.name }, 30)}</button>
             ${Object.entries(AVATAR_BGS).map(([k, [a, b]]) => `<button type="button" data-bg="${k}" aria-pressed="${d.bg === k}" aria-label="Фон ${k}"><i class="sw" style="background:linear-gradient(160deg,${a},${b})"></i></button>`).join('')}</div>` : ''}
         <h3>Рамка</h3><div class="ae-grid ae-frames" role="group" aria-label="Рамка">${Object.entries(AVATAR_FRAMES).map(([k, t]) => `<button type="button" data-frame="${k}" aria-pressed="${d.frame === k}">${avatarHtml(person({ ...result(), frame: k }), 34)}<span>${esc(t)}</span></button>`).join('')}</div>
-        <div class="row gap"><button class="btn" id="ae-save">Сохранить</button><button class="btn ghost" data-close>Отмена</button></div>`;
+        <div class="row gap ae-actions"><button class="btn" id="ae-save">Сохранить</button><button class="btn ghost" data-close>Отмена</button></div>`;
 
       $$('[data-mode]', box).forEach(b => b.onclick = () => {
         mode = b.dataset.mode;
