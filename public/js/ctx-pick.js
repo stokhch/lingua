@@ -1,11 +1,11 @@
 // «Слово в контексте»: подбор предложения для слова, пропуск в нём и варианты ответа.
 // Чистые функции без DOM — их проверяют тесты (tests/ctx.test.js).
 
-// Корпус языка: предложения из текстов (с названием текста) и фразы (с готовым переводом).
+// Корпус языка: фразы и предложения из текстов (с названием текста).
 export function buildCorpus(lang) {
   const out = [], seen = new Set();
   const add = (s, extra) => { s = String(s).replace(/\s+/g, ' ').trim(); if (s && !seen.has(s)) { seen.add(s); out.push({ s, ...extra }); } };
-  for (const p of lang.PHRASES || []) add(p.en, { ru: p.ru });
+  for (const p of lang.PHRASES || []) add(p.en);
   for (const t of lang.TEXTS || []) for (const s of t.body.split(/(?<=[.!?;؟])\s+/)) add(s, { src: t.title });
   return out;
 }
@@ -33,12 +33,11 @@ export function spansIn(s, w, idx, lang) {
   return [...s.matchAll(idx.re)].filter(m => idx.lemma(m[0]) === w).map(m => ({ at: m.index, form: m[0] }));
 }
 
-// Оценка предложения: средняя длина, готовый перевод, одно вхождение слова, ещё не встречалось в этой тренировке.
+// Оценка предложения: средняя длина, одно вхождение слова, ещё не встречалось в этой тренировке.
 export function scoreSentence(c, spans, { used, own }) {
   let sc = 0;
   if (own) sc += 100; // предложение, в котором ученик сам нашёл слово
   if (c.n >= 5 && c.n <= 16) sc += 6; else if (c.n >= 4 && c.n <= 24) sc += 2; else sc -= 6;
-  if (c.ru) sc += 3;
   if (spans.length > 1) sc -= 4;
   if (used?.has(c.s)) sc -= 20;
   return sc;
@@ -63,7 +62,7 @@ export function findContext(word, idx, lang, { used = new Set(), exclude = '', r
   }
   if (!best) return null;
   const { c, spans } = best;
-  return { sent: c.s, spans, form: spans[0].form, sentRu: c.ru || '', src: c.src || '' };
+  return { sent: c.s, spans, form: spans[0].form, src: c.src || '' };
 }
 
 // Предложение, разрезанное на куски: текст и пропуски (все вхождения слова скрыты, чтобы не подсказывали).
@@ -108,4 +107,32 @@ export function pickDistractors(word, pool, sent, idx, n = 3, rnd = Math.random)
 export function letterHint(form) {
   const ch = [...form];
   return ch.map((c, k) => (k === 0 || !/\p{L}/u.test(c) ? c : '_')).join(' ');
+}
+
+// Элементарные слова языка — наборы «Первые слова», «Числа» и «Базовые слова»: их перевод по клику не нужен.
+export function basicWords(lang) {
+  const low = lang.lower || (x => x.toLowerCase());
+  return new Set(['start', 'numbers', 'core'].flatMap(k => lang.SETS?.[k] || []).map(low));
+}
+
+// Текст, разбитый на куски: обычный текст и неэлементарные слова с переводом из встроенного словаря.
+// Пропускаем короткие слова, базовые, «знакомые» (skip — леммы и слова, которые переводить не нужно) и имена.
+export function wordParts(text, lang, idx, { basic = new Set(), skip = new Set() } = {}) {
+  const low = lang.lower || (x => x.toLowerCase());
+  const out = []; let pos = 0;
+  for (const m of text.matchAll(idx.re)) {
+    const tok = m[0].replace(/^['’-]+|['’-]+$/g, '');
+    if ([...tok].length < 3) continue;
+    const lt = low(tok), lem = idx.lemma(tok);
+    if ([lt, lem].some(x => basic.has(x) || skip.has(x))) continue;
+    const r = lang.lookup(tok) || {};
+    const key = low(r.word || '');
+    if (!r.translation || basic.has(key) || skip.has(key)) continue;
+    if (lt !== tok && /^\p{Lu}/u.test(r.translation)) continue; // имя или название: «Anna — Анна»
+    if (m.index > pos) out.push({ text: text.slice(pos, m.index) });
+    out.push({ word: m[0], base: r.word, t: r.translation });
+    pos = m.index + m[0].length;
+  }
+  if (pos < text.length) out.push({ text: text.slice(pos) });
+  return out;
 }
