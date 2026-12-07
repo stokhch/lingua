@@ -13,6 +13,7 @@ import { openMaterialEditor, deleteMaterial } from './materials.js';
 import { allTexts, sightTexts, getLv, levelChips, bindLevelChips } from './library.js';
 import { textArt } from '../text-art.js';
 import { unmarkedWords } from '../text-known.js';
+import { textTerms, termLookup } from '../text-terms.js';
 import { songListen } from '../data/hit-links.js';
 import * as D from '../grammar-drill.js';
 import { grammarCards, grammarState } from './grammar-train.js';
@@ -81,6 +82,7 @@ export function renderReader(main, id) {
   });
   paint();
 
+  const terms = textTerms(t, L()); // значения слов в контексте текста: в IT-тексте stream — «поток», а не «ручей»
   const looked = new Set(); // слова, которые открывали при чтении — их «знаю» не предлагаем
   let pop;
   const closePop = () => { pop?.remove(); pop = null; $$('.tk.sel', body).forEach(x => x.classList.remove('sel')); };
@@ -108,7 +110,8 @@ export function renderReader(main, id) {
     $('.close', pop).onclick = closePop;
     $('.say', pop).onclick = () => speak(raw, store.state.rate);
     const myPop = pop;
-    const res = await translateWord(raw);
+    const hit = termLookup(raw, terms, L());
+    const res = hit ? { ...hit, source: 'dict' } : await translateWord(raw);
     if (pop !== myPop) return;
     // у текстов о достопримечательностях есть свой список слов — он выручает, если слова нет во встроенном словаре
     if (!res.translation && t.gloss?.[lower(raw)]) Object.assign(res, { word: res.word || lower(raw), translation: t.gloss[lower(raw)], source: 'dict' });
@@ -155,17 +158,17 @@ export function renderReader(main, id) {
   $('#done') && ($('#done').onclick = () => {
     store.state.readTexts[t.id] = Date.now(); G.addXp(10, 'текст прочитан');
     $('.done-row').innerHTML = readRow;
-    offerKnown($('.done-row'), t, looked, paint);
+    offerKnown($('.done-row'), t, looked, paint, terms);
   });
   return () => { closePop(); document.removeEventListener('click', outside); };
 }
 
 // После чтения: слова текста, которых нет в словаре, — предложить отметить «знаю» (один раз на текст).
 // Все отмечены сразу: ученик снимает галочку с незнакомых, а слова, которые он открывал при чтении, не показываем.
-function offerKnown(box, t, looked, paint) {
+function offerKnown(box, t, looked, paint, terms = []) {
   const asked = (store.state.knownAsked ||= {});
   if (asked[t.id]) return;
-  const list = unmarkedWords(t.body, L(), store.state.words, looked);
+  const list = unmarkedWords(t.body, L(), store.state.words, looked, terms);
   if (!list.length) return;
   asked[t.id] = Date.now(); store.save();
   const off = new Set();

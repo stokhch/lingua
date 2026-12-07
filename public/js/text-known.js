@@ -3,7 +3,9 @@
 // пропускаем однобуквенные, имена (с большой буквы не в начале предложения, если строчной формы в тексте нет;
 // в немецком так пишутся все существительные — там это правило не работает; а также слова с большой буквы,
 // чей перевод тоже с большой: «Anna — Анна») и слова, которые ученик открывал при чтении.
-export function unmarkedWords(body, lang, words = {}, skip = new Set()) {
+import { termLookup } from './text-terms.js';
+
+export function unmarkedWords(body, lang, words = {}, skip = new Set(), terms = []) {
   const lower = lang.lower || (s => String(s).toLowerCase());
   const tokRe = new RegExp(`[${lang.letters}’'-]+`, 'g');
   const text = String(body || '');
@@ -16,7 +18,7 @@ export function unmarkedWords(body, lang, words = {}, skip = new Set()) {
     const ls = lower(s);
     if (!lang.nounCaps && ls !== s && !lowSeen.has(ls) && !sentStart(i)) continue;
     if (skip.has(ls)) continue;
-    const r = lang.lookup(s) || {};
+    const r = termLookup(s, terms, lang) || lang.lookup(s) || {}; // в IT-тексте stream — «поток»
     const key = lower(r.word || '');
     if (!r.translation || !key || seen.has(key) || words[key] || skip.has(key)) continue;
     if (ls !== s && /^\p{Lu}/u.test(r.translation)) continue; // «Anna — Анна»: имя или название
