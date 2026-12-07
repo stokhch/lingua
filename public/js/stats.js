@@ -174,6 +174,8 @@ export function badgeTime(at, now = new Date()) {
 // Фраза целиком выучена: каждое её слово (форма или начальная форма) есть в словаре со статусом
 // «Изучено», «Пора повторить» или «Знаю». Такие фразы не предлагаем в тренировках с фразами.
 const MASTERED = new Set(['learned', 'due', 'known']);
+// Слово выучено или отмечено «знаю» (повторение по расписанию тоже считается выученным)
+export const isMastered = (w, now = Date.now()) => !!w && MASTERED.has(wordStatus(w, now));
 export function phraseMastered(text, { tokenRe, lemma, lower }, words, now = Date.now()) {
   const toks = String(text).match(new RegExp(tokenRe.source, 'g')) || [];
   if (!toks.length) return false;

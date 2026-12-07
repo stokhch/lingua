@@ -10,7 +10,7 @@ import { grammarPlan } from '../grammar-drill.js';
 import { ensurePlan, settle, PLAN_XP, TASK_XP } from '../dayplan.js';
 
 function suggestText() {
-  const s = store.state, unread = L().TEXTS.filter(t => !s.readTexts[t.id]);
+  const s = store.state, unread = G.freshTexts().filter(t => !s.readTexts[t.id]);
   if (!unread.length) return null;
   return myLevel() ? pickByLevel(unread, myLevel(), 1)[0] : unread[0];
 }

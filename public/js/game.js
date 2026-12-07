@@ -7,6 +7,7 @@ import { badgeArt } from './badge-art.js';
 import { lower, L } from './lang.js';
 import { TRAININGS, wordStatus, phraseMastered, asKnown, unKnown, dayKey, emptyDay, pruneDays, badgeTime } from './stats.js';
 import { chunkWords } from './trail.js';
+import { textMastered } from './text-known.js';
 import { bump } from './dayplan.js';
 import { fanfare, kirpiSay } from './sfx.js';
 import { levelOf } from './feed-events.js';
@@ -55,6 +56,9 @@ export function unmarkKnown(word) {
 }
 // Фразы текущего языка без тех, где все слова уже выучены
 export const freshPhrases = (list = L().PHRASES) => list.filter(p => !phraseMastered(p.en, L(), S().words));
+// Тексты текущего языка без тех, где ученик заведомо знает все слова (свои материалы ученика не прячем)
+export const knowsWholeText = t => !t.own && textMastered(t.body, L(), S().words);
+export const freshTexts = (list = L().TEXTS) => list.filter(t => !knowsWholeText(t));
 export const isKnown = word => !!S().words[lower(String(word).trim())]?.known;
 export function removeWord(word) { delete S().words[word]; store.save(); }
 export function updateWord(word, patch) { Object.assign(S().words[word], patch); store.save(); }

@@ -157,7 +157,7 @@ function runTest(main, bank) {
 function showResult(main, level, score) {
   const s = store.state, { TEXTS, COURSES, SET_INFO, firstSet } = L();
   let purpose = s.purpose || null, goal = s.goal;
-  const texts = pickByLevel(TEXTS, level, 3);
+  const fresh = G.freshTexts(TEXTS), texts = pickByLevel(fresh.length ? fresh : TEXTS, level, 3);
   // Урок грамматики — первый не пройденный своего уровня (по уровню урока, а не всего курса), курсы от простого к сложному
   const lessons = grammarByLevel(COURSES).flatMap(x => x.lessons.map(l => ({ ...l, level: lessonLevel(l, x.course) })));
   const lesson = pickByLevel(lessons.filter(l => !s.grammar[l.id]?.passed), level, 1)[0] || lessons[0];

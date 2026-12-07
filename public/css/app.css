@@ -1445,3 +1445,7 @@ a.avatar.av-link{display:inline-grid;flex:none;padding:0;margin:0 2px;width:auto
 .ko-w{font:inherit;font-size:14px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;text-decoration:line-through}
 .ko-w.on{background:light-dark(#e7f7ef,#12392a);border-color:#18a564;color:light-dark(#0d6b3f,#8fe0b6);text-decoration:none}
 .read-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}.read-row p{margin:0}
+
+/* Полки: скрытые тексты, где ученик знает все слова */
+.known-hidden { margin: 4px 0 10px; font-size: 14px; }
+.linklike { background: none; border: 0; padding: 0; font: inherit; color: var(--brand-ink); font-weight: 800; text-decoration: underline; cursor: pointer; }

@@ -346,7 +346,7 @@ function renderHome(main) {
   const { TEXTS, SET_INFO, firstSet } = L();
   const goalPct = Math.min(100, Math.round((tx / s.goal) * 100));
   const pim = satiety(pimLog(s.xpLog, s.applesBought, s.goal), s.goal), mood = pim.mood;
-  const nextText = TEXTS.find(t => !s.readTexts[t.id]) || TEXTS[0];
+  const fresh = G.freshTexts(TEXTS), nextText = fresh.find(t => !s.readTexts[t.id]) || fresh[0] || TEXTS[0];
   const ready = c.new + c.learning;
   const { lessons, g, track } = grammarState(), gp = grammarPlan(lessons, g, Date.now(), track);
   const R = 70, CIRC = 2 * Math.PI * R;
