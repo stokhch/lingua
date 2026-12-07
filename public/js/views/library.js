@@ -12,6 +12,7 @@ import { textArt } from '../text-art.js';
 import { VIDEO_KINDS, VIDEO_GROUPS } from '../data/video-kinds.js';
 import { hitLinks } from '../data/hit-links.js';
 import { TRACKS, trackOf } from '../trail.js';
+import { knowsWholeText } from '../game.js';
 
 const ROW = 8; // карточек в ряду полки на главной странице библиотеки
 // Полки, которые на главной странице показываются целиком, без кнопки «Все N»
@@ -23,7 +24,9 @@ const rowOf = sh => {
   const done = t => textStatus(t.id) === 'done';
   return [...all.filter(t => !done(t)).slice(0, ROW), ...all.filter(done)];
 };
-const F = { kind: 'all', status: 'all', topic: 'all', sort: 'level' };
+const F = { kind: 'all', status: 'all', topic: 'all', sort: 'level', known: false };
+// Тексты, где ученик заведомо знает все слова, на полках не показываем: под фильтрами — кнопка «Показать»
+const knownNote = (n, shown) => n ? `<p class="muted known-hidden">${shown ? `Показаны и тексты, где вы знаете все слова: ${n}.` : `Скрыто ${n} ${plural(n, 'текст', 'текста', 'текстов')}, где вы знаете все слова.`} <button type="button" class="linklike" id="known-toggle">${shown ? 'Скрыть их' : 'Показать'}</button></p>` : '';
 
 // ---------- фильтр по уровню (тропе) ----------
 const LV_KEY = 'lingva.textLevel';
@@ -191,7 +194,8 @@ const addMaterial = () => openMaterialEditor(null, m => { location.hash = 'read-
 export function renderTexts(main) {
   const draw = () => {
     const every = allTexts(), lv = getLv();
-    const all = every.filter(t => inLevel(lv, t.level));
+    const known = new Set(every.filter(knowsWholeText).map(t => t.id));
+    const shown = every.filter(t => F.known || !known.has(t.id)), all = shown.filter(t => inLevel(lv, t.level));
     const query = queries[L().id] || '';
     const q = query.trim().toLowerCase();
     const shelves = SHELVES.map(sh => ({ ...sh, items: all.filter(t => t.shelf === sh.id) })).filter(sh => sh.items.length || (sh.id === 'own' && lv === 'all'));
@@ -206,7 +210,8 @@ export function renderTexts(main) {
       <div class="toolbar"><h1>Тексты и материалы</h1><button class="btn" id="add-mat">${icon('plus')} Свой материал</button></div>
       <p class="lead">${L().name}: ${every.length} ${plural(every.length, 'материал', 'материала', 'материалов')}, прочитано ${done}. Нажимайте на незнакомые слова — появится перевод, а слово можно сразу отправить в словарь вместе с предложением. На других сайтах слова поможет собирать <a href="#extension">расширение для браузера</a>.</p>
       <label class="search lib-search">${icon('search')}<input id="lib-q" placeholder="Поиск по названию, теме и тексту" value="${esc(query)}" aria-label="Поиск по материалам"></label>
-      ${levelChips(every, lv)}
+      ${levelChips(shown, lv)}
+      ${knownNote(known.size, F.known)}
       <nav class="shelf-chips" aria-label="Полки">${shelves.map(sh => `<a class="chip" href="#shelf-${sh.id}">${icon(sh.icon)}${esc(sh.title)} <i>${sh.items.length}</i></a>`).join('')}<a class="chip" href="#shelf-all">Все материалы <i>${all.length}</i></a>${hits?.length ? `<button class="chip" id="to-hits">Популярные песни <i>${hits.length}</i></button>` : ''}${hitGroups.map(g => `<button class="chip to-hit-group" data-g="${esc(g.id)}">${esc(g.title)} <i>${g.hits.length}</i></button>`).join('')}${L().BOOKS ? `<button class="chip" id="to-books">Литература <i>${L().BOOKS.length}</i></button>` : ''}${sights?.length ? `<button class="chip" id="to-sights">Достопримечательности <i>${sights.length}</i></button>` : ''}${videos?.length ? `<button class="chip" id="to-videos">Видеоматериалы <i>${videos.length}</i></button>` : ''}${L().RESOURCES ? `<button class="chip" id="to-resources">Полезные ресурсы <i>${L().RESOURCES.length}</i></button>` : ''}</nav>
     </section>
     ${found ? `<section class="band"><h2>Найдено: ${found.length}</h2><div class="texts">${byRelevance(found).map(t => card(t, stats.get(t.id))).join('') || '<div class="empty"><p>Ничего не найдено.</p></div>'}</div></section>`
@@ -234,6 +239,7 @@ export function renderTexts(main) {
     $$('[data-vk]').forEach(b => b.onclick = () => { videoKind[L().id] = b.dataset.vk; const y = scrollY; draw(); scrollTo(0, y); });
     $('#add-own') && ($('#add-own').onclick = addMaterial);
     bindLevelChips(draw);
+    $('#known-toggle') && ($('#known-toggle').onclick = () => { F.known = !F.known; const y = scrollY; draw(); scrollTo(0, y); });
     const inp = $('#lib-q');
     inp.oninput = () => { queries[L().id] = inp.value; const pos = inp.selectionStart; draw(); const n = $('#lib-q'); n.focus(); n.setSelectionRange(pos, pos); };
   };
@@ -257,7 +263,9 @@ export function renderShelf(main, id) {
       recent: (a, b) => (b.added || 0) - (a.added || 0),
       short: (a, b) => stats.get(a.id).n - stats.get(b.id).n
     };
-    const list = all.filter(t => inLevel(lv, t.level) && (F.kind === 'all' || t.kind === F.kind)
+    const known = new Set(all.filter(knowsWholeText).map(t => t.id));
+    const shown = all.filter(t => F.known || !known.has(t.id));
+    const list = shown.filter(t => inLevel(lv, t.level) && (F.kind === 'all' || t.kind === F.kind)
       && (F.topic === 'all' || t.topic === F.topic) && (F.status === 'all' || textStatus(t.id) === F.status)).sort(sorters[F.sort] || sorters.level);
     const sel = (key, opts) => opts.length > 2 || key === 'status' || key === 'sort' ? `<select data-f="${key}" aria-label="Фильтр">${opts.map(([v, t]) => `<option value="${esc(v)}" ${F[key] === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : '';
     const read = all.filter(t => textStatus(t.id) === 'done').length;
@@ -267,16 +275,18 @@ export function renderShelf(main, id) {
       <div class="toolbar"><h1>${esc(shelf.title)}</h1>${id === 'own' ? `<button class="btn" id="add-mat">${icon('plus')} Свой материал</button>` : ''}</div>
       <p class="lead">${esc(shelf.desc)} · ${all.length} ${plural(all.length, 'материал', 'материала', 'материалов')}, прочитано ${read}</p>
       ${all.length ? `<i class="bar shelf-bar"><i style="width:${Math.round((read / all.length) * 100)}%"></i></i>` : ''}
-      ${levelChips(all, lv)}
+      ${levelChips(shown, lv)}
       <div class="filters">
         ${sel('kind', [['all', 'Любой формат'], ...kinds.map(k => [k, KINDS[k] || k])])}
         ${sel('topic', [['all', 'Все темы'], ...topics.map(t => [t, t])])}
         ${sel('status', [['all', 'Любой статус'], ['new', 'Не начаты'], ['reading', 'Читаю'], ['done', 'Прочитаны']])}
         ${sel('sort', [['level', 'Сначала проще'], ['fresh', 'Меньше новых слов'], ['short', 'Сначала короткие'], ['recent', 'Недавно добавленные']])}
       </div>
+      ${knownNote(known.size, F.known)}
       <div class="texts">${list.map(t => card(t, stats.get(t.id))).join('') || `<div class="empty"><p>${id === 'own' && !all.length ? 'Своих материалов пока нет. Вставьте текст статьи, песни или субтитры — и читайте с переводом по клику.' : 'Ничего не найдено — попробуйте другие фильтры.'}</p>${id === 'own' && !all.length ? '<button class="btn" id="add-mat2">Добавить материал</button>' : ''}</div>`}</div>
     </section>`;
     $$('[data-f]').forEach(x => x.onchange = () => { F[x.dataset.f] = x.value; draw(); });
+    $('#known-toggle') && ($('#known-toggle').onclick = () => { F.known = !F.known; draw(); });
     bindLevelChips(draw);
     $('#add-mat') && ($('#add-mat').onclick = addMaterial);
     $('#add-mat2') && ($('#add-mat2').onclick = addMaterial);
