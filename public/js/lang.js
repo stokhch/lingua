@@ -3,6 +3,7 @@
 // опыт, стрик и достижения — общие.
 import { store } from './store.js';
 import * as enDict from './data/dictionary.js';
+import { IT_TERMS_MAP, IT_MARKERS, IT_MIN } from './data/en/it-terms.js';
 import { TEXTS as enTexts } from './data/texts.js';
 import { COURSES as enCourses, ALL_LESSONS as enLessons } from './data/grammar.js';
 import { PHRASES as enPhrases } from './data/phrases.js';
@@ -71,6 +72,8 @@ export const LANGS = {
     sample: 'journey', sampleTr: 'apple;яблоко', firstSet: 'verbs',
     lower: s => s.toLowerCase(),
     DICT: enDict.DICT, SETS: enDict.SETS, SET_INFO: enDict.SET_INFO, lemma: enDict.lemma, lookup: enDict.lookup,
+    // значения слов по темам: в IT-текстах stream — «поток», а не «ручей» (см. text-terms.js)
+    TOPIC_TERMS: [{ topics: ['IT и команда'], terms: IT_TERMS_MAP, markers: IT_MARKERS, min: IT_MIN }],
     TEXTS: enTexts, COURSES: enCourses, ALL_LESSONS: enLessons, PHRASES: enPhrases,
     ...videos(enVideos),
     ...hits(enHits),

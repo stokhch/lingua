@@ -3,8 +3,10 @@
 // предложения, если строчной формы в тексте нет; в немецком так пишутся все существительные — там это правило
 // не работает; а также слова с большой буквы, чей перевод тоже с большой: «Anna — Анна»).
 import { isMastered } from './stats.js';
+import { termLookup } from './text-terms.js';
 
-function textWords(body, lang) {
+// terms — значения слов в контексте текста (в IT-тексте stream — «поток», см. text-terms.js)
+function textWords(body, lang, terms = []) {
   const lower = lang.lower || (s => String(s).toLowerCase());
   const tokRe = new RegExp(`[${lang.letters}’'-]+`, 'g');
   const text = String(body || '');
@@ -16,7 +18,7 @@ function textWords(body, lang) {
     if ([...s].length < 2) continue;
     const ls = lower(s);
     if (!lang.nounCaps && ls !== s && !lowSeen.has(ls) && !sentStart(i)) continue;
-    const r = lang.lookup(s) || {};
+    const r = termLookup(s, terms, lang) || lang.lookup(s) || {};
     const key = lower(r.word || '');
     if (!r.translation || !key) { out.push({ s, ls, key: '', t: '' }); continue; }
     if (ls !== s && /^\p{Lu}/u.test(r.translation)) continue; // «Anna — Анна»: имя или название
@@ -27,9 +29,9 @@ function textWords(body, lang) {
 
 // Слова прочитанного текста, которых ещё нет в словаре: после чтения предлагаем отметить их «знаю».
 // Слова, которые ученик открывал при чтении (skip), не предлагаем.
-export function unmarkedWords(body, lang, words = {}, skip = new Set()) {
+export function unmarkedWords(body, lang, words = {}, skip = new Set(), terms = []) {
   const out = [], seen = new Set();
-  for (const { ls, key, t } of textWords(body, lang)) {
+  for (const { ls, key, t } of textWords(body, lang, terms)) {
     if (!key || skip.has(ls) || seen.has(key) || words[key] || skip.has(key)) continue;
     seen.add(key);
     out.push({ w: key, t });

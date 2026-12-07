@@ -204,3 +204,22 @@ wednesday|среда
 
 export const FORMS = {
 };
+
+// Значения слов именно в этих текстах — там, где общий словарь даёт другое значение
+// (minutes — «протокол собрания», plant — «сажать», well — «колодец»). IT-термины (stream — «поток»,
+// button — «кнопка», release — «релиз») — в общем IT-словаре it-terms.js, он действует во всей теме.
+export const TERMS = Object.fromEntries(`
+minutes|минуты
+plant|растение
+well|хорошо
+mean|значить, означать
+concrete|конкретный
+date|дата, срок
+single|единственный, один
+fine|в порядке, хорошо
+down|не работает, «лёг» (о сайте)
+place|место; place an order — сделать заказ
+lip|губа; on everyone's lips — у всех на устах
+mark|Марк (имя)
+`.trim().split('\n').map(l => l.split('|')));
+for (const t of TEXTS) t.terms = TERMS;
