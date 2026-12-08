@@ -262,10 +262,13 @@ export function createMessages({ getDb, persist, send, readJson, codeOf, byCode,
         .map(c => ({ c, o: otherOf(c, me) })).filter(x => x.o)
         .sort((x, y) => y.c.last - x.c.last).slice(0, 100)
         .map(({ c, o }) => {
-          const m = c.msgs[c.msgs.length - 1];
+          const m = c.msgs[c.msgs.length - 1], blocked = (me.blocked || []).includes(o.id);
+          // непрочитанные считаем так же, как счётчик на конверте (totalUnread): от заблокированных — нет
           return { with: person(o), last: { text: preview(m), at: m.at, mine: m.from === me.id },
-            unread: unreadIn(c, me), blocked: (me.blocked || []).includes(o.id) };
-        });
+            unread: blocked ? 0 : unreadIn(c, me), blocked };
+        })
+        // переписки с непрочитанными — наверху, чтобы цифра на конверте сразу находилась в списке
+        .sort((x, y) => (y.unread ? 1 : 0) - (x.unread ? 1 : 0));
       return send(res, 200, {
         convs, contacts: contacts(me), news: news(me), gifts: giftsOf(me), dmFrom: me.dmFrom || 'contacts', muted: !!me.dmMuted, admin: isAdmin(me),
         blocked: (me.blocked || []).map(id => users()[id]).filter(Boolean).map(person)

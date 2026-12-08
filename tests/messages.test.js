@@ -67,6 +67,26 @@ test('Сообщения: переписка, непрочитанные и от
   assert.equal((await call('dan', 'GET /api/messages/thread', {}, '?with=CANN')).status, 403);
 });
 
+test('Сообщения: цифра на конверте совпадает с непрочитанными в списке, непрочитанные — наверху', async () => {
+  const { db, call } = world();
+  await call('ann', 'POST /api/messages/send', { to: 'CCAT', text: 'привет, cat' });
+  await call('bob', 'POST /api/messages/send', { to: 'CANN', text: 'раз' });
+  await call('bob', 'POST /api/messages/send', { to: 'CANN', text: 'два' });
+  await call('cat', 'POST /api/messages/send', { to: 'CANN', text: 'ответ' });
+  await call('ann', 'GET /api/messages/thread', {}, '?with=CCAT'); // прочитала cat
+  await call('ann', 'POST /api/messages/send', { to: 'CCAT', text: 'ещё' }); // переписка с cat — самая свежая
+  const sum = list => list.convs.reduce((n, c) => n + c.unread, 0);
+  let list = (await call('ann', 'GET /api/messages')).data;
+  assert.equal((await call('ann', 'GET /api/messages/unread')).data.n, 2);
+  assert.equal(sum(list), 2);
+  assert.equal(list.convs[0].with.code, 'CBOB'); assert.equal(list.convs[0].unread, 2);
+  // от заблокированного непрочитанные не считаются ни на конверте, ни в списке
+  db.users.ann.blocked = ['bob'];
+  list = (await call('ann', 'GET /api/messages')).data;
+  assert.equal((await call('ann', 'GET /api/messages/unread')).data.n, 0);
+  assert.equal(sum(list), 0);
+});
+
 test('Сообщения: лимит частоты на сервере', async () => {
   const { call } = world();
   for (let i = 0; i < PER_MINUTE; i++) assert.equal((await call('ann', 'POST /api/messages/send', { to: 'CBOB', text: 'x' + i })).status, 201);
