@@ -152,3 +152,7 @@ test('Карачаево-балкарский: сенге — «тебя; теб
 test('Карачаево-балкарский: атлы — «всадник»', () => {
   for (const form of ['атлы', 'атлыгъа']) assert.match(lookup(form).translation, /^всадник/, form);
 });
+
+test('Карачаево-балкарский: мурдар — «убийца»', () => {
+  for (const form of ['мурдар', 'мурдарны']) assert.match(lookup(form).translation, /^убийца/, form);
+});
