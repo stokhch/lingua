@@ -138,6 +138,9 @@ export function kudosModal({ code, name, badge = null, onSent }) {
 }
 
 // ---------- Список переписок ----------
+// Переписки — первыми: счётчик на конверте ведёт сюда, и непрочитанные должны быть видны сразу,
+// а не под длинным списком достижений друзей. Достижений на странице — несколько, остальные в «Ленте».
+const NEWS_ON_PAGE = 3;
 export function renderMessages(main, code) {
   if (store.mode !== 'server') return needAccount(main);
   if (code) return renderThread(main, code);
@@ -157,13 +160,13 @@ export function renderMessages(main, code) {
       <div class="toolbar"><h1>Сообщения</h1><span class="row gap"><a class="btn ghost small" href="#feed">${icon('trophy')} Лента</a><a class="btn ghost small" href="#friends">${icon('heart')} Друзья</a>${d.admin ? `<a class="btn ghost small" href="#reports">Жалобы</a>` : ''}</span></div>
       <p class="lead">Пишите друзьям и одноклассникам, отмечайте достижения друзей реакциями и дарите картинки.</p>
       ${d.muted ? `<p class="note bad">Отправка сообщений у вас временно отключена после жалоб других учеников. Читать переписки можно, а отправку вернёт модератор.</p>` : ''}
-      ${news.length ? `<h2 class="sets-h">${icon('trophy')} Достижения друзей <a class="small more-link" href="#feed">Вся лента →</a></h2><ul class="kudos-news">${news.map(n => `<li${rareAttrs(n.badge)}><i class="news-ic">${badgeArt(n.badge)}</i><div><b>${esc(n.name)}</b><span>получил(а) достижение «${esc(n.title)}»</span><time>${badgeTime(n.at)}</time></div>${reactBar(n.reactions, n.code, n.badge)}</li>`).join('')}</ul>` : ''}
       <h2 class="sets-h">Переписки</h2>
       ${d.convs.length ? `<ul class="convs">${d.convs.map(c => `<li><a href="#messages-${esc(c.with.code)}" class="${c.unread ? 'unread' : ''}${c.blocked ? ' blocked' : ''}">
           ${avatarHtml(c.with, 40)}
           <div><b>${esc(c.with.name)}${c.blocked ? ' · заблокирован(а)' : ''}</b><span>${c.last.mine ? 'Вы: ' : ''}${esc(c.last.text)}</span></div>
           <span class="when">${time(c.last.at)}${c.unread ? `<i class="dot">${c.unread}</i>` : ''}</span></a></li>`).join('')}</ul>`
         : `<div class="empty"><p>${d.contacts.length ? 'Переписок пока нет — напишите кому-нибудь из списка ниже.' : 'Писать можно друзьям и одноклассникам. Добавьте друга на странице «Друзья» или вступите в класс.'}</p>${d.contacts.length ? '' : '<a class="btn" href="#friends">К друзьям</a>'}</div>`}
+      ${news.length ? `<h2 class="sets-h">${icon('trophy')} Достижения друзей <a class="small more-link" href="#feed">${news.length > NEWS_ON_PAGE ? `Ещё ${news.length - NEWS_ON_PAGE} в ленте →` : 'Вся лента →'}</a></h2><ul class="kudos-news">${news.slice(0, NEWS_ON_PAGE).map(n => `<li${rareAttrs(n.badge)}><i class="news-ic">${badgeArt(n.badge)}</i><div><b>${esc(n.name)}</b><span>получил(а) достижение «${esc(n.title)}»</span><time>${badgeTime(n.at)}</time></div>${reactBar(n.reactions, n.code, n.badge)}</li>`).join('')}</ul>` : ''}
       ${fresh.length ? `<h2 class="sets-h">Написать</h2><ul class="contacts">${fresh.map(c => `<li>${avatarHtml(c, 40)}<div><b>${esc(c.name)}</b><span>${KIND[c.kind] || ''}${c.can ? '' : ' · не принимает сообщения'}</span></div>
           ${c.can ? `<span class="row gap"><button class="icon-btn" data-gift="${esc(c.code)}" data-name="${esc(c.name)}" title="Подарить картинку" aria-label="Подарить картинку ${esc(c.name)}">${icon('gift')}</button><a class="btn small" href="#messages-${esc(c.code)}">Написать</a></span>` : ''}</li>`).join('')}</ul>` : ''}
     </section>
