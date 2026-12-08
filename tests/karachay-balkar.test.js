@@ -132,3 +132,8 @@ test('Карачаево-балкарский: видеоматериалы — 
     assert.match(v.level, /^(A1|A2|B1|B2)$/, v.id);
   }
 });
+
+test('Карачаево-балкарский: туугъан — «родившийся»', () => {
+  for (const form of ['туугъан', 'туугъанны', 'туугъанланы']) assert.match(lookup(form).translation, /^родившийся/, form);
+  assert.equal(lookup('туугъанды').word, 'тууаргъа');
+});
