@@ -117,11 +117,11 @@ export function toast(text, kind = 'info', ic = null) {
   setTimeout(() => el.remove(), 3100);
 }
 
-export function modal(html, onMount) {
+export function modal(html, onMount, onClose) {
   const wrap = document.createElement('div');
   wrap.className = 'modal-wrap';
   wrap.innerHTML = `<div class="modal" role="dialog" aria-modal="true">${html}</div>`;
-  const close = () => { wrap.remove(); document.removeEventListener('keydown', onKey); };
+  const close = () => { if (!wrap.isConnected) return; wrap.remove(); document.removeEventListener('keydown', onKey); onClose?.(); };
   const onKey = e => { if (e.key === 'Escape') close(); };
   wrap.addEventListener('click', e => { if (e.target === wrap || e.target.closest('[data-close]')) close(); });
   document.addEventListener('keydown', onKey);
