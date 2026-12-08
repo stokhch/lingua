@@ -181,3 +181,7 @@ test('Карачаево-балкарский: тексты для чтения 
   assert.equal(lookup('элледе').word, 'эл');
   assert.equal(lookup('къырал').word, 'къырал');
 });
+
+test('Карачаево-балкарский: тюшерге — «спускаться, попадать»', () => {
+  for (const form of ['тюшерге', 'тюшгенди', 'тюшсе']) assert.match(lookup(form).translation, /^спускаться, попадать/, form);
+});
