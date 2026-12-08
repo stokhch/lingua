@@ -137,3 +137,18 @@ test('Карачаево-балкарский: туугъан — «родивш
   for (const form of ['туугъан', 'туугъанны', 'туугъанланы']) assert.match(lookup(form).translation, /^родившийся/, form);
   assert.equal(lookup('туугъанды').word, 'тууаргъа');
 });
+
+test('Карачаево-балкарский: сынамагъанем — «я не испытывал»', () => {
+  assert.match(lookup('сынамагъанем').translation, /^я не испытывал/);
+  assert.match(lookup('Сынамагъанем,').translation, /^я не испытывал/);
+  assert.equal(lookup('сынаргъа').translation, 'испытывать, пробовать');
+});
+
+test('Карачаево-балкарский: сенге — «тебя; тебе»', () => {
+  assert.match(lookup('сенге').translation, /^тебя; тебе/);
+  assert.equal(lookup('сен').translation.split(',')[0], DICT.get('сен').split(',')[0]);
+});
+
+test('Карачаево-балкарский: атлы — «всадник»', () => {
+  for (const form of ['атлы', 'атлыгъа']) assert.match(lookup(form).translation, /^всадник/, form);
+});
