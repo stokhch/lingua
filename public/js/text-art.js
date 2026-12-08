@@ -7,6 +7,7 @@ import { EL_THESS_ART } from './el-thessaloniki-art.js';
 import { EN_PLACES_ART } from './en-places-art.js';
 import { EN_MEDICINE_ART } from './en-medicine-art.js';
 import { EN_IT_ART } from './en-it-art.js';
+import { KRC_READING_ART } from './krc-reading-art.js';
 const W = 640, H = 280;
 
 // ---------- общие детали ----------
@@ -1053,6 +1054,8 @@ Object.assign(ART, EN_PLACES_ART);
 Object.assign(ART, EN_MEDICINE_ART);
 // Рисунки к текстам о работе в IT (английский)
 Object.assign(ART, EN_IT_ART);
+// Рисунки к текстам для чтения на карачаево-балкарском
+Object.assign(ART, KRC_READING_ART);
 // Рисунки к карточкам достопримечательностей (ключ = id карточки)
 Object.assign(ART, SIGHTS_ART);
 

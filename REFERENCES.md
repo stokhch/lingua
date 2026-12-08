@@ -88,3 +88,7 @@
 ## Английский: работа в IT и командная работа
 
 Восемь текстов о работе в IT (`public/js/data/en/library/it-team.js`: первый день, стендап, баг, удалённая работа, спринт, код-ревью, дедлайн, разбор инцидента) написаны для Лингвы; персонажи и истории вымышлены. Рисунки в `public/js/en-it-art.js` нарисованы кодом: чужих картинок нет.
+
+## Карачаево-балкарский: тексты для чтения A1–B2
+
+Девять текстов `krc-r-*` в `public/js/data/krc/texts.js` (лошадь дедушки, дождливый день, поход к горному озеру, Джилы-Су, Голубое озеро Чирик кёл, Ахия Соттаев, ныгыш, Кайсын Кулиев, история письменности) написаны для Лингвы и требуют проверки носителем языка. Факты сверены в декабре 2026 по [статье о Голубых озёрах Кабардино-Балкарии](https://experience.tripster.ru/articles/tajny-golubyh-ozyor-kabardino-balkarii/), [статье «Гора счастья» об истории восхождений на Эльбрус](https://history.ru/read/articles/gora-schastya-istoriya-voshozhdeniy-kabardino-balkarskaya-respublika), статье Википедии о [Кайсыне Кулиеве](https://en.wikipedia.org/wiki/Kaisyn_Kuliev) и [энциклопедии «Кругосвет» о карачаево-балкарском языке](https://www.krugosvet.ru/enc/gumanitarnye_nauki/lingvistika/KARACHAEVO-BALKARSKI_YAZIK.html). Рисунки в `public/js/krc-reading-art.js` нарисованы кодом: чужих изображений нет.

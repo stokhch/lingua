@@ -137,3 +137,20 @@ test('Карачаево-балкарский: туугъан — «родивш
   for (const form of ['туугъан', 'туугъанны', 'туугъанланы']) assert.match(lookup(form).translation, /^родившийся/, form);
   assert.equal(lookup('туугъанды').word, 'тууаргъа');
 });
+
+test('Карачаево-балкарский: тексты для чтения A1–B2 с переводом и рисунками', async () => {
+  const { hasArt } = await import('../public/js/text-art.js');
+  const r = TEXTS.filter(t => t.id.startsWith('krc-r-'));
+  assert.equal(r.length, 9);
+  for (const lv of ['A1', 'A2', 'B1', 'B2']) assert.ok(r.some(t => t.level === lv), lv);
+  for (const t of r) {
+    assert.ok(hasArt(t) && t.translation && t.note, t.id);
+    assert.equal(t.translation.split('\n\n').length, t.body.split('\n\n').length, `${t.id}: абзацы перевода`);
+  }
+  assert.equal(new Set(r.map(t => t.art)).size, 9);
+  // слова, которые раньше разбирались неверно
+  assert.equal(lookup('салдыкъ').word, 'салыргъа');
+  assert.equal(lookup('къуюлмайды').word, 'къуюлургъа');
+  assert.equal(lookup('элледе').word, 'эл');
+  assert.equal(lookup('къырал').word, 'къырал');
+});
