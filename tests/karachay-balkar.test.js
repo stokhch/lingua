@@ -202,3 +202,7 @@ test('Карачаево-балкарский: джалын — «копоть»
   assert.match(lookup('джалын').translation, /^копоть/);
   assert.match(lookup('джалынсыз').translation, /^без копоти/);
 });
+
+test('Карачаево-балкарский: къыбба — «клубок ниток»', () => {
+  for (const form of ['къыбба', 'къыббала']) assert.equal(lookup(form).translation, 'клубок ниток', form);
+});
