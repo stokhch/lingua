@@ -138,6 +138,29 @@ test('Карачаево-балкарский: туугъан — «родивш
   assert.equal(lookup('туугъанды').word, 'тууаргъа');
 });
 
+test('Карачаево-балкарский: сынамагъанем — «я не испытывал»', () => {
+  assert.match(lookup('сынамагъанем').translation, /^я не испытывал/);
+  assert.match(lookup('Сынамагъанем,').translation, /^я не испытывал/);
+  assert.equal(lookup('сынаргъа').translation, 'испытывать, пробовать');
+});
+
+test('Карачаево-балкарский: сенге — «тебя; тебе»', () => {
+  assert.match(lookup('сенге').translation, /^тебя; тебе/);
+  assert.equal(lookup('сен').translation.split(',')[0], DICT.get('сен').split(',')[0]);
+});
+
+test('Карачаево-балкарский: атлы — «всадник»', () => {
+  for (const form of ['атлы', 'атлыгъа']) assert.match(lookup(form).translation, /^всадник/, form);
+});
+
+test('Карачаево-балкарский: мурдар — «убийца»', () => {
+  for (const form of ['мурдар', 'мурдарны']) assert.match(lookup(form).translation, /^убийца/, form);
+});
+
+test('Карачаево-балкарский: ал болуб — «быть началом»', () => {
+  assert.match(lookup('ал').translation, /ал болуб — быть началом/);
+});
+
 test('Карачаево-балкарский: тексты для чтения A1–B2 с переводом и рисунками', async () => {
   const { hasArt } = await import('../public/js/text-art.js');
   const r = TEXTS.filter(t => t.id.startsWith('krc-r-'));
