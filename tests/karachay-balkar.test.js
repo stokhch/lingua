@@ -233,3 +233,11 @@ test('Карачаево-балкарский: «Айран аякъ» — пе�
   assert.match(t.note, /Альберт Узденов/);
   assert.match(lookup('аякъны').translation, /чаша/);
 });
+
+test('Карачаево-балкарский: «Тау къушну уясы» — песня Альберта Узденова с подстрочником', () => {
+  const t = TEXTS.find(x => x.id === 'krc-song-tau-kush');
+  assert.equal(t.body.split('\n\n').length, 5);
+  assert.equal(t.translation.split('\n\n').length, 5);
+  assert.match(t.note, /Альберт Узденов/);
+  assert.ok(!/favicon|yandex|Перейти/.test(t.body));
+});
