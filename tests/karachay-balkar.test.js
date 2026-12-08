@@ -161,6 +161,10 @@ test('Карачаево-балкарский: ал болуб — «быть н
   assert.match(lookup('ал').translation, /ал болуб — быть началом/);
 });
 
+test('Карачаево-балкарский: кёсеу — «угли»', () => {
+  for (const form of ['кёсеу', 'кёсеуню']) assert.match(lookup(form).translation, /^угли/, form);
+});
+
 test('Карачаево-балкарский: тексты для чтения A1–B2 с переводом и рисунками', async () => {
   const { hasArt } = await import('../public/js/text-art.js');
   const r = TEXTS.filter(t => t.id.startsWith('krc-r-'));
