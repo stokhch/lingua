@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tick, onBreak, breakLeft, mmss, emptyRest, STUDY_LIMIT, BREAK_MS, TICK_MS } from '../public/js/rest.js';
+import { tick, onBreak, breakLeft, mmss, emptyRest, canSnooze, snooze, snoozeAgainAt, STUDY_LIMIT, BREAK_MS, TICK_MS, SNOOZE_MS, SNOOZE_EVERY } from '../public/js/rest.js';
 import { badgeTime } from '../public/js/stats.js';
 
 const t0 = new Date('2026-11-29T10:00:00').getTime();
@@ -47,6 +47,41 @@ test('10 минут без занятий — сами отдохнули, сч�
 test('испорченное состояние не ломает учёт', () => {
   assert.equal(tick(null, { now: t0, active: true }).study, TICK_MS);
   assert.equal(tick({ study: 'x', until: -5 }, { now: t0 }).study, 0);
+});
+
+test('перерыв можно отложить на 10 минут занятий', () => {
+  const b = study(emptyRest(), t0, STUDY_LIMIT / TICK_MS);
+  assert.ok(canSnooze(b.r, b.now));
+  const s = snooze(b.r, b.now);
+  assert.ok(!onBreak(s, b.now) && s.snoozed === b.now);
+  const a = study(s, b.now, SNOOZE_MS / TICK_MS - 1);
+  assert.ok(!a.started && !onBreak(a.r, a.now));
+  const c = study(a.r, a.now, 1);
+  assert.ok(c.started && onBreak(c.r, c.now));
+});
+
+test('отложить можно только раз в два часа', () => {
+  const b = study(emptyRest(), t0, STUDY_LIMIT / TICK_MS);
+  const s = snooze(b.r, b.now);
+  const c = study(s, b.now, SNOOZE_MS / TICK_MS);
+  assert.ok(onBreak(c.r, c.now) && c.r.snoozed === b.now);
+  assert.ok(!canSnooze(c.r, c.now));
+  const { started: _c, ...cr } = c.r;
+  assert.deepEqual(snooze(c.r, c.now), cr);
+  assert.equal(snoozeAgainAt(c.r, c.now), b.now + SNOOZE_EVERY);
+  // отдохнули, занимались дальше — через два часа после прошлого раза снова можно
+  const mid = study(c.r, c.now + BREAK_MS, STUDY_LIMIT / TICK_MS); // через 80 минут — ещё рано
+  assert.ok(mid.started && !canSnooze(mid.r, mid.now));
+  const later = study(mid.r, mid.now + BREAK_MS, STUDY_LIMIT / TICK_MS);
+  assert.ok(later.started && later.now - b.now >= SNOOZE_EVERY && canSnooze(later.r, later.now));
+  assert.equal(snoozeAgainAt(later.r, later.now), 0);
+});
+
+test('без перерыва откладывать нечего', () => {
+  const a = study(emptyRest(), t0, 10);
+  assert.ok(!canSnooze(a.r, a.now));
+  const { started: _a, ...ar } = a.r;
+  assert.deepEqual(snooze(a.r, a.now), ar);
 });
 
 test('mmss: обратный отсчёт', () => {
