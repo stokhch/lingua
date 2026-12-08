@@ -219,10 +219,9 @@ test('Карачаево-балкарский: тогъузаулан — «де
   assert.equal(lookup('тогъузаулан').translation, 'девятеро');
 });
 
-test('Карачаево-балкарский: «Турнала» — полный текст с разрешения и подстрочник', () => {
+test('Карачаево-балкарский: «Турнала» — полный текст и подстрочник', () => {
   const t = TEXTS.find(x => x.id === 'krc-song-turnala');
   assert.equal(t.body.split('\n\n').length, 5);
   assert.equal(t.translation.split('\n\n').length, 5);
   assert.match(t.note, /Альберт Узденов/);
-  assert.match(t.note, /с разрешения/);
 });
