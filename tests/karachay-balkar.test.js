@@ -241,3 +241,8 @@ test('Карачаево-балкарский: «Тау къушну уясы» 
   assert.match(t.note, /Альберт Узденов/);
   assert.ok(!/favicon|yandex|Перейти/.test(t.body));
 });
+
+test('Карачаево-балкарский: медведь — айю', () => {
+  assert.equal(lookup('айю').translation, 'медведь');
+  assert.equal(lookup('айюле').word, 'айю');
+});
