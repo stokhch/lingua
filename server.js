@@ -26,6 +26,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { openStore } from './storage.js';
+import { StorageConflict } from './postgres-storage.js';
 import { createSocial } from './social.js';
 import { createTeacher } from './teacher.js';
 import { createMessages } from './messages.js';
@@ -48,26 +49,49 @@ const SESSION_TTL = 1000 * 60 * 60 * 24 * 30; // 30 дней
 
 // ---------- хранилище ----------
 const store = await openStore({ databaseUrl: process.env.DATABASE_URL, dataDir: DATA_DIR });
-let db = await store.load();
+const db = await store.load({ claimWriter: true }).catch(async error => {
+  await store.close();
+  throw error;
+});
 console.log(`Хранилище: ${store.kind === 'postgres' ? 'PostgreSQL (DATABASE_URL)' : DATA_DIR + '/db.json'}`);
 
-// Изменения копятся в памяти и сохраняются не чаще раза в 200 мс; записи идут строго по очереди.
-let saveTimer = null, dirty = false, saving = Promise.resolve(), saveFailed = false;
-function flush() {
-  clearTimeout(saveTimer); saveTimer = null;
-  if (!dirty) return saving;
-  dirty = false;
-  const snapshot = JSON.stringify(db);
-  saving = saving.then(() => store.save(snapshot)).then(() => { saveFailed = false; }).catch(e => {
+// Один запрос записи за раз. Каждый ответ ждёт сохранения изменений,
+// которые уже были в памяти к моменту формирования этого ответа.
+let saveTimer, saving, saveFailed = false, storageConflict = false, stopping = false;
+let changed = 0, committed = 0;
+function scheduleSave(delay) {
+  if (saveTimer || stopping || storageConflict) return;
+  saveTimer = setTimeout(() => { saveTimer = null; void flush(); }, delay);
+}
+async function saveChanges() {
+  const version = changed;
+  try {
+    await store.save(db);
+    committed = version;
+    saveFailed = false;
+    return true;
+  } catch (error) {
+    storageConflict = error instanceof StorageConflict;
     saveFailed = true;
-    console.error('Не удалось сохранить базу:', e.message);
-    dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(flush, 5000);
-  });
-  return saving;
+    console.error('Не удалось сохранить базу:', error.code || error.message);
+    scheduleSave(5000);
+    return false;
+  }
+}
+async function flush() {
+  if (storageConflict) return false;
+  const target = changed;
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  while (committed < target) {
+    saving ||= saveChanges().finally(() => { saving = null; });
+    if (!await saving) return false;
+  }
+  return true;
 }
 function persist() {
-  dirty = true;
-  if (!saveTimer) saveTimer = setTimeout(flush, 200);
+  changed++;
+  scheduleSave(200);
 }
 // Раньше служебное предупреждение MyMemory о лимите могло сохраниться в словаре как перевод — убираем
 { let n = 0; for (const u of Object.values(db.users || {})) n += scrubNotices(u.state); if (n) { console.log(`Убрано служебных «переводов» MyMemory: ${n}`); persist(); } }
@@ -125,14 +149,20 @@ const LIMITS = {
   thread: new RateLimit(90, 60_000),          // открытие переписки по коду (страница сама обновляет её раз в 6 секунд)
   writes: new RateLimit(240, 60_000)         // прочие изменения от одного ученика
 };
-setInterval(() => { for (const l of Object.values(LIMITS)) l.prune(); for (const [k, s] of Object.entries(db.sessions)) if (s.expires < Date.now()) { delete db.sessions[k]; persist(); } }, 10 * 60_000).unref();
+const cleanupTimer = setInterval(() => { for (const l of Object.values(LIMITS)) l.prune(); for (const [k, s] of Object.entries(db.sessions)) if (s.expires < Date.now()) { delete db.sessions[k]; persist(); } }, 10 * 60_000).unref();
 const TOO_MANY = { error: 'Слишком много запросов — подождите минуту' };
 
 // ---------- помощники HTTP ----------
-function send(res, status, data) {
+function sendJson(res, status, data) {
   const body = JSON.stringify(data);
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(body);
+}
+async function send(res, status, data) {
+  if (status >= 200 && status < 300 && !await flush()) {
+    return sendJson(res, 503, { error: 'Не удалось сохранить данные. Повторите попытку.' });
+  }
+  return sendJson(res, status, data);
 }
 function readJson(req) {
   return new Promise((resolve, reject) => {
@@ -217,7 +247,8 @@ async function api(req, res, url) {
   const route = `${req.method} ${url.pathname}`;
   const ip = clientIp(req);
 
-  if (route === 'GET /api/health') return send(res, saveFailed ? 503 : 200, { ok: !saveFailed, mode: 'server', storage: store.kind });
+  if (route === 'GET /api/health') return sendJson(res, saveFailed ? 503 : 200, { ok: !saveFailed, mode: 'server', storage: store.kind });
+  if (storageConflict) return sendJson(res, 503, { error: 'Хранилище недоступно. Повторите попытку позже.' });
 
   if (route === 'POST /api/register') {
     if (LIMITS.auth.hit(ip)) return send(res, 429, { error: 'Слишком много попыток, подождите минуту' });
@@ -331,8 +362,6 @@ async function api(req, res, url) {
     if (fixes.length) console.warn(`Прогресс поправлен (${session.user.id}): ${fixes.join(', ')}`);
     trackProgress(session.user, session.user.state, state); // новый уровень или серия дней — событие для ленты друзей
     session.user.state = state; persist();
-    await flush();
-    if (saveFailed) return send(res, 503, { error: 'Не удалось сохранить прогресс. Повторите попытку.' });
     return send(res, 200, { ok: true });
   }
   if (await social.handle(route, req, res, session) !== false) return;
@@ -357,28 +386,38 @@ const server = http.createServer(async (req, res) => {
       return res.end(req.method === 'HEAD' ? undefined : 'ok');
     }
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);
-    if (url.pathname === '/precache.json') return send(res, 200, await (precache ||= buildPrecache(PUBLIC).catch(e => { precache = null; throw e; })));
+    if (url.pathname === '/precache.json') return sendJson(res, 200, await (precache ||= buildPrecache(PUBLIC).catch(e => { precache = null; throw e; })));
     if (url.pathname === '/lingva-extension.zip') return await ext.handlePublic('GET /lingva-extension.zip', req, res, url);
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
     return await serveStatic(req, res, url.pathname);
   } catch (e) {
     console.error(e);
-    if (!res.headersSent) send(res, 500, { error: 'Ошибка сервера' });
+    if (!res.headersSent) sendJson(res, 500, { error: 'Ошибка сервера' });
   }
 });
 
-server.listen(PORT, () => console.log(`Лингва запущена: http://localhost:${PORT}`));
+server.listen(PORT, () => console.log(`Лингва запущена: http://localhost:${server.address().port}`));
 
 // Напоминания: раз в минуту проверяем, кому пора (и сразу после запуска — сервер мог проспать время)
-const pushTimer = setInterval(() => push.tick(), 60_000);
-push.tick();
+let activePush;
+function runPush() {
+  if (storageConflict) return;
+  activePush ||= push.tick().finally(() => { activePush = null; });
+}
+const pushTimer = setInterval(runPush, 60_000);
+runPush();
 
 // При остановке (деплой, засыпание на хостинге) дописываем несохранённые изменения.
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, async () => {
+  if (stopping) return;
+  stopping = true;
   clearInterval(pushTimer);
-  await new Promise(resolve => server.close(resolve));
-  await flush();
-  if (saveFailed) await flush();
+  clearInterval(cleanupTimer);
+  push.stop();
+  const closed = new Promise(resolve => server.close(resolve));
+  server.closeIdleConnections?.();
+  await Promise.all([closed, activePush]);
+  if (!await flush()) await flush();
   clearTimeout(saveTimer);
   await store.close().catch(() => {});
   process.exit(saveFailed ? 1 : 0);
