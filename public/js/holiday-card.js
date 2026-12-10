@@ -8,7 +8,7 @@ import { store } from './store.js';
 import { L } from './lang.js';
 import { canSpeak, speak } from './speech.js';
 import { fanfare } from './sfx.js';
-import { nextHoliday, whenText, dateText } from './holidays.js';
+import { upcoming, whenText, dateText } from './holidays.js';
 import { tuneFor, playTune, stopTune } from './holiday-music.js';
 
 const HIDE_KEY = 'lingva-holiday-hidden';
@@ -38,21 +38,20 @@ const rangeText = n => n.h.days > 1 ? (n.start.getMonth() === n.end.getMonth() ?
 // Слова поздравления по одному «выплывают» друг за другом
 const wave = text => text.split(/(\s+)/).map((w, i) => /^\s+$/.test(w) ? w : `<span style="--i:${i / 2}">${esc(w)}</span>`).join('');
 
-export function holidayCard(now = new Date()) {
-  const lang = L();
-  const n = nextHoliday(lang.id, now);
-  if (!n || hidden() === keyOf(lang.id, n)) return '';
+function holidayMarkup(lang, n, preview, switchButton) {
   const h = n.h, dir = lang.dir ? ` dir="${lang.dir}"` : '';
   const tts = lang.tts?.split('-')[0] || lang.id, tune = tuneFor(h.id);
-  return `<section class="band holiday-band" id="holiday-card" data-key="${esc(keyOf(lang.id, n))}" data-holiday="${esc(h.id)}">
+  const closeTitle = preview ? 'Вернуться к ближайшему празднику' : 'Скрыть открытку до следующего праздника';
+  return `<section class="band holiday-band" id="holiday-card" data-holiday="${esc(h.id)}">
     <div class="holiday fx-${h.fx}${h.light ? ' light' : ''}${n.today ? ' is-today' : ''}" style="--h1:${h.bg[0]};--h2:${h.bg[1]}">
       <div class="hc-fx" aria-hidden="true">${particles(h.fx)}</div>
       <div class="hc-deco" aria-hidden="true">${h.deco.map((e, i) => `<span class="d${i}">${e}</span>`).join('')}</div>
-      <button class="hc-close" type="button" aria-label="Скрыть открытку до следующего праздника" title="Скрыть до следующего праздника">×</button>
+      <button class="hc-close" type="button" aria-label="${closeTitle}" title="${closeTitle}">×</button>
       <div class="hc-body">
         <p class="hc-when"><b>${n.today ? '🎉 ' : ''}${esc(whenText(n))}</b> · ${rangeText(n)}</p>
-        <h2 class="hc-name" lang="${tts}"${dir}>${esc(h.name)}</h2>
+        <h2 class="hc-name" lang="${tts}"${dir} tabindex="-1">${esc(h.name)}</h2>
         <p class="hc-ru">${esc(h.ru)}${h.tr ? ` · <i>${esc(h.tr)}</i>` : ''}</p>
+        ${switchButton ? `<div class="hc-calendar">${switchButton}</div>` : ''}
         <p class="hc-greet" lang="${tts}"${dir}>${wave(h.greet)}</p>
         ${h.greetTr ? `<p class="hc-tr">${esc(h.greetTr)}</p>` : ''}
         <p class="hc-greet-ru">${esc(h.greetRu)}</p>
@@ -83,10 +82,7 @@ function burst(card, from) {
   card.classList.remove('popped'); void card.offsetWidth; card.classList.add('popped');
 }
 
-export function bindHolidayCard(root) {
-  stopTune();
-  const sec = root.querySelector('#holiday-card');
-  if (!sec) return;
+function bindCard(sec, onClose) {
   const card = sec.querySelector('.holiday');
   const music = sec.querySelector('.hc-music'), caption = sec.querySelector('.hc-tune');
   const setPlaying = on => {
@@ -101,18 +97,58 @@ export function bindHolidayCard(root) {
     music.onclick = () => {
       if (music.getAttribute('aria-pressed') === 'true') return stop();
       if (store.state?.mute) return toast('Звук выключен — включите его кнопкой с динамиком вверху');
-      setPlaying(!!playTune(tuneFor(sec.dataset.holiday), () => setPlaying(false)));
+      const playing = !!playTune(tuneFor(sec.dataset.holiday), () => setPlaying(false));
+      setPlaying(playing);
+      if (playing) addEventListener('hashchange', stopTune, { once: true });
     };
-    // ушли с главной — музыка замолкает
-    addEventListener('hashchange', stop, { once: true });
   }
-  sec.querySelector('.hc-close').onclick = () => {
-    stop();
-    try { localStorage.setItem(HIDE_KEY, sec.dataset.key); } catch {}
-    sec.classList.add('closing');
-    setTimeout(() => sec.remove(), 350);
-  };
+  sec.querySelector('.hc-close').onclick = onClose;
   const say = sec.querySelector('.hc-say');
   if (say) say.onclick = () => stop() || speak(sec.querySelector('.hc-greet').textContent, 0.85);
   sec.querySelector('.hc-cheer').onclick = e => { burst(card, e.currentTarget); fanfare('chime'); };
+}
+
+export function renderHolidayCard(host, now = new Date()) {
+  const lang = L();
+  const [nearest, following] = upcoming(lang.id, now);
+  if (!nearest) { stopTune(); return; }
+  const key = keyOf(lang.id, nearest);
+  let collapsed = hidden() === key;
+
+  function draw(preview, moveFocus = false) {
+    stopTune();
+    const switchButton = following ? `<button class="btn small hc-switch" type="button">${preview
+      ? 'К ближайшей открытке'
+      : `Следом ${esc(following.h.ru)} · ${dateText(following.start)} →`}</button>` : '';
+    if (collapsed && !preview) {
+      host.innerHTML = `<section class="band holiday-collapsed">
+        <div><b>${esc(nearest.h.ru)}</b> <span class="muted">· ${rangeText(nearest)}</span></div>
+        <div class="row gap">
+          <button class="btn small ghost hc-restore" type="button">Показать открытку</button>
+          ${switchButton}
+        </div>
+      </section>`;
+      const restore = host.querySelector('.hc-restore');
+      restore.onclick = () => {
+        collapsed = false;
+        try { localStorage.removeItem(HIDE_KEY); } catch {}
+        draw(false, true);
+      };
+      if (moveFocus) restore.focus();
+    } else {
+      host.innerHTML = holidayMarkup(lang, preview ? following : nearest, preview, switchButton);
+      bindCard(host.querySelector('#holiday-card'), () => {
+        if (!preview) {
+          collapsed = true;
+          try { localStorage.setItem(HIDE_KEY, key); } catch {}
+        }
+        draw(false, true);
+      });
+      if (moveFocus) host.querySelector('.hc-name').focus();
+    }
+    const switcher = host.querySelector('.hc-switch');
+    if (switcher) switcher.onclick = () => draw(!preview, true);
+  }
+
+  draw(false);
 }

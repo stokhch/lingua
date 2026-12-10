@@ -42,7 +42,7 @@ import { L, LANGS, switchLang, wordCount, toggleAccent } from './lang.js';
 import { repairWords } from './translate.js';
 import { flagsFor } from './flags.js';
 import { dayPlanHtml } from './views/dayplan.js';
-import { holidayCard, bindHolidayCard } from './holiday-card.js';
+import { renderHolidayCard } from './holiday-card.js';
 import { renderPlacement, placementBanner, myLevel, hasPlacement, levelUpBanner, bindLevelUp } from './views/placement.js';
 import { TRACKS, LEVEL_GUIDE, trackOf } from './trail.js';
 import { BOARDS, standing, nudgeText, reminderFor, podium } from './rating.js';
@@ -396,7 +396,7 @@ function renderHome(main) {
       </div>
     </div>
   </section>
-  ${holidayCard()}
+  <div id="home-holiday"></div>
   ${giftOfferCard()}
   ${plan}
   <section class="band" id="home-rating" hidden></section>
@@ -425,7 +425,7 @@ function renderHome(main) {
   $('#home-lang').onclick = pickLang;
   bindLevelUp(main, () => renderHome(main));
   pimSings($('.hero-pic'), mood);
-  bindHolidayCard(main);
+  renderHolidayCard($('#home-holiday', main));
   bindGiftOffer(main, () => renderHome(main), () => openShop({ onChange: () => renderHome(main) }));
   $('#buy-apple') && ($('#buy-apple').onclick = () => {
     if (!G.buyApple()) return toast(`Нужно ${APPLE_PRICE} монеток`);
