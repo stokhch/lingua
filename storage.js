@@ -44,17 +44,68 @@ export async function pgStore(url) {
     data jsonb NOT NULL,
     updated_at timestamptz NOT NULL DEFAULT now()
   )`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS lingva_records (
+    collection text NOT NULL,
+    record_key text NOT NULL,
+    data jsonb NOT NULL,
+    PRIMARY KEY (collection, record_key)
+  )`);
+  let previous = new Map();
+  function records(db) {
+    const rows = new Map();
+    for (const [collection, value] of Object.entries(db)) {
+      if (value && typeof value === 'object' && !Array.isArray(value)) {
+        rows.set(JSON.stringify([collection, '']), JSON.stringify({ type: 'object' }));
+        for (const [key, item] of Object.entries(value))
+          rows.set(JSON.stringify([collection, ':' + key]), JSON.stringify(item));
+      } else {
+        rows.set(JSON.stringify([collection, '']), JSON.stringify({ type: 'value', value }));
+      }
+    }
+    return rows;
+  }
   return {
     kind: 'postgres',
     async load() {
       const r = await pool.query(`SELECT data FROM lingva_store WHERE id = 'main'`);
-      return normalize(r.rows[0]?.data);
+      const db = normalize(r.rows[0]?.data);
+      // The legacy snapshot remains authoritative during the compatibility phase.
+      const existing = await pool.query('SELECT collection, record_key, data FROM lingva_records');
+      previous = new Map(existing.rows.map(row => [
+        JSON.stringify([row.collection, row.record_key]), JSON.stringify(row.data)
+      ]));
+      await this.save(JSON.stringify(db));
+      return db;
     },
     async save(json) {
-      await pool.query(
-        `INSERT INTO lingva_store (id, data, updated_at) VALUES ('main', $1, now())
-         ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`,
-        [json]);
+      const next = records(JSON.parse(json));
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        for (const [id, value] of next) {
+          if (previous.get(id) === value) continue;
+          const [collection, key] = JSON.parse(id);
+          await client.query(`INSERT INTO lingva_records (collection, record_key, data)
+            VALUES ($1, $2, $3) ON CONFLICT (collection, record_key)
+            DO UPDATE SET data = EXCLUDED.data WHERE lingva_records.data IS DISTINCT FROM EXCLUDED.data`,
+            [collection, key, value]);
+        }
+        for (const id of previous.keys()) {
+          if (!next.has(id)) await client.query(
+            'DELETE FROM lingva_records WHERE collection = $1 AND record_key = $2', JSON.parse(id));
+        }
+        // Keep the original snapshot current so rollback to the old server is safe.
+        await client.query(`INSERT INTO lingva_store (id, data, updated_at) VALUES ('main', $1, now())
+          ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = now()
+          WHERE lingva_store.data IS DISTINCT FROM EXCLUDED.data`, [json]);
+        await client.query('COMMIT');
+        previous = next;
+      } catch (error) {
+        await client.query('ROLLBACK').catch(() => {});
+        throw error;
+      } finally {
+        client.release();
+      }
     },
     async close() { await pool.end(); },
   };
