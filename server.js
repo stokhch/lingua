@@ -61,7 +61,7 @@ function flush() {
   saving = saving.then(() => store.save(snapshot)).then(() => { saveFailed = false; }).catch(e => {
     saveFailed = true;
     console.error('Не удалось сохранить базу:', e.message);
-    dirty = true; saveTimer = setTimeout(flush, 5000);
+    dirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(flush, 5000);
   });
   return saving;
 }
@@ -375,8 +375,11 @@ push.tick();
 
 // При остановке (деплой, засыпание на хостинге) дописываем несохранённые изменения.
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, async () => {
-  server.close(); clearInterval(pushTimer);
+  clearInterval(pushTimer);
+  await new Promise(resolve => server.close(resolve));
   await flush();
+  if (saveFailed) await flush();
+  clearTimeout(saveTimer);
   await store.close().catch(() => {});
-  process.exit(0);
+  process.exit(saveFailed ? 1 : 0);
 });
