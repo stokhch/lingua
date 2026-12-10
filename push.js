@@ -146,13 +146,14 @@ export function createPush({ getDb, persist, send, readJson, env = process.env, 
     return codes.filter(c => c >= 200 && c < 300).length;
   }
 
-  let running = false;
+  let running = false, stopping = false;
   async function tick(now = Date.now()) {
-    if (running) return 0;
+    if (running || stopping) return 0;
     running = true;
     let n = 0;
     try {
       for (const user of Object.values(getDb().users)) {
+        if (stopping) break;
         const due = dueReminder(user, now);
         if (!due) continue;
         const p = user.push;
@@ -176,6 +177,7 @@ export function createPush({ getDb, persist, send, readJson, env = process.env, 
 
   return {
     tick, notifyUser, vapid,
+    stop() { stopping = true; },
     handlePublic(route, req, res) {
       if (route === 'GET /api/push/key') { send(res, 200, { key: vapid().publicKey }); return true; }
       return false;
