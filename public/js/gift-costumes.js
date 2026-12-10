@@ -1,0 +1,99 @@
+// Наряды рисуются поверх Кирпи в его координатах 0–180.
+export const NEW_YEAR_GIFTS = [
+  {
+    id: 'santa-hat', name: 'Шапка Деда Мороза', slot: 'head', price: 50, newYear: true, box: '43 6 115 69',
+    svg: `<g stroke-linecap="round" stroke-linejoin="round">
+      <defs>
+        <linearGradient id="winter-paint-velvet" x1="0%" y1="0%" x2="95%" y2="100%"><stop offset="0" stop-color="#ff7b96"/><stop offset=".52" stop-color="#dd3157"/><stop offset="1" stop-color="#8e1844"/></linearGradient>
+        <linearGradient id="winter-paint-frost" x1="0%" y1="0%" x2="95%" y2="100%"><stop offset="0" stop-color="#fffdf9"/><stop offset=".52" stop-color="#fff1de"/><stop offset="1" stop-color="#dfc6cb"/></linearGradient>
+      </defs>
+      <path d="M49 61C53 45 63 18 85 12C111 4 141 17 148 34L142 41C131 34 119 27 109 33C118 38 124 48 129 62Z" fill="url(#winter-paint-velvet)" stroke="#781739" stroke-width="2.4"/>
+      <path d="M55 56C60 39 69 21 86 16C97 12 111 14 120 18C97 15 79 31 73 53Z" fill="#ff646f"/>
+      <path d="M110 33C116 35 123 49 126 58L107 56C108 47 105 40 99 35C102 33 106 32 110 33Z" fill="#a41845"/>
+      <path d="M47 61C47 56 50 54 56 54C79 50 106 49 126 54C132 55 134 59 132 64L130 68C129 71 126 72 122 71C102 66 77 66 55 72C51 73 48 71 47 68Z" fill="url(#winter-paint-frost)" stroke="#781739" stroke-width="2.1"/>
+      <path d="M54 66C78 60 105 60 125 65" fill="none" stroke="#efc3b0" stroke-width="2.3"/>
+      <circle cx="147" cy="39" r="8" fill="url(#winter-paint-frost)" stroke="#781739" stroke-width="2.1"/>
+      <path d="M145 35L143 38" stroke="#fffdf5" stroke-width="2.5"/>
+    </g>`,
+  },
+  {
+    id: 'snow-maiden', name: 'Костюм Снегурочки', slot: 'body', price: 60, newYear: true, box: '29 9 122 161',
+    svg: `<g stroke-linecap="round" stroke-linejoin="round">
+      <defs>
+        <linearGradient id="winter-paint-ice" x1="0%" y1="0%" x2="95%" y2="100%"><stop offset="0" stop-color="#9ff3ff"/><stop offset=".52" stop-color="#3799eb"/><stop offset="1" stop-color="#314c9f"/></linearGradient>
+        <linearGradient id="winter-paint-frost" x1="0%" y1="0%" x2="95%" y2="100%"><stop offset="0" stop-color="#fcffff"/><stop offset=".52" stop-color="#e9f9ff"/><stop offset="1" stop-color="#b9def3"/></linearGradient>
+      </defs>
+      <path d="M66 116C51 121 46 132 33 151C46 156 56 158 66 158C81 168 104 168 118 159C129 158 139 156 147 151C137 135 128 121 114 116C96 129 84 129 66 116Z" fill="url(#winter-paint-ice)" stroke="#213d85" stroke-width="2.4"/>
+      <path d="M56 128C53 140 48 149 44 153L57 156C61 146 66 135 73 125C67 124 61 125 56 128Z" fill="#5dbeee"/>
+      <path d="M108 126C116 135 121 148 123 157L133 155C128 145 121 134 116 127Z" fill="#3260bc"/>
+      <path d="M39 150C59 161 78 163 89 161C107 163 132 155 141 149L147 153C131 164 108 168 90 167C71 167 49 162 33 153Z" fill="url(#winter-paint-frost)" stroke="#213d85" stroke-width="1.7"/>
+      <path d="M63 117L70 113C81 121 94 124 110 113L117 117C112 130 102 132 94 132L94 160H86V132C76 131 68 127 63 117Z" fill="url(#winter-paint-frost)" stroke="#213d85" stroke-width="1.7"/>
+      <path d="M45 67C51 48 66 24 90 13C114 24 129 48 135 67C106 58 74 58 45 67Z" fill="url(#winter-paint-ice)" stroke="#213d85" stroke-width="2.4"/>
+      <path d="M53 60C60 43 73 28 90 20C105 28 121 45 127 60C102 53 77 53 53 60Z" fill="#246ec8"/>
+      <path d="M53 60Q90 50 127 60M65 47Q90 50 115 47" fill="none" stroke="#c5f6ff" stroke-width="1.5"/>
+      <path d="M90 29V51M82 34L98 46M82 46L98 34M90 28L93 32M90 28L87 32" fill="none" stroke="#eff9fb" stroke-width="1.8"/>
+      <circle cx="73" cy="44" r="2" fill="url(#winter-paint-frost)"/><circle cx="107" cy="44" r="2" fill="url(#winter-paint-frost)"/>
+      <path d="M53 67C47 78 52 85 48 94C46 101 48 106 51 115C57 118 61 114 58 109C55 101 59 96 59 88C55 81 62 74 60 65ZM127 67C133 78 128 85 132 94C134 101 132 106 129 115C123 118 119 114 122 109C125 101 121 96 121 88C125 81 118 74 120 65Z" fill="#faca71" stroke="#9b5b34" stroke-width="1.6"/>
+      <path d="M51 79L57 83M50 94L56 98M123 83L129 79M124 98L130 94" stroke="#ffe5a7" stroke-width="2"/>
+      <path d="M50 113L58 111M122 111L130 113" stroke="#246ec8" stroke-width="3"/>
+    </g>`,
+  },
+  {
+    id: 'holiday-elf', name: 'Костюм эльфа', slot: 'body', price: 70, newYear: true, box: '30 9 125 155',
+    svg: `<g stroke-linecap="round" stroke-linejoin="round">
+      <defs>
+        <linearGradient id="winter-paint-pine" x1="0%" y1="0%" x2="95%" y2="100%"><stop offset="0" stop-color="#92efb4"/><stop offset=".52" stop-color="#28a974"/><stop offset="1" stop-color="#145844"/></linearGradient>
+        <linearGradient id="winter-paint-ribbon" x1="0%" y1="0%" x2="95%" y2="100%"><stop offset="0" stop-color="#ffa194"/><stop offset=".52" stop-color="#ec526a"/><stop offset="1" stop-color="#8e1e47"/></linearGradient>
+        <linearGradient id="winter-paint-gold" x1="0%" y1="0%" x2="95%" y2="100%"><stop offset="0" stop-color="#fff2a1"/><stop offset=".52" stop-color="#f8bf5a"/><stop offset="1" stop-color="#ae602b"/></linearGradient>
+      </defs>
+      <path d="M66 117C49 121 42 138 33 151L52 152L61 161L76 155L90 162L105 155L120 161L129 152L147 151C136 132 130 121 114 117C97 127 83 127 66 117Z" fill="url(#winter-paint-pine)" stroke="#135440" stroke-width="2.4"/>
+      <path d="M53 130C64 124 70 127 75 131L65 156L60 158L53 151L43 150Z" fill="#54ce85"/>
+      <path d="M106 131C113 126 119 126 126 130L138 150L127 151L120 157L116 156Z" fill="#1a7d57"/>
+      <path d="M64 117L72 114L90 124L108 114L116 117L105 134L90 129L76 134Z" fill="url(#winter-paint-ribbon)" stroke="#8c2842" stroke-width="1.7"/>
+      <path d="M45 142Q90 155 135 142L139 148Q90 163 41 148Z" fill="#634342" stroke="#422a38" stroke-width="1.8"/>
+      <rect x="83" y="146" width="14" height="10" rx="2.5" fill="url(#winter-paint-gold)" stroke="#9b5728" stroke-width="1.6"/>
+      <path d="M87 150H93" stroke="#905229" stroke-width="1.5"/>
+      <path d="M48 61C60 48 73 24 96 14C115 5 140 11 151 27C137 22 119 21 112 37L133 61Z" fill="url(#winter-paint-pine)" stroke="#135440" stroke-width="2.4"/>
+      <path d="M56 56C68 40 79 24 98 18C109 14 122 15 133 18C108 17 94 32 84 52Z" fill="#7be398"/>
+      <path d="M113 36C118 41 124 50 130 59L112 57C112 48 108 43 103 41Z" fill="#208961"/>
+      <path d="M47 59C70 51 105 49 131 55L136 65C112 58 78 61 50 69Z" fill="url(#winter-paint-ribbon)" stroke="#8c2842" stroke-width="2"/>
+      <path d="M56 61C76 56 108 54 129 60" fill="none" stroke="#ff9b8d" stroke-width="1.8"/>
+      <circle cx="151" cy="29" r="5.5" fill="url(#winter-paint-gold)" stroke="#9b5728" stroke-width="1.6"/>
+      <path d="M149 27L148 29" stroke="#fff0a8" stroke-width="1.6"/>
+    </g>`,
+  },
+  {
+    id: 'holiday-tree', name: 'Костюм ёлочки', slot: 'body', price: 100, newYear: true, box: '17 3 146 166',
+    svg: `<g stroke-linecap="round" stroke-linejoin="round">
+      <defs>
+        <linearGradient id="winter-paint-fir" x1="0%" y1="0%" x2="95%" y2="100%"><stop offset="0" stop-color="#63d6a1"/><stop offset=".52" stop-color="#168f70"/><stop offset="1" stop-color="#0b4d45"/></linearGradient>
+        <linearGradient id="winter-paint-gold" x1="0%" y1="0%" x2="95%" y2="100%"><stop offset="0" stop-color="#fff6af"/><stop offset=".52" stop-color="#ffd873"/><stop offset="1" stop-color="#c78637"/></linearGradient>
+      </defs>
+      <path fill-rule="evenodd" d="M89 25C75 46 61 55 46 65Q59 70 67 67C56 83 38 100 30 104Q41 110 52 106C47 122 32 139 20 148Q39 157 55 152Q72 168 90 161Q108 168 125 152Q141 157 160 148C148 139 133 122 128 106Q139 110 150 104C142 100 124 83 113 67Q121 70 134 65C119 55 105 46 91 25Z
+        M90 64C70 64 55 76 55 96C55 116 70 127 90 127C110 127 125 116 125 96C125 76 110 64 90 64Z" fill="url(#winter-paint-fir)" stroke="#10463b" stroke-width="2.4"/>
+      <path d="M48 65C64 55 78 45 90 29C102 45 116 55 132 65C124 65 116 63 110 66C98 61 82 61 70 66C64 63 56 65 48 65Z" fill="#49bd80"/>
+      <path d="M49 111C46 126 33 140 24 148Q39 153 55 149Q74 166 90 158Q106 166 125 149Q141 153 156 148C147 140 134 126 131 111C124 124 109 131 90 131C71 131 56 124 49 111Z" fill="url(#winter-paint-fir)"/>
+      <path d="M48 64Q66 58 79 53Q94 47 112 52M33 140Q56 129 75 139T112 141Q130 138 145 144" fill="none" stroke="#ffd173" stroke-width="1.9"/>
+      <path d="M90 7L93 15L102 16L95 22L97 30L90 26L83 30L85 22L78 16L87 15Z" fill="url(#winter-paint-gold)" stroke="#a26929" stroke-width="1.6"/>
+      <circle cx="72" cy="52" r="3" fill="#ff6478"/><circle cx="106" cy="52" r="2.8" fill="#fff1aa"/>
+      <circle cx="47" cy="136" r="3.1" fill="#ff6478"/><circle cx="80" cy="140" r="3.2" fill="#93e9ea"/>
+      <circle cx="111" cy="143" r="3.4" fill="#ffd879"/><circle cx="136" cy="142" r="2.8" fill="#ff6478"/>
+    </g>`,
+  },
+];
+
+export const BOOKWORM_OUTFIT = {
+  id: 'kirpi-bookworm', name: 'Кирпи-книголюб', slot: 'body', shopOnly: true, box: '45 69 94 95',
+  svg: `<g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M60 123L76 117L90 133L104 117L120 123L131 153Q90 170 49 153Z" fill="#5a5597" stroke="#343365" stroke-width="3"/>
+    <path d="M70 121L80 139L90 132L100 139L110 121" fill="#f1dfb8" stroke="#343365" stroke-width="2"/>
+    <path d="M90 136V158M60 148L79 153M101 153L120 148" fill="none" stroke="#a79ad6" stroke-width="2"/>
+    <path d="M101 126L83 157" stroke="#b37c48" stroke-width="5"/>
+    <rect x="74" y="148" width="16" height="12" rx="3" fill="#dba46e" stroke="#74462e" stroke-width="2"/>
+    <g fill="#c6f4f3" fill-opacity=".26" stroke="#205962" stroke-width="3.3">
+      <circle cx="75" cy="90" r="12"/><circle cx="105" cy="90" r="12"/>
+    </g>
+    <path d="M87 89Q90 85 93 89M63 88L55 85M117 88L125 85" fill="none" stroke="#205962" stroke-width="3"/>
+    <path d="M68 85L72 80M98 85L102 80" stroke="#e9fffa" stroke-width="1.8"/>
+  </g>`,
+};

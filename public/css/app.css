@@ -1413,7 +1413,32 @@ a.avatar.av-link{display:inline-grid;flex:none;padding:0;margin:0 2px;width:auto
 .shop-note svg{flex:none}
 .shop-empty{margin:14px 0 0;padding:10px 14px;border-radius:14px;background:var(--bg2);font-weight:700}
 .shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px;max-height:none}
+.shop-new-year{
+  margin:16px 0;padding:14px;border:1px solid light-dark(#b9cedd,#3d536c);border-radius:20px;
+  background:linear-gradient(150deg,light-dark(#f6fbfd,#23334a),light-dark(#e8eff8,#1b263b))
+}
+.shop-new-year h3{margin:0 0 4px;font-size:21px;color:light-dark(#294d72,#bbdefa)}
+.shop-new-year .shop-hint{margin-bottom:12px;max-width:52ch;color:var(--muted)}
 .shop-card{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 8px;border:2px solid var(--line);border-radius:16px;background:var(--card);text-align:center;font-size:13px;line-height:1.2}
+.shop-card:has(.shop-outfit){padding:6px;gap:8px;border-width:1px}
+.shop-card.season{border-color:light-dark(#cad9e4,#40546a);box-shadow:0 2px 6px #203b550d}
+.shop-card.season b{min-height:2.4em;padding-inline:2px;text-wrap:balance}
+.shop-card.season .btn{min-height:36px;margin-top:auto;padding:5px 4px;gap:4px;font-size:13px}
+.shop-card.season .coin-ic{width:13px;height:13px;flex:none}
+.shop-outfit{
+  display:grid;place-items:center;align-self:stretch;position:relative;overflow:hidden;
+  aspect-ratio:1;border-radius:11px;background:var(--look-bg);
+}
+.shop-outfit .mascot{display:block;width:min(100%,108px);height:auto;animation:none}
+/* Один файл из четырёх квадратных портретов. Пока он грузится, виден наряд Кирпи в SVG. */
+.shop-outfit::after{
+  content:"";position:absolute;inset:0;
+  background:url("../img/kirpi-winter-portraits.webp") var(--look-position)/200% 200% no-repeat;
+}
+.shop-outfit[data-look="santa-hat"]{--look-position:0 0;--look-bg:light-dark(#ffe3eb,#662842)}
+.shop-outfit[data-look="snow-maiden"]{--look-position:100% 0;--look-bg:light-dark(#daf2ff,#234672)}
+.shop-outfit[data-look="holiday-elf"]{--look-position:0 100%;--look-bg:light-dark(#fff1c8,#5a4628)}
+.shop-outfit[data-look="holiday-tree"]{--look-position:100% 100%;--look-bg:light-dark(#d7f6de,#1e5848)}
 .shop-card b{font-size:14px;min-height:2.4em;display:flex;align-items:center}
 .shop-card.now{border-color:var(--sun);background:light-dark(#fffaf0,#2f2a14)}
 .shop-card.on{border-color:var(--gold)}
@@ -1429,6 +1454,12 @@ a.avatar.av-link{display:inline-grid;flex:none;padding:0;margin:0 2px;width:auto
 .gift-offer.quiet>.coin-ic{width:34px;height:34px;flex:none}
 .gift-offer .row-btns .link{align-self:center}
 @media (max-width:520px){.shop-grid{grid-template-columns:repeat(2,1fr)}.shop-head .mascot{width:64px;height:64px}.shop .row-btns .btn{flex:1}}
+@media (max-width:380px){
+  .shop-new-year{padding:10px}
+  .shop-new-year .shop-grid{gap:6px}
+  .shop-card.season .btn{gap:3px;padding-inline:3px;font-size:12px}
+  .shop-card.season .coin-ic{width:12px;height:12px}
+}
 .modal:has(.shop){width:min(720px,100%);max-height:calc(100dvh - 32px);overflow-y:auto;overflow-x:hidden;padding-bottom:0}
 .shop .row-btns{position:sticky;bottom:0;padding:12px 0 18px;background:linear-gradient(transparent,var(--card) 30%)}
 @media (max-width:560px){.gift-offer .row-btns .btn{flex:1 1 40%;white-space:nowrap}
