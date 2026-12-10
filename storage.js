@@ -33,11 +33,11 @@ export async function fileStore(dataDir) {
   };
 }
 
-export async function pgStore(url) {
+export async function pgStore(url, { pool: injectedPool } = {}) {
   let pg;
-  try { pg = (await import('pg')).default; }
+  try { if (!injectedPool) pg = (await import('pg')).default; }
   catch { throw new Error('Задан DATABASE_URL, но пакет "pg" не установлен. Выполните npm install.'); }
-  const pool = new pg.Pool({ connectionString: url, max: 2, idleTimeoutMillis: 10_000, connectionTimeoutMillis: 15_000 });
+  const pool = injectedPool || new pg.Pool({ connectionString: url, max: 2, idleTimeoutMillis: 10_000, connectionTimeoutMillis: 15_000 });
   pool.on('error', e => console.error('PostgreSQL:', e.message));
   await pool.query(`CREATE TABLE IF NOT EXISTS lingva_store (
     id text PRIMARY KEY,
