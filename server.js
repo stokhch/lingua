@@ -52,13 +52,14 @@ let db = await store.load();
 console.log(`Хранилище: ${store.kind === 'postgres' ? 'PostgreSQL (DATABASE_URL)' : DATA_DIR + '/db.json'}`);
 
 // Изменения копятся в памяти и сохраняются не чаще раза в 200 мс; записи идут строго по очереди.
-let saveTimer = null, dirty = false, saving = Promise.resolve();
+let saveTimer = null, dirty = false, saving = Promise.resolve(), saveFailed = false;
 function flush() {
   clearTimeout(saveTimer); saveTimer = null;
   if (!dirty) return saving;
   dirty = false;
   const snapshot = JSON.stringify(db);
-  saving = saving.then(() => store.save(snapshot)).catch(e => {
+  saving = saving.then(() => store.save(snapshot)).then(() => { saveFailed = false; }).catch(e => {
+    saveFailed = true;
     console.error('Не удалось сохранить базу:', e.message);
     dirty = true; saveTimer = setTimeout(flush, 5000);
   });
@@ -216,7 +217,7 @@ async function api(req, res, url) {
   const route = `${req.method} ${url.pathname}`;
   const ip = clientIp(req);
 
-  if (route === 'GET /api/health') return send(res, 200, { ok: true, mode: 'server', storage: store.kind });
+  if (route === 'GET /api/health') return send(res, saveFailed ? 503 : 200, { ok: !saveFailed, mode: 'server', storage: store.kind });
 
   if (route === 'POST /api/register') {
     if (LIMITS.auth.hit(ip)) return send(res, 429, { error: 'Слишком много попыток, подождите минуту' });
@@ -330,6 +331,8 @@ async function api(req, res, url) {
     if (fixes.length) console.warn(`Прогресс поправлен (${session.user.id}): ${fixes.join(', ')}`);
     trackProgress(session.user, session.user.state, state); // новый уровень или серия дней — событие для ленты друзей
     session.user.state = state; persist();
+    await flush();
+    if (saveFailed) return send(res, 503, { error: 'Не удалось сохранить прогресс. Повторите попытку.' });
     return send(res, 200, { ok: true });
   }
   if (await social.handle(route, req, res, session) !== false) return;
