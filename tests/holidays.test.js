@@ -75,6 +75,16 @@ test('праздник в несколько дней показывается �
   assert.equal(nextHoliday('tr', new Date(2026, 4, 31)).h.id, '30-agustos');
 });
 
+test('английские зимние открытки идут по календарю даже на границе года', () => {
+  const [christmas, newYear] = upcoming('en', new Date(2026, 11, 10, 12));
+  assert.equal(christmas.h.id, 'christmas');
+  assert.equal(iso(christmas.start), '2026-12-25');
+  assert.equal(newYear.h.id, 'new-year');
+  assert.equal(iso(newYear.start), '2027-01-01');
+  assert.equal(nextHoliday('en', new Date(2026, 11, 26, 12)).h.id, 'christmas');
+  assert.equal(nextHoliday('en', new Date(2026, 11, 27, 12)).h.id, 'new-year');
+});
+
 test('подписи: когда и какого числа', () => {
   const now = new Date(2026, 11, 5, 9);
   const n = nextHoliday('de', now);
