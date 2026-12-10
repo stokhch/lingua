@@ -174,7 +174,8 @@ function readJson(req) {
 }
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
+  '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp',
+  '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
 
 // Статика: браузер каждый раз сверяет ETag, поэтому после деплоя сразу видна новая версия CSS и JS
 // (без этого браузер мог часами показывать старый дизайн из кэша).

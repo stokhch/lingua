@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GIFTS, pickGift, giftIcon, wearSvg, giftById } from '../public/js/gifts.js';
+import { mascot } from '../public/js/ui.js';
 
 test('Подарки Кирпи: id уникальны, есть обычные и редкие, у каждого место на ёжике', () => {
   const ids = GIFTS.map(g => g.id);
@@ -8,13 +9,27 @@ test('Подарки Кирпи: id уникальны, есть обычные 
   assert.ok(GIFTS.filter(g => g.rare).length >= 3);
   assert.ok(GIFTS.filter(g => !g.rare).length >= 8);
   for (const g of GIFTS) {
-    assert.ok(['head', 'face', 'neck'].includes(g.slot), g.id);
+    assert.ok(['head', 'face', 'neck', 'body'].includes(g.slot), g.id);
     assert.ok(giftIcon(g.id).startsWith('<svg'), g.id);
     assert.ok(wearSvg(g.id).includes('class="wear"'));
     assert.doesNotMatch(g.svg, /NaN|undefined/, g.id);
   }
   assert.equal(wearSvg(null), '');
   assert.equal(giftById('nope'), null);
+});
+
+test('Градиенты наряда работают в нескольких изображениях Кирпи на одной странице', () => {
+  const outfit = wearSvg('holiday-tree');
+  const images = [giftIcon('holiday-tree'), mascot('happy', 108, { outfit }), mascot('calm', 92, { outfit })];
+  const ids = [];
+  for (const svg of images) {
+    const localIds = Array.from(svg.matchAll(/<linearGradient id="([^"]+)"/g), match => match[1]);
+    const fills = Array.from(svg.matchAll(/fill="url\(#([^"]+)\)"/g), match => match[1]);
+    assert.ok(localIds.length > 0);
+    assert.ok(fills.length > 0 && fills.every(id => localIds.includes(id)));
+    ids.push(...localIds);
+  }
+  assert.equal(new Set(ids).size, ids.length);
 });
 
 test('В сундуке лежит ещё не полученный подарок; в золотом — редкий; выбор стабилен', () => {
@@ -24,6 +39,8 @@ test('В сундуке лежит ещё не полученный подаро
   assert.ok(pickGift({}, 'c:en:A1:w:core.3', true).rare);
   const owned = Object.fromEntries(GIFTS.filter(g => !g.rare).map(g => [g.id, 1]));
   assert.ok(pickGift(owned, 'x', false).rare, 'обычные кончились — даём редкий');
+  const chestOwned = Object.fromEntries(GIFTS.filter(g => !g.newYear && !g.shopOnly).map(g => [g.id, 1]));
+  assert.equal(pickGift(chestOwned, 'x', true), null, 'наряды из лавки не выпадают из сундуков');
   const all = Object.fromEntries(GIFTS.map(g => [g.id, 1]));
   assert.equal(pickGift(all, 'x', true), null);
 });
@@ -32,7 +49,7 @@ test('Подарочки за 10 монеток: есть недорогие, ц
   const { giftPrice, CHEAP_PRICE, GIFT_PRICE } = await import('../public/js/gifts.js');
   assert.equal(CHEAP_PRICE, 10);
   assert.ok(GIFTS.filter(g => g.cheap && !g.rare).length >= 3);
-  for (const g of GIFTS) assert.equal(giftPrice(g), g.rare ? null : g.cheap ? CHEAP_PRICE : GIFT_PRICE, g.id);
+  for (const g of GIFTS) assert.equal(giftPrice(g), g.rare ? null : g.price ?? (g.cheap ? CHEAP_PRICE : GIFT_PRICE), g.id);
 });
 
 test('С 10 монетками Кирпи предлагает подарочек; «Потом» откладывает до следующих 10', async () => {
@@ -49,4 +66,6 @@ test('С 10 монетками Кирпи предлагает подароче�
   assert.equal(giftOffer({ coins: 12, gifts: cheapAll }), null, 'дешёвые собраны, на обычный не хватает');
   const all = Object.fromEntries(GIFTS.map(x => [x.id, 1]));
   assert.equal(giftOffer({ coins: 500, gifts: all }), null);
+  const regular = Object.fromEntries(GIFTS.filter(g => !g.newYear).map(g => [g.id, 1]));
+  assert.equal(giftOffer({ coins: 500, gifts: regular }), null, 'новогодние наряды показываем на отдельной полке');
 });

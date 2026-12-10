@@ -4,7 +4,7 @@ import { esc, $, $$, icon, plural, toast, modal, mascot, setMascotWear } from '.
 import * as G from '../game.js';
 import { L, LANGS, switchLang } from '../lang.js';
 import { buildTrail, chunkWords, migrateChests, TRACKS, availableTracks, pickTrack, trackOf } from '../trail.js';
-import { GIFTS, giftById, giftIcon, pickGift, wearSvg, BONUS_XP, STEP_COINS, CHEST_COINS, GOLD_COINS } from '../gifts.js';
+import { giftCollection, giftById, giftIcon, pickGift, wearSvg, BONUS_XP, STEP_COINS, CHEST_COINS, GOLD_COINS } from '../gifts.js';
 import { giftOfferCard, bindGiftOffer } from '../gift-offer.js';
 import { openShop } from '../shop.js';
 import { starShower, coinBurst, COIN, ring as fxRing, sunburst, floatText, celebrate } from '../fx.js';
@@ -45,6 +45,7 @@ export function renderPath(main) {
     if (mig) { s.chests = mig; store.save(); }
     const tr = buildTrail(lang, { words: s.words, readTexts: s.readTexts, grammar: s.grammar }, s.chests, track);
     const pim = sat();
+    const collection = giftCollection(s.gifts);
     main.innerHTML = `${levelUpBanner()}
     <section class="band path-head">
       <div class="sec-head"><h1>Тропа${T ? ` ${T.label}` : ''} <span class="muted small-h">· ${esc(lang.name)}</span></h1>${viewToggle('path')}</div>
@@ -55,7 +56,7 @@ export function renderPath(main) {
         <div><b>${tr.done}<small>/${tr.total}</small></b><span>шагов пройдено</span><i class="bar"><i style="width:${tr.total ? (tr.done / tr.total) * 100 : 0}%"></i></i></div>
         <div><b>${tr.chestsOpened}<small>/${tr.chests}</small></b><span>сундуков открыто${tr.chestsReady ? ` · <em>${tr.chestsReady} ждёт!</em>` : ''}</span></div>
         <div class="langs">${Object.values(LANGS).map(l => `<button class="chip ${l.id === lang.id ? 'on' : ''}" data-l="${l.id}">${l.code}</button>`).join('')}</div>
-        <div><b>${GIFTS.filter(g => s.gifts[g.id]).length}<small>/${GIFTS.length}</small></b><span>подарков Кирпи · ${COIN} ${s.coins || 0}</span><button class="btn small shop-btn" id="gifts-open">${giftIcon('bowtie', 22)} Лавка Кирпи</button></div>
+        <div><b>${collection.filter(g => s.gifts[g.id]).length}<small>/${collection.length}</small></b><span>подарков Кирпи · ${COIN} ${s.coins || 0}</span><button class="btn small shop-btn" id="gifts-open">${giftIcon('bowtie', 22)} Лавка Кирпи</button></div>
       </div>
       ${nextChestBar(tr.nextChest)}
       ${giftOfferCard(false)}
@@ -199,12 +200,13 @@ export function renderPath(main) {
       if (it.gift) { fxRing(el, { size: 220 }); if (it.gold) sunburst(el); starShower(el, { count: it.gold ? 46 : 30, gold: it.gold }); if (it.gold) starShower(null, { count: 40, gold: true }); }
       if (coins) { G.addCoins(coins); coinBurst(el, Math.min(12, coins)); }
       if (it.xp + bonus) G.addXp(it.xp + bonus, it.gold ? 'золотой сундук открыт' : 'сундук открыт', 'none');
-      const have = GIFTS.filter(g => s.gifts[g.id]).length;
+      const collection = giftCollection(s.gifts);
+      const have = collection.filter(g => s.gifts[g.id]).length;
       const next = tr.chapters.flatMap(ch => ch.items).find(x => x.type === 'chest' && x.id !== id && !x.opened && !x.ready) || null;
       modal(`<div class="chest-modal${it.gold ? ' gold' : ''}">${chestSvg('open', 150)}${it.gift ? `<p class="chest-cheer">${cheer('chest')}</p>` : ''}<h2>${it.gold ? 'Золотой сундук открыт!' : 'Сундук открыт!'}</h2>${it.xp
         ? `<p>Внутри ${it.gold ? 'двойная корзина' : 'корзина'} яблок: <b>+${it.xp + bonus} XP</b> и <b class="coin-num">${COIN} +${coins}</b> монеток. Кирпи уже уплетает яблоки за обе щеки.</p>
-          ${gift ? `<div class="gift-new${gift.rare ? ' rare' : ''}">${giftIcon(gift.id, 96)}<div><span class="muted">${gift.rare ? 'Редкий подарок' : 'Подарок для Кирпи'}</span><b>${esc(gift.name)}</b><small class="muted">Собрано ${have} из ${GIFTS.length}</small></div></div>`
-            : '<p class="muted">Все подарки уже собраны, поэтому в сундуке ещё горсть яблок сверху.</p>'}`
+          ${gift ? `<div class="gift-new${gift.rare ? ' rare' : ''}">${giftIcon(gift.id, 96)}<div><span class="muted">${gift.rare ? 'Редкий подарок' : 'Подарок для Кирпи'}</span><b>${esc(gift.name)}</b><small class="muted">Собрано ${have} из ${collection.length}</small></div></div>`
+            : '<p class="muted">Все подарки из сундуков уже собраны, поэтому в сундуке ещё горсть яблок сверху.</p>'}`
         : '<p>Этот участок вы прошли отметкой «Уже знаю», поэтому сундук пуст: яблоки, монетки и подарки дают только за слова, выученные в тренировках.</p>'}
         ${nextChestBar(next, true)}
         <div class="row-btns">${gift ? `<button class="btn" data-wear="${gift.id}">Надеть на Кирпи</button><button class="btn ghost" data-close>Дальше по тропе</button>` : '<button class="btn" data-close>Дальше по тропе</button>'}</div></div>`,
