@@ -268,9 +268,14 @@ export function renderLesson(main, id) {
     const step = () => {
       if (i >= lesson.exercises.length) return done();
       const ex = lesson.exercises[i];
+      const options = ex.type === 'choice' ? [...ex.options] : [];
+      for (let k = options.length - 1; k > 0; k--) {
+        const j = Math.floor(Math.random() * (k + 1));
+        [options[k], options[j]] = [options[j], options[k]];
+      }
       const q = esc(ex.q).replace('___', '<span class="gap-fill">___</span>');
       box.innerHTML = `<div class="exercise"><div class="ex-top"><span class="muted">Задание ${i + 1} из ${lesson.exercises.length}</span></div>${ex.audio ? listenBtn() : ''}<p class="q">${q}</p>
-        ${ex.type === 'choice' ? `<div class="opts row-opts">${ex.options.map((o, k) => `<button class="opt" data-v="${esc(o)}"><i>${k + 1}</i>${esc(o)}</button>`).join('')}</div>`
+        ${ex.type === 'choice' ? `<div class="opts row-opts">${options.map((o, k) => `<button class="opt" data-v="${esc(o)}"><i>${k + 1}</i>${esc(o)}</button>`).join('')}</div>`
           : `<form class="type-form"><input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Ответ"><button class="btn">Проверить</button></form>${keysBar()}`}
         <div id="fb"></div></div>`;
       box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
