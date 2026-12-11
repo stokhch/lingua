@@ -279,6 +279,7 @@ let curView = 'home', restInput = Date.now();
 const readRest = () => { try { return normRest(JSON.parse(lsGet(LS_REST) || '{}')); } catch { return normRest(null); } };
 
 const SNOOZE_LABEL = `Отложить на ${SNOOZE_MS / 60000} минут`;
+const BREAK_TIP = 'Глазам полезно отдохнуть от экрана, а телу — сменить позу. Посмотрите вдаль, а если удобно, потянитесь или немного пройдитесь.';
 const hhmm = t => new Date(t).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
 // Отложить перерыв (не чаще раза в два часа). true — получилось
 function snoozeBreak() {
@@ -293,7 +294,8 @@ const snoozeNote = r => { const at = snoozeAgainAt(r); return at ? `<p class="mu
 function renderBreak(main) {
   const r0 = readRest();
   main.innerHTML = `<section class="band narrow"><div class="empty rest">${mascot('calm', 120)}<h1>Пора отдохнуть</h1>
-    <p>Вы занимались целый час. Сделайте перерыв на 10 минут: встаньте, разомнитесь, посмотрите вдаль, выпейте воды. Уроки и тренировки откроются, когда закончится отсчёт.</p>
+    <p>Час занятий позади. ${BREAK_TIP}</p>
+    <p class="muted small">Уроки и тренировки откроются, когда закончится отсчёт.</p>
     <p class="rest-left" role="timer" aria-live="off"><b id="rest-left">${mmss(breakLeft(r0))}</b></p>
     <div class="row gap">${canSnooze(r0) ? `<button class="btn" type="button" id="rest-snooze">${SNOOZE_LABEL}</button>` : ''}<a class="btn ghost" href="#home">На главную</a><a class="btn ghost" href="#dictionary">Словарь</a></div>${snoozeNote(r0)}</div></section>`;
   $('#rest-snooze')?.addEventListener('click', () => { if (snoozeBreak()) route(); });
@@ -312,7 +314,8 @@ function askBreak() {
   if (!canSnooze(r)) { route(); return; }
   let snoozed = false;
   modal(`<div class="rest">${mascot('calm', 90)}<h2>Час занятий позади</h2>
-    <p>Пора сделать перерыв на ${BREAK_MS / 60000} минут. Если сейчас неудобно — например, хочется докормить Кирпи, — перерыв можно отложить на ${SNOOZE_MS / 60000} минут. Откладывать можно раз в два часа.</p>
+    <p>Пора сделать перерыв на ${BREAK_MS / 60000} минут. ${BREAK_TIP}</p>
+    <p class="muted small">Если хочется закончить упражнение, перерыв можно отложить на ${SNOOZE_MS / 60000} минут. Откладывать можно раз в два часа.</p>
     <div class="row gap"><button class="btn" type="button" data-snooze>${SNOOZE_LABEL}</button><button class="btn ghost" type="button" data-close>Отдохнуть сейчас</button></div></div>`,
   (box, close) => box.querySelector('[data-snooze]').addEventListener('click', () => { snoozed = snoozeBreak(); close(); }),
   () => { if (!snoozed) route(); });
