@@ -12,6 +12,7 @@ test('Подарки Кирпи: id уникальны, есть обычные 
     assert.ok(['head', 'face', 'neck', 'body'].includes(g.slot), g.id);
     assert.ok(giftIcon(g.id).startsWith('<svg'), g.id);
     assert.ok(wearSvg(g.id).includes('class="wear"'));
+    assert.equal(wearSvg(g.id).includes('data-costume'), g.slot === 'body', g.id);
     assert.doesNotMatch(g.svg, /NaN|undefined/, g.id);
   }
   assert.equal(wearSvg(null), '');

@@ -66,6 +66,10 @@ label{display:grid;gap:6px;font-weight:700}
 .ring{position:absolute;inset:0;transform:rotate(-90deg)}.ring circle{fill:none;stroke-width:12;stroke-linecap:round}
 .ring-bg{stroke:rgba(255,255,255,.18)}.ring-fg{stroke:var(--sun);transition:stroke-dashoffset 1s}
 .mascot.happy{animation:bob 2.4s ease-in-out infinite}
+.mascot:has(> .wear[data-costume]) > .kirpi-face {
+  transform-box:view-box;transform-origin:90px 96px;transform:translateY(-2px) scale(.93);
+}
+.mascot:has(> .wear[data-costume]) .kirpi-face-shape{rx:32.5px;ry:32.5px;stroke:#c79e76;stroke-width:1.45}
 @keyframes bob{50%{transform:translateY(-6px)}}
 @media (prefers-reduced-motion:reduce){.mascot.happy{animation:none}*{transition:none!important}}
 .stat-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:560px}
@@ -136,8 +140,11 @@ button.big-word{cursor:pointer}.big-word .ic{width:28px;height:28px;color:var(--
 .feedback{display:flex;align-items:center;gap:12px;width:100%;max-width:560px;padding:14px 16px;border-radius:14px}
 .feedback>div{flex:1}.feedback.ok{background:var(--ok-soft);color:var(--ok)}.feedback.bad{background:var(--bad-soft);color:var(--bad)}
 .feedback b{color:var(--ink)}.feedback div{color:var(--ink)}.feedback small{color:var(--muted)}
+.feedback.with-example{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start}
+.feedback.with-example #next{grid-column:2;justify-self:end}
 .feedback-example{margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line);line-height:1.4;overflow-wrap:anywhere}
-.feedback-example span{display:block}
+.feedback-example p{margin:4px 0}
+.feedback-example .example-translate{min-height:36px;text-align:start}
 .play{width:110px;height:110px;border-radius:50%;border:0;background:var(--brand);color:#fff;cursor:pointer;box-shadow:0 6px 0 var(--brand-dark)}.play .ic{width:48px;height:48px}
 .type-form{display:flex;gap:10px;width:100%;max-width:480px}.type-form input{font-size:20px;text-align:center}
 .slots{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
