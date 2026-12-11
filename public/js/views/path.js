@@ -3,7 +3,7 @@ import { store } from '../store.js';
 import { esc, $, $$, icon, plural, toast, modal, mascot, setMascotWear } from '../ui.js';
 import * as G from '../game.js';
 import { L, LANGS, switchLang } from '../lang.js';
-import { buildTrail, chunkWords, isTrailPracticed, migrateChests, TRAIL_DRILLS, TRACKS, availableTracks, pickTrack, trackOf } from '../trail.js';
+import { buildTrail, chunkWords, isTrailPracticed, migrateChests, trailStepKey, TRAIL_DRILLS, TRAIL_STEP_EARNED, TRACKS, availableTracks, pickTrack, trackOf } from '../trail.js';
 import { giftCollection, giftById, giftIcon, pickGift, wearSvg, BONUS_XP, STEP_COINS, CHEST_COINS, GOLD_COINS } from '../gifts.js';
 import { giftOfferCard, bindGiftOffer } from '../gift-offer.js';
 import { openShop } from '../shop.js';
@@ -43,7 +43,7 @@ export function renderPath(main) {
     const mine = trackOf(placed?.level), T = TRACKS.find(t => t.id === track);
     const mig = migrateChests(lang, s.chests);
     if (mig) { s.chests = mig; store.save(); }
-    const tr = buildTrail(lang, { words: s.words, readTexts: s.readTexts, grammar: s.grammar }, s.chests, track);
+    const tr = buildTrail(lang, s, s.chests, track);
     const pim = sat();
     const collection = giftCollection(s.gifts);
     main.innerHTML = `${levelUpBanner()}
@@ -160,12 +160,18 @@ export function renderPath(main) {
   // При первом заходе на тропу (или после обновления) уже пройденные шаги просто запоминаются без наград.
   function celebrateSteps(lang, track, tr) {
     const key = `${lang.id}:${track}`, items = tr.chapters.flatMap(ch => ch.items);
-    const done = items.filter(i => i.type !== 'chest' && i.done), mark = i => `${lang.id}|${i.id}`;
+    const done = items.filter(i => i.type !== 'chest' && i.done), mark = i => trailStepKey(lang.id, i.id);
     const fresh = s.trailSeen[key] ? done.filter(i => !s.trailDone[mark(i)]) : [];
-    done.forEach(i => (s.trailDone[mark(i)] = 1));
+    let changed = false;
+    for (const i of done) {
+      const id = mark(i), value = i.skipped ? 1 : TRAIL_STEP_EARNED;
+      if (s.trailDone[id] === value) continue;
+      s.trailDone[id] = value;
+      changed = true;
+    }
     const first = !s.trailSeen[key];
     s.trailSeen[key] = 1;
-    if (!fresh.length) { if (first) store.save(); return; }
+    if (!fresh.length) { if (first || changed) store.save(); return; }
     const chapterDone = tr.chapters.some(ch => ch.items.some(i => fresh.includes(i)) && ch.items.every(i => i.type === 'chest' || i.done));
     G.addCoins(fresh.length * STEP_COINS);
     toast(`${fresh.length === 1 ? 'Шаг пройден' : `Пройдено шагов: ${fresh.length}`} · +${fresh.length * STEP_COINS} монеток`, 'xp');
@@ -192,14 +198,15 @@ export function renderPath(main) {
     const gift = it.gift ? pickGift(s.gifts, id, it.gold) : null;
     const bonus = it.gift && !gift ? BONUS_XP : 0, coins = it.gift ? (it.gold ? GOLD_COINS : CHEST_COINS) : 0;
     if (gift) s.gifts[gift.id] = Date.now();
+    if (coins) G.addCoins(coins);
+    if (it.xp + bonus) G.addXp(it.xp + bonus, it.gold ? 'золотой сундук открыт' : 'сундук открыт', 'none');
     el.classList.remove('ready'); el.classList.add('opening');
     el.innerHTML = chestSvg('open', 96);
     store.save();
     if (it.gift) fanfare(it.gold ? 'gold' : 'chest');
     setTimeout(() => {
       if (it.gift) { fxRing(el, { size: 220 }); if (it.gold) sunburst(el); starShower(el, { count: it.gold ? 46 : 30, gold: it.gold }); if (it.gold) starShower(null, { count: 40, gold: true }); }
-      if (coins) { G.addCoins(coins); coinBurst(el, Math.min(12, coins)); }
-      if (it.xp + bonus) G.addXp(it.xp + bonus, it.gold ? 'золотой сундук открыт' : 'сундук открыт', 'none');
+      if (coins) coinBurst(el, Math.min(12, coins));
       const collection = giftCollection(s.gifts);
       const have = collection.filter(g => s.gifts[g.id]).length;
       const next = tr.chapters.flatMap(ch => ch.items).find(x => x.type === 'chest' && x.id !== id && !x.opened && !x.ready) || null;
