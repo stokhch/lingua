@@ -17,7 +17,6 @@ import { MIX_INFO, mixPlan, MIX_QUESTIONS } from './train-mix.js';
 import { lookAlike, setIndex, markHard, decoyLetters } from '../look-alike.js';
 import { SOUND_KINDS, isQuiet, quietMinutes, quietStep, stopQuiet } from '../quiet.js';
 import { trailPracticeSteps, wordStepProgress } from '../trail.js';
-import { answerExampleTranslation } from '../ctx-pick.js';
 import { translateSentence } from '../translate.js';
 
 const SESSION = 10;
@@ -119,10 +118,10 @@ export function distractors(word, field, n = 4, { hard = false } = {}) {
 // Пометка над сложным заданием
 export const hardTag = () => `<p class="hard-tag center">${icon('bolt')} Посложнее</p>`;
 
-function bindExampleTranslation(feedback, word, example) {
+function bindExampleTranslation(feedback, example) {
   const lang = L();
   const button = $('.example-translate', feedback), output = $('#example-translation', feedback);
-  let translation = answerExampleTranslation(word, example, lang);
+  let translation = example.translation;
   button.onclick = async () => {
     if (translation && !output.hidden) {
       output.hidden = true;
@@ -135,7 +134,7 @@ function bindExampleTranslation(feedback, word, example) {
     if (!translation) {
       output.textContent = 'Переводим…';
       button.disabled = true;
-      translation = await translateSentence(example);
+      translation = await translateSentence(example.sentence);
       if (!feedback.isConnected) return;
       button.disabled = false;
     }
@@ -160,7 +159,7 @@ export function renderTraining(main, kind) {
   const focus = trail ? G.focusInfo() : null;
   const trailKeys = focus?.id.startsWith('trail:') ? focus.keys : [];
   const trailProgress = () => wordStepProgress(trailKeys, store.state.words);
-  const plan = trail ? { steps: trailPracticeSteps(G.trainWords(), trailProgress().remaining), retry: step => step } : buildPlan(kind);
+  const plan = trail ? { steps: trailPracticeSteps(G.trainWords(), trailProgress().remaining) } : buildPlan(kind);
   if (trail && !plan.steps.length) { location.hash = 'path'; return; }
   if (!plan) {
     main.innerHTML = `<section class="band narrow"><a class="back" href="#train">${icon('back')} Тренировки</a><h1>${info.title}</h1><div class="empty">${say(kind === 'cards' ? 'Все слова пока крепко сидят в памяти. Я покараулю, а ты загляни в другие тренировки!' : 'Здесь пока пусто. Я подожду — а ты добавь слова, и мы вернёмся!', { mood: kind === 'cards' ? 'happy' : 'calm', size: 80, cls: 'center' })}<p>${kind === 'cards' ? 'Сейчас нечего повторять. Изученные слова появятся здесь, когда придёт их время.' : ['phrase', 'dict', 'trans'].includes(kind) ? 'Все слова во фразах этой тренировки уже выучены — новых фраз нет.' : kind === 'ctx' ? 'Для этой тренировки нужны слова, которые встречаются в текстах или фразах. Добавьте слова из раздела «Тексты» или наборов.' : kind === 'storm' ? 'Добавьте хотя бы одно слово с переводом.' : 'Добавьте в словарь хотя бы 4 слова.'}</p><a class="btn" href="#sets">Выбрать набор слов</a></div></section>`;
@@ -202,18 +201,25 @@ export function renderTraining(main, kind) {
       G.addXp(xp);
     }
     if (!ok && lives) { lives--; hearts(); }
-    if (!ok && plan.retry && !steps[i].again) { const r = plan.retry(steps[i]); steps.push({ ...r, word: { ...r.word, hard: false }, hard: false, again: true }); } // ошибка — слово вернётся в конце
+    const showExample = !ok && !word.phrase && !word.group;
+    if (showExample && q !== 'cards') {
+      G.bringReviewForward(word.w);
+      const step = steps[i];
+      if (!step.again) {
+        const retry = plan.retry ? plan.retry(step) : step;
+        steps.push({ ...retry, word: { ...retry.word, hard: false }, hard: false, again: true });
+      }
+    }
     stage.classList.add(ok ? 'right' : 'wrong');
     pim.react(ok);
-    const showExample = !ok && !word.phrase && !word.group;
-    const example = showExample ? trainingAnswerExample(word) : '';
+    const example = showExample ? trainingAnswerExample(word) : null;
     const fb = document.createElement('div');
     fb.className = `feedback ${ok ? 'ok' : 'bad'}${showExample ? ' with-example' : ''}`;
     fb.innerHTML = `${icon(ok ? 'check' : 'x')}<div><b>${esc(word.w)}</b>${translitHtml(word.w)} — ${esc(word.t)}${extra}
-      ${example ? `<div class="feedback-example"><small>Пример употребления</small><p lang="${L().id}"${dirAttr()}>${esc(example)}</p>
+      ${example ? `<div class="feedback-example"><small>Пример употребления</small><p lang="${L().id}"${dirAttr()}>${esc(example.sentence)}</p>
         <button class="link example-translate" type="button" aria-expanded="false" aria-controls="example-translation">Показать перевод</button>
         <p id="example-translation" role="status" hidden></p></div>` : showExample ? '<p class="feedback-example muted small">Для этого слова пока нет примера.</p>' : ''}</div><button class="btn" id="next">Дальше</button>`;
-    if (example) bindExampleTranslation(fb, word, example);
+    if (example) bindExampleTranslation(fb, example);
     const options = !ok && $('.opts', stage);
     if (options) options.before(fb);
     else stage.append(fb);

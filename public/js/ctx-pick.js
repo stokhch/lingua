@@ -6,14 +6,41 @@ import { fill, parseGap } from './grammar-drill.js';
 
 const cleanSentence = s => String(s).replace(/\s+/g, ' ').trim();
 const tokenMatcher = lang => new RegExp(lang.tokenRe.source, lang.tokenRe.flags.replace('g', '') + 'g');
+const splitSentences = s => s.trim().split(/(?<=[.!?;؟])\s+/);
 
 // Корпус языка: фразы и предложения из текстов (с названием текста).
 export function buildCorpus(lang) {
   const out = [], seen = new Set();
   const add = (s, extra) => { s = cleanSentence(s); if (s && !seen.has(s)) { seen.add(s); out.push({ s, ...extra }); } };
   for (const p of lang.PHRASES || []) add(p.en);
-  for (const t of lang.TEXTS || []) for (const s of t.body.split(/(?<=[.!?;؟])\s+/)) add(s, { src: t.title });
+  for (const t of lang.TEXTS || []) for (const s of splitSentences(t.body)) add(s, { src: t.title });
   return out;
+}
+
+export function bilingualExamples(lang) {
+  const pairs = new Map();
+  const add = (sentence, translation) => {
+    if (!sentence || !translation) return;
+    const key = cleanSentence(sentence);
+    if (!pairs.has(key)) pairs.set(key, cleanSentence(translation));
+  };
+  for (const phrase of lang.PHRASES || []) add(phrase.en, phrase.ru);
+  for (const item of ANSWER_EXAMPLES.get(lang.id)?.values() || []) add(item.sentence, item.translation);
+  for (const book of lang.BOOKS || []) {
+    add(book.quote, book.quoteRu);
+    for (const quote of book.more || []) add(quote.q, quote.ru);
+  }
+  for (const text of [...(lang.TEXTS || []), ...(lang.SIGHTS || [])]) {
+    if (!text.translation) continue;
+    const source = text.body.trim().split(/\n\s*\n/), translated = text.translation.trim().split(/\n\s*\n/);
+    if (source.length !== translated.length) continue;
+    for (const [i, paragraph] of source.entries()) {
+      const sentences = splitSentences(paragraph), translations = splitSentences(translated[i]);
+      // Если в русском тексте предложения объединены или разделены, не угадываем их соответствие.
+      if (sentences.length === translations.length) sentences.forEach((s, j) => add(s, translations[j]));
+    }
+  }
+  return pairs;
 }
 
 // Для обратной связи используем и готовые предложения из других разделов курса.
@@ -160,10 +187,10 @@ export function answerExample(word, idx, lang, level, basic) {
   return (pickExample(word, idx, lang, level, options) || pickExample(word, idx, lang, 'C1', options))?.sent || '';
 }
 
-export function answerExampleTranslation(word, sentence, lang) {
+export function answerExampleTranslation(word, sentence, lang, translations = bilingualExamples(lang)) {
   const saved = ANSWER_EXAMPLES.get(lang.id)?.get(word.w);
   if (saved?.sentence === sentence) return saved.translation;
-  return (lang.PHRASES || []).find(p => cleanSentence(p.en) === sentence)?.ru || '';
+  return translations.get(sentence) || '';
 }
 
 // Предложение, разрезанное на куски: текст и пропуски (все вхождения слова скрыты, чтобы не подсказывали).

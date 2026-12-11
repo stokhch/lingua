@@ -89,7 +89,7 @@ test('«Слово в контексте»: перевод по клику — �
 });
 
 // ---------- «Мозговой штурм»: пример употребления под уровень ----------
-import { pickExample, exampleWindow, answerExample, answerExampleTranslation, buildAnswerCorpus } from '../public/js/ctx-pick.js';
+import { pickExample, exampleWindow, answerExample, answerExampleTranslation, buildAnswerCorpus, bilingualExamples } from '../public/js/ctx-pick.js';
 
 const exLang = {
   tokenRe: /[A-Za-z’'-]+/g, lemma: en.lemma, lookup: en.lookup, SETS: en.SETS,
@@ -167,4 +167,12 @@ test('Добавленный пример на обычное слово име�
   const example = answerExample(word, exIdx, en, 'A1', exBasic);
   assert.equal(example, 'I usually eat a banana for breakfast.');
   assert.equal(answerExampleTranslation(word, example, en), 'На завтрак я обычно ем банан.');
+});
+
+test('Локальные переводы предложений берутся из параллельных абзацев с совпадающей разметкой', () => {
+  const lang = { TEXTS: [{
+    body: 'It is cold. Take a coat.\n\nIt rained. We stayed at home.',
+    translation: 'Холодно. Возьми пальто.\n\nИз-за дождя мы остались дома.'
+  }] };
+  assert.deepEqual([...bilingualExamples(lang)], [['It is cold.', 'Холодно.'], ['Take a coat.', 'Возьми пальто.']]);
 });

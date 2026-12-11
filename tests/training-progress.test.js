@@ -9,9 +9,9 @@ const { store, emptyState } = await import('../public/js/store.js');
 await import('../public/js/views/train.js');
 const { extraPlan } = await import('../public/js/views/train-extra.js');
 const { mixPlan } = await import('../public/js/views/train-mix.js');
-const { markTrained } = await import('../public/js/game.js');
+const { markTrained, bringReviewForward, dueWords } = await import('../public/js/game.js');
 const { LANGS } = await import('../public/js/lang.js');
-const { answerExample, basicWords, buildCorpus, indexCorpus } = await import('../public/js/ctx-pick.js');
+const { answerExample, answerExampleTranslation, basicWords, bilingualExamples, buildCorpus, indexCorpus } = await import('../public/js/ctx-pick.js');
 const { buildTrail, chunkWords, pickTrack, trackContent } = await import('../public/js/trail.js');
 
 function setWords(words) {
@@ -55,10 +55,28 @@ test('Для каждого слова первого шага Тропы ест
   }
 });
 
-test('Для каждого слова английской Тропы начального уровня есть пример', () => {
+test('Для каждого слова английской Тропы начального уровня есть пример с локальным переводом', () => {
   const lang = LANGS.en;
-  const corpus = indexCorpus(buildCorpus(lang), lang);
+  const translations = bilingualExamples(lang);
+  const corpus = indexCorpus([...translations.keys()].map(s => ({ s })), lang);
   const basic = basicWords(lang);
   const words = new Set(trackContent(lang).A1.sets.flatMap(set => lang.SETS[set]));
-  for (const w of words) assert.ok(answerExample({ w }, corpus, lang, 'A1', basic), w);
+  for (const w of words) {
+    const example = answerExample({ w }, corpus, lang, 'A1', basic);
+    assert.ok(example && answerExampleTranslation({ w }, example, lang, translations), w);
+  }
+});
+
+test('Ошибка возвращает изученное слово в очередь карточек с прежним интервалом и отметками', () => {
+  const now = Date.now();
+  const srs = { due: now + 40 * 86400000, ivl: 40, reps: 3, ef: 2.5, last: now - 86400000 };
+  const word = { w: 'cat', t: 'кот', srs, trained: { wt: true, tw: true, au: true, co: true } };
+  setWords([word, { w: 'dog', t: 'собака', srs, known: 1 }]);
+  bringReviewForward('cat', now);
+  bringReviewForward('cat', now + 1000);
+  bringReviewForward('dog', now);
+  assert.deepEqual(dueWords().map(w => w.w), ['cat']);
+  assert.deepEqual(word.srs, { ...srs, due: now });
+  assert.equal(word.trained.co, true);
+  assert.deepEqual(store.state.words.dog.srs, srs);
 });
