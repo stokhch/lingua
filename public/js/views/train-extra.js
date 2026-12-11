@@ -13,7 +13,7 @@ import { pickPhrases, pickDecoys, decoyCount, phraseTokens, tileCase } from '../
 import { buildCorpus, indexCorpus, findContext, pickExample, gapParts, pickDistractors, letterHint, basicWords, wordParts } from '../ctx-pick.js';
 
 export const EXTRA_INFO = {
-  storm: { title: 'Мозговой штурм', desc: '5 новых слов: знакомство и три тренировки подряд', ic: 'brain' },
+  storm: { title: 'Мозговой штурм', desc: 'До пяти слов за раз. Только оставшиеся упражнения для новых слов.', ic: 'brain' },
   ctx: { title: 'Слово в контексте', desc: 'Вставьте пропущенное слово в предложение', ic: 'quote' },
   phrase: { title: 'Конструктор фраз', desc: 'Соберите фразу по переводу', ic: 'puzzle' },
   dict: { title: 'Диктант', desc: 'Прослушайте фразу и запишите её', ic: 'pen' },
@@ -31,23 +31,29 @@ const basic = () => (basicIdx[L().id] ||= basicWords(L()));
 export function extraPlan(kind) {
   const all = G.trainWords();
   if (kind === 'storm') {
-    if (all.length < 4) return null;
     let words = all.filter(w => !w.srs).sort((a, b) => a.added - b.added).slice(0, 5), practice = false;
-    if (!words.length) { words = shuffle(all).slice(0, 5); practice = 'free'; }
+    if (!words.length) {
+      if (!all.length) return null;
+      words = shuffle(all).slice(0, 5); practice = 'free';
+    }
+    const pending = words.map(word => {
+      if (practice === 'free') {
+        const last = lettersOnly(word.w).length <= 14 ? 'co' : 'au';
+        return { word, kinds: ['wt', 'tw', last] };
+      }
+      const missing = G.TRAININGS.filter(q => !word.trained?.[q]);
+      // Старый прогресс может содержать все отметки без карточки. Один верный ответ создаст её.
+      return { word, kinds: missing.length ? missing : ['wt'] };
+    });
     // пример употребления — под уровень ученика: новичкам короткие простые предложения
     const level = myLevel(), used = new Set();
-    words = words.map(w => {
+    const intro = pending.filter(p => practice === 'free' || p.kinds.length === G.TRAININGS.length).map(({ word: w }) => {
       const ex = pickExample(w, corpusIdx(), L(), level, { basic: basic(), used });
       if (ex) used.add(ex.sent);
-      return { ...w, ex: ex?.sent || '' };
+      return { word: { ...w, ex: ex?.sent || '' }, q: 'intro' };
     });
-    const co = w => (lettersOnly(w.w).length <= 14 ? 'co' : 'au');
-    return { practice, steps: [
-      ...words.map(word => ({ word, q: 'intro' })),
-      ...shuffle(words).map(word => ({ word, q: 'wt' })),
-      ...shuffle(words).map(word => ({ word, q: 'tw' })),
-      ...shuffle(words).map(word => ({ word, q: co(word) }))
-    ] };
+    const exercises = G.TRAININGS.flatMap(q => shuffle(pending.filter(p => p.kinds.includes(q))).map(({ word }) => ({ word, q })));
+    return { practice, steps: [...intro, ...exercises] };
   }
   if (kind === 'ctx') {
     if (all.length < 4) return null;

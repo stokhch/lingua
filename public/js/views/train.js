@@ -16,6 +16,7 @@ import { cheer } from '../cheer.js';
 import { MIX_INFO, mixPlan, MIX_QUESTIONS } from './train-mix.js';
 import { lookAlike, setIndex, markHard, decoyLetters } from '../look-alike.js';
 import { SOUND_KINDS, isQuiet, quietMinutes, quietStep, stopQuiet } from '../quiet.js';
+import { trailPracticeSteps, wordStepProgress } from '../trail.js';
 
 const SESSION = 10;
 export const TRAIN_INFO = {
@@ -26,6 +27,7 @@ export const TRAIN_INFO = {
   co: { title: 'Конструктор слов', desc: 'Соберите слово из букв', ic: 'puzzle' },
   cards: { title: 'Карточки', desc: 'Интервальное повторение изученных слов', ic: 'cards' },
   sprint: { title: 'Спринт', desc: '60 секунд: верно или неверно?', ic: 'bolt' },
+  trail: { title: 'Слова шага', ic: 'cards' },
   ...EXTRA_INFO,
   ...MIX_INFO
 };
@@ -59,12 +61,12 @@ export function renderTrainings(main) {
     <p class="lead">Каждое новое слово проходит четыре тренировки. После этого оно считается изученным и возвращается в «Карточках» через растущие интервалы: 1 день, 3 дня, неделю, месяц…</p>
     ${c.total ? focusBar() : ''}
     ${quiet ? quietNote() : ''}
-    <div class="trainings">${Object.entries(TRAIN_INFO).map(([k, t]) => {
+    <div class="trainings">${Object.entries(TRAIN_INFO).filter(([k]) => k !== 'trail').map(([k, t]) => {
       const cnt = n(k);
       if (quiet && SOUND_KINDS.includes(k)) return `<a class="train-card ${k} paused" href="#train-${k}">${icon(t.ic)}<b>${t.title}</b><span>${t.desc}</span><em>со звуком · пауза ${quietMinutes()} мин</em></a>`;
       return `<a class="train-card ${k}" href="#train-${k}">${icon(t.ic)}<b>${t.title}</b><span>${t.desc}</span>${cnt === null ? '<em>в любое время</em>' : `<em class="${cnt ? 'ready' : ''}">${cnt ? `${cnt} ${plural(cnt, 'слово', 'слова', 'слов')} готово` : 'нет слов'}</em>`}</a>`;
     }).join('')}${L().id === 'en' ? `<a class="train-card irr" href="#verbs">${icon('grammar')}<b>Неправильные глаголы</b><span>Напишите Past Simple и Past Participle</span><em>112 глаголов</em></a>` : ''}</div>
-    ${c.total < 4 ? `<div class="empty">${say('Мне нечем подкрепиться… Для тренировок нужно хотя бы 4 слова. Добавь набор — и я сразу попрошу первое яблоко!', { mood: 'hungry', size: 80, cls: 'center' })}<p>Для тренировок нужно хотя бы 4 слова в словаре.</p><a class="btn" href="#sets">Выбрать набор слов</a></div>` : ''}
+    ${!c.total ? `<div class="empty">${say('Добавь слова из набора, и начнём тренировку!', { mood: 'hungry', size: 80, cls: 'center' })}<a class="btn" href="#sets">Выбрать набор слов</a></div>` : ''}
     <div class="sec-head g-head"><h2>Грамматика</h2><a class="link" href="#grammar">Все уроки</a></div>
     <p class="muted">Задания из уроков грамматики: правила, которые вы прошли, возвращаются сюда на повторение.</p>
     ${grammarCards()}
@@ -116,7 +118,9 @@ export function distractors(word, field, n = 4, { hard = false } = {}) {
 export const hardTag = () => `<p class="hard-tag center">${icon('bolt')} Посложнее</p>`;
 
 export function renderTraining(main, kind) {
-  const info = TRAIN_INFO[kind]; if (!info) { location.hash = 'train'; return; }
+  const trail = kind === 'trail', back = trail ? '#path' : '#train';
+  const info = TRAIN_INFO[kind];
+  if (!info) { location.hash = 'train'; return; }
   if (kind === 'sprint') return sprint(main);
 
   if (EXTRA[kind]) return EXTRA[kind](main);
@@ -125,20 +129,24 @@ export function renderTraining(main, kind) {
     bindQuietNote(main, () => renderTraining(main, kind));
     return;
   }
-  const plan = buildPlan(kind);
+  const focus = trail ? G.focusInfo() : null;
+  const trailKeys = focus?.id.startsWith('trail:') ? focus.keys : [];
+  const trailProgress = () => wordStepProgress(trailKeys, store.state.words);
+  const plan = trail ? { steps: trailPracticeSteps(G.trainWords(), trailProgress().remaining), retry: step => step } : buildPlan(kind);
+  if (trail && !plan.steps.length) { location.hash = 'path'; return; }
   if (!plan) {
-    main.innerHTML = `<section class="band narrow"><a class="back" href="#train">${icon('back')} Тренировки</a><h1>${info.title}</h1><div class="empty">${say(kind === 'cards' ? 'Все слова пока крепко сидят в памяти. Я покараулю, а ты загляни в другие тренировки!' : 'Здесь пока пусто. Я подожду — а ты добавь слова, и мы вернёмся!', { mood: kind === 'cards' ? 'happy' : 'calm', size: 80, cls: 'center' })}<p>${kind === 'cards' ? 'Сейчас нечего повторять. Изученные слова появятся здесь, когда придёт их время.' : ['phrase', 'dict', 'trans'].includes(kind) ? 'Все слова во фразах этой тренировки уже выучены — новых фраз нет.' : kind === 'ctx' ? 'Для этой тренировки нужны слова, которые встречаются в текстах или фразах. Добавьте слова из раздела «Тексты» или наборов.' : 'Добавьте в словарь хотя бы 4 слова.'}</p><a class="btn" href="#sets">Выбрать набор слов</a></div></section>`;
+    main.innerHTML = `<section class="band narrow"><a class="back" href="#train">${icon('back')} Тренировки</a><h1>${info.title}</h1><div class="empty">${say(kind === 'cards' ? 'Все слова пока крепко сидят в памяти. Я покараулю, а ты загляни в другие тренировки!' : 'Здесь пока пусто. Я подожду — а ты добавь слова, и мы вернёмся!', { mood: kind === 'cards' ? 'happy' : 'calm', size: 80, cls: 'center' })}<p>${kind === 'cards' ? 'Сейчас нечего повторять. Изученные слова появятся здесь, когда придёт их время.' : ['phrase', 'dict', 'trans'].includes(kind) ? 'Все слова во фразах этой тренировки уже выучены — новых фраз нет.' : kind === 'ctx' ? 'Для этой тренировки нужны слова, которые встречаются в текстах или фразах. Добавьте слова из раздела «Тексты» или наборов.' : kind === 'storm' ? 'Добавьте хотя бы одно слово с переводом.' : 'Добавьте в словарь хотя бы 4 слова.'}</p><a class="btn" href="#sets">Выбрать набор слов</a></div></section>`;
     return;
   }
   const { steps, practice } = plan;
-  if (kind !== 'phrase') markHard(steps); // около 20% заданий — посложнее (конструктор фраз — отдельно)
+  if (!trail && kind !== 'phrase') markHard(steps); // около 20% заданий — посложнее
   let lives = plan.lives || 0; // в уроке-миксе ошибки отнимают сердечки
 
   const results = [];
   let i = 0, timer;
   main.innerHTML = `
   <section class="band narrow trainer">
-    <div class="train-top"><a class="back" href="#train">${icon('x')} <span>Закончить</span></a><b>${info.title}</b><span class="count" id="cnt"></span></div>
+    <div class="train-top"><a class="back" href="${back}">${icon('x')} <span>Закончить</span></a><b>${info.title}</b><span class="count" id="cnt"></span></div>
     <i class="bar"><i id="progress" style="width:0"></i></i>
     ${practice === 'free' ? '<p class="note">Новых слов для этой тренировки нет — повторяем все слова вперемешку.</p>' : practice === 'learn' ? '<p class="note">Повторять пока нечего — учим новые слова карточками.</p>' : ''}
     ${PIM_KINDS.includes(kind) ? `<div class="trainer-pim" id="tpim" aria-hidden="true"><div class="tp-body">${mascot('calm', 84)}</div><span class="tp-say"></span></div>` : ''}
@@ -186,19 +194,22 @@ export function renderTraining(main, kind) {
   const finish = () => {
     const ok = results.filter(r => r.ok).length;
     G.finishTraining(ok, results.length, kind);
+    const progress = trail ? trailProgress() : null;
     main.innerHTML = `
     <section class="band narrow">
-      <h1>${plan.lives && !lives ? 'Сердечки закончились' : ok === results.length ? 'Без единой ошибки!' : 'Тренировка завершена'}</h1>
+      <h1>${progress?.done ? 'Шаг пройден!' : plan.lives && !lives ? 'Сердечки закончились' : ok === results.length ? 'Без единой ошибки!' : 'Тренировка завершена'}</h1>
       <p class="lead">${ok} из ${results.length} верно · +${5 + (results.length >= 5 && ok === results.length ? 5 : 0)} XP бонус</p>
+      ${progress && !progress.done ? `<p class="muted">Засчитано ${progress.credited} из ${progress.need} слов.</p>` : ''}
       ${resultBlock()}
       <ul class="results">${results.map(r => `<li class="${r.ok ? 'ok' : 'bad'}">${icon(r.ok ? 'check' : 'x')}<b>${esc(r.word.w)}</b><span>${esc(r.word.t)}</span></li>`).join('')}</ul>
-      <div class="row gap"><button class="btn" id="again">Ещё раз</button><a class="btn ghost" href="#train">Другие тренировки</a></div>
+      <div class="row gap">${trail ? '<a class="btn" href="#path">На Тропу</a>' : '<button class="btn" id="again">Ещё раз</button><a class="btn ghost" href="#train">Другие тренировки</a>'}</div>
     </section>`;
-    $('#again').onclick = () => renderTraining(main, kind);
+    if (!trail) $('#again').onclick = () => renderTraining(main, kind);
   };
 
   const show = () => {
-    if (isQuiet()) steps[i] = quietStep(steps[i], lettersOnly(steps[i].word?.w || '').length); // «Не могу сейчас говорить» — без звука
+    // У аудирования свой беззвучный вариант: написание по переводу засчитывает то же упражнение.
+    if (isQuiet() && steps[i].q !== 'au') steps[i] = quietStep(steps[i]);
     const { word, q } = steps[i];
     $('#cnt').textContent = `${i + 1} / ${steps.length}`;
     $('#progress').style.width = `${(i / steps.length) * 100}%`;
@@ -235,9 +246,10 @@ export const QUESTIONS = {
   },
 
   au(stage, word, answer) {
-    const can = canSpeak(), noHint = word.hard && can; // посложнее: без подсказки-перевода
+    const quiet = isQuiet(), can = !quiet && canSpeak(), noHint = word.hard && can;
+    const fallback = quiet ? 'Напишите слово по переводу' : `Озвучка недоступна ${L().tts ? 'в этом браузере' : 'для этого языка'} — напишите слово по переводу`;
     stage.innerHTML = `
-      ${can ? `<button class="play say" aria-label="Прослушать ещё раз">${icon('sound')}</button><p class="muted center">Напишите услышанное слово${noHint ? ' — без подсказок' : ''}</p>` : `<div class="big-word">${esc(word.t)}</div><p class="muted center">Озвучка недоступна ${L().tts ? 'в этом браузере' : 'для этого языка'} — напишите слово по переводу</p>`}
+      ${can ? `<button class="play say" aria-label="Прослушать ещё раз">${icon('sound')}</button><p class="muted center">Напишите услышанное слово${noHint ? ' — без подсказок' : ''}</p>` : `<div class="big-word">${esc(word.t)}</div><p class="muted center">${fallback}</p>`}
       <form class="type-form"><input id="typed" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Слово"><button class="btn">Проверить</button></form>
       ${keysBar()}${noHint ? '' : '<button class="link" id="hint">Подсказка: показать перевод</button>'}`;
     if (can) { autoSpeak(word.w, store.state.rate); $('.say', stage).onclick = () => speak(word.w, store.state.rate * 0.8); }

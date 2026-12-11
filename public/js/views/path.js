@@ -3,7 +3,7 @@ import { store } from '../store.js';
 import { esc, $, $$, icon, plural, toast, modal, mascot, setMascotWear } from '../ui.js';
 import * as G from '../game.js';
 import { L, LANGS, switchLang } from '../lang.js';
-import { buildTrail, chunkWords, migrateChests, TRACKS, availableTracks, pickTrack, trackOf } from '../trail.js';
+import { buildTrail, chunkWords, isTrailPracticed, migrateChests, TRAIL_DRILLS, TRACKS, availableTracks, pickTrack, trackOf } from '../trail.js';
 import { giftCollection, giftById, giftIcon, pickGift, wearSvg, BONUS_XP, STEP_COINS, CHEST_COINS, GOLD_COINS } from '../gifts.js';
 import { giftOfferCard, bindGiftOffer } from '../gift-offer.js';
 import { openShop } from '../shop.js';
@@ -207,7 +207,7 @@ export function renderPath(main) {
         ? `<p>Внутри ${it.gold ? 'двойная корзина' : 'корзина'} яблок: <b>+${it.xp + bonus} XP</b> и <b class="coin-num">${COIN} +${coins}</b> монеток. Кирпи уже уплетает яблоки за обе щеки.</p>
           ${gift ? `<div class="gift-new${gift.rare ? ' rare' : ''}">${giftIcon(gift.id, 96)}<div><span class="muted">${gift.rare ? 'Редкий подарок' : 'Подарок для Кирпи'}</span><b>${esc(gift.name)}</b><small class="muted">Собрано ${have} из ${collection.length}</small></div></div>`
             : '<p class="muted">Все подарки из сундуков уже собраны, поэтому в сундуке ещё горсть яблок сверху.</p>'}`
-        : '<p>Этот участок вы прошли отметкой «Уже знаю», поэтому сундук пуст: яблоки, монетки и подарки дают только за слова, выученные в тренировках.</p>'}
+        : '<p>Этот участок вы прошли с помощью отметки «Уже знаю». Чтобы получить награду из сундука, отработайте нужное для шага число слов в тренировках.</p>'}
         ${nextChestBar(next, true)}
         <div class="row-btns">${gift ? `<button class="btn" data-wear="${gift.id}">Надеть на Кирпи</button><button class="btn ghost" data-close>Дальше по тропе</button>` : '<button class="btn" data-close>Дальше по тропе</button>'}</div></div>`,
       (m, close) => { const w = $('[data-wear]', m); if (w) w.onclick = () => { close(); wear(w.dataset.wear); }; });
@@ -239,9 +239,12 @@ export function renderPath(main) {
     const lang = L();
     if (it.type === 'words') {
       const ws = chunkWords(lang, it.key);
-      const st = w => { const x = s.words[w]; return !x ? '' : x.srs ? 'learned' : Object.keys(x.trained || {}).length ? 'learning' : 'new'; };
+      const st = w => {
+        const x = s.words[lang.lower(w)];
+        return !x ? '' : x.known || isTrailPracticed(x) ? 'learned' : G.wordStatus(x) === 'learning' ? 'learning' : 'new';
+      };
       modal(`<div class="node-sheet"><span class="kind">${icon('cards')} ${TYPE_NAME.words}</span><h2>${esc(it.title)}</h2>
-        <p class="muted">Изучено ${it.learned} из ${it.size} · в словаре ${it.have}. Шаг пройден, когда изучено ${Math.ceil(it.size * 0.8)} слов.</p>
+        <p class="muted">${it.done ? 'Шаг пройден.' : `Засчитано ${it.credited} из ${it.need} слов. Для нового слова нужны ${TRAIL_DRILLS} верных ответа в разных упражнениях.`}</p>
         <i class="bar"><i style="width:${it.progress * 100}%"></i></i>
         <ul class="chunk-words">${ws.map(w => `<li class="${st(w)}"><b>${esc(w)}</b><span>${esc(lang.DICT.get(w) || '')}</span></li>`).join('')}</ul>
         <div class="row gap"><button class="btn" id="learn">${icon('train')} ${it.done ? 'Повторить' : it.have < it.size ? 'Учить эти слова' : 'Тренировать'}</button><a class="btn ghost" href="#set-${esc(it.set)}" data-close>Весь набор</a></div></div>`,
@@ -250,8 +253,9 @@ export function renderPath(main) {
         G.setFocus('trail:' + it.key);
         if (n) toast(`Добавлено ${n} ${plural(n, 'слово', 'слова', 'слов')} — тренируем только этот шаг`);
         close();
-        const hasNew = ws.some(w => s.words[w] && !s.words[w].srs);
-        location.hash = hasNew ? 'train-storm' : G.dueWords().length ? 'train-cards' : 'train';
+        if (!it.done) { location.hash = 'train-trail'; return; }
+        const trainable = G.trainWords();
+        location.hash = trainable.some(w => !w.srs) ? 'train-storm' : G.dueWords().length ? 'train-cards' : 'train';
       }; });
     } else if (it.type === 'text') {
       modal(`<div class="node-sheet"><span class="kind">${icon('read')} ${TYPE_NAME.text}${it.level ? ' · ' + esc(it.level) : ''}</span><h2>${esc(it.title)}</h2><p class="muted">${it.done ? 'Прочитан. Можно перечитать и добавить новые слова.' : 'Прочитайте текст до конца: незнакомые слова переводятся по клику.'}</p><div class="row gap"><a class="btn" href="#read-${esc(it.ref)}" data-close>${icon('read')} ${it.done ? 'Перечитать' : 'Читать'}</a></div></div>`);

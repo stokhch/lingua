@@ -1,7 +1,7 @@
 // Сказочная тропа: весь курс языка как дорожка из шагов с сундуками.
 // Чистые функции без DOM — их проверяют тесты.
 //  • Главы — тематические наборы слов в порядке SET_INFO.
-//  • Шаг «слова» — порция из CHUNK слов набора. Пройден, когда изучено 80% порции.
+//  • Шаг «слова» — порция из CHUNK слов набора. Пройден, когда засчитано 80% порции.
 //  • После слов главы — текст для чтения и урок грамматики (по порядку), пока они не кончатся.
 //  • Сундук — примерно через каждые CHEST_EVERY шагов: шаги главы делятся на ровные группы по 2–3,
 //    и после каждой группы стоит сундук (последний — в конце главы).
@@ -13,12 +13,16 @@
 //    сундук, перед которым все шаги пропущены, открывается пустым — без XP.
 //  • Тропа по уровню (track): у каждого уровня своя тропа — наборы, тексты и уроки только этого уровня.
 //    A0 и A1 идут одной тропой «A0–A1», B2 и C1 — тропой «B2–C1». Без track строится общая тропа на весь курс.
+import { TRAININGS } from './stats.js';
+
 export const CHUNK = 12;
 export const CHEST_EVERY = 3;
 export const CHEST_XP = 15;
 export const GOLD_EVERY = 3;
 const LEGACY_EVERY = 6; // раньше сундук стоял через 6 шагов — нужен только для переноса открытых сундуков
 const DONE_SHARE = 0.8;
+export const TRAIL_DRILLS = 2;
+const TRAIL_CHOICES = ['wt', 'tw'];
 
 // Тропы по уровням: ключ — уровень тропы, cover — какие уровни ученика и материалов она охватывает
 export const TRACKS = [
@@ -109,7 +113,39 @@ export function pickTrack(lang, level, chosen) {
   return null;
 }
 
-const wordScore = w => !w ? 0 : w.srs || w.known ? 1 : Object.keys(w.trained || {}).length ? 0.5 : 0.25;
+const drillsDone = w => TRAININGS.filter(q => w?.trained?.[q]).length;
+export const isTrailPracticed = w => !!w && !w.known && (!!w.srs || drillsDone(w) >= TRAIL_DRILLS);
+
+export function wordStepProgress(keys, words, lower) {
+  const unique = new Set(Array.from(keys, lower));
+  let practiced = 0, known = 0, have = 0;
+  const size = unique.size;
+  const need = Math.ceil(size * DONE_SHARE);
+  for (const key of unique) {
+    const w = words[key];
+    if (!w) continue;
+    have++;
+    if (w.known) known++;
+    else if (isTrailPracticed(w)) practiced++;
+  }
+  const credited = practiced + known;
+  const remaining = Math.max(0, need - credited);
+  return {
+    size, have, need, credited, remaining,
+    progress: need ? Math.min(1, credited / need) : 0,
+    done: remaining === 0, skipped: remaining === 0 && practiced < need
+  };
+}
+
+// Сначала слова, которым осталось одно упражнение, затем остальные — по одному вопросу каждого вида.
+export function trailPracticeSteps(words, remaining) {
+  if (!remaining) return [];
+  const pending = words.filter(w => !w.known && w.t && !isTrailPracticed(w)).map(word => ({
+    word,
+    missing: TRAIL_CHOICES.filter(q => !word.trained?.[q]).slice(0, TRAIL_DRILLS - drillsDone(word))
+  })).sort((a, b) => a.missing.length - b.missing.length).slice(0, remaining);
+  return TRAIL_CHOICES.flatMap(q => pending.filter(p => p.missing.includes(q)).map(({ word }) => ({ word, q })));
+}
 
 export function chunkKey(setId, part) { return `${setId}.${part}`; }
 export function chunkWords(lang, key) {
@@ -136,13 +172,10 @@ export function buildTrail(lang, data, opened = {}, track = null, { legacy = fal
     const list = lang.SETS[setId], parts = Math.ceil(list.length / CHUNK);
     for (let p = 0; p < parts; p++) {
       const ws = list.slice(p * CHUNK, (p + 1) * CHUNK);
-      const learned = ws.filter(w => words[w]?.srs || words[w]?.known).length, have = ws.filter(w => words[w]).length;
-      const studied = ws.filter(w => words[w]?.srs && !words[w].known).length, need = Math.ceil(ws.length * DONE_SHARE);
-      const progress = ws.reduce((a, w) => a + wordScore(words[w]), 0) / ws.length;
       nodes.push({
         type: 'words', id: `w:${chunkKey(setId, p)}`, key: chunkKey(setId, p), set: setId,
-        title: parts > 1 ? `${title} · ${p + 1}` : title, size: ws.length, learned, have,
-        progress, done: learned >= need, skipped: learned >= need && studied < need,
+        title: parts > 1 ? `${title} · ${p + 1}` : title,
+        ...wordStepProgress(ws, words, lang.lower),
         brk: (p + 1) % LEGACY_EVERY === 0 && p + 1 < parts
       });
     }
