@@ -6,7 +6,7 @@ import * as G from '../game.js';
 import { speak, autoSpeak, canSpeak } from '../speech.js';
 import { GRADES, intervalLabel } from '../srs.js';
 import { L, lower, fold, same, lettersOnly, keysBar, translitHtml, dirAttr } from '../lang.js';
-import { EXTRA, EXTRA_INFO, extraPlan, EXTRA_QUESTIONS } from './train-extra.js';
+import { EXTRA, EXTRA_INFO, extraPlan, EXTRA_QUESTIONS, trainingAnswerExample } from './train-extra.js';
 import { focusBar, bindFocusBar } from './mysets.js';
 import { pleaBlock, resultBlock, say } from '../pimfx.js';
 import { grammarCards } from './grammar-train.js';
@@ -177,9 +177,11 @@ export function renderTraining(main, kind) {
     if (!ok && plan.retry && !steps[i].again) { const r = plan.retry(steps[i]); steps.push({ ...r, word: { ...r.word, hard: false }, hard: false, again: true }); } // ошибка — слово вернётся в конце
     stage.classList.add(ok ? 'right' : 'wrong');
     pim.react(ok);
+    const example = !ok && !word.phrase && !word.group ? trainingAnswerExample(word) : '';
     const fb = document.createElement('div');
     fb.className = 'feedback ' + (ok ? 'ok' : 'bad');
-    fb.innerHTML = `${icon(ok ? 'check' : 'x')}<div><b>${esc(word.w)}</b>${translitHtml(word.w)} — ${esc(word.t)}${extra}</div><button class="btn" id="next">Дальше</button>`;
+    fb.innerHTML = `${icon(ok ? 'check' : 'x')}<div><b>${esc(word.w)}</b>${translitHtml(word.w)} — ${esc(word.t)}${extra}
+      ${example ? `<p class="feedback-example"><small>Пример</small><span lang="${L().id}"${dirAttr()}>${esc(example)}</span></p>` : ''}</div><button class="btn" id="next">Дальше</button>`;
     stage.append(fb);
     if (!word.silent) autoSpeak(word.w, store.state.rate);
     streak = ok ? streak + 1 : 0;

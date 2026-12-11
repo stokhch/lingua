@@ -10,7 +10,7 @@ import { resultBlock } from '../pimfx.js';
 import { fanfare } from '../sfx.js';
 import { myLevel } from './placement.js';
 import { pickPhrases, pickDecoys, decoyCount, phraseTokens, tileCase } from '../phrase-pick.js';
-import { buildCorpus, indexCorpus, findContext, pickExample, gapParts, pickDistractors, letterHint, basicWords, wordParts } from '../ctx-pick.js';
+import { buildCorpus, indexCorpus, findContext, pickExample, answerExample, gapParts, pickDistractors, letterHint, basicWords, wordParts } from '../ctx-pick.js';
 
 export const EXTRA_INFO = {
   storm: { title: 'Мозговой штурм', desc: 'До пяти слов за раз. Только оставшиеся упражнения для новых слов.', ic: 'brain' },
@@ -27,6 +27,7 @@ const corpusIdx = () => (ctxIndex[L().id] ||= indexCorpus(buildCorpus(L()), L())
 const ctxFor = (w, opts) => findContext(w, corpusIdx(), L(), opts);
 const basicIdx = {};
 const basic = () => (basicIdx[L().id] ||= basicWords(L()));
+export const trainingAnswerExample = word => answerExample(word, corpusIdx(), L(), myLevel(), basic());
 
 export function extraPlan(kind) {
   const all = G.trainWords();

@@ -10,6 +10,9 @@ await import('../public/js/views/train.js');
 const { extraPlan } = await import('../public/js/views/train-extra.js');
 const { mixPlan } = await import('../public/js/views/train-mix.js');
 const { markTrained } = await import('../public/js/game.js');
+const { LANGS } = await import('../public/js/lang.js');
+const { answerExample, basicWords, buildCorpus, indexCorpus } = await import('../public/js/ctx-pick.js');
+const { buildTrail, chunkWords, pickTrack } = await import('../public/js/trail.js');
 
 function setWords(words) {
   store.state = emptyState();
@@ -39,4 +42,15 @@ test('Урок-микс задаёт новое упражнение для ка
   setWords(fresh);
   const questions = Object.fromEntries(mixPlan('mix').steps.filter(s => fresh.includes(s.word)).map(s => [s.word.w, s.q]));
   assert.deepEqual(questions, { apple: 'tw', dog: 'au', bird: 'co', book: 'wt' });
+});
+
+test('Для каждого слова первого шага Тропы есть пример на языке упражнения', () => {
+  for (const lang of Object.values(LANGS)) {
+    const trail = buildTrail(lang, {}, {}, pickTrack(lang, null, null));
+    const corpus = indexCorpus(buildCorpus(lang), lang);
+    const basic = basicWords(lang);
+    for (const w of chunkWords(lang, trail.current.key)) {
+      assert.ok(answerExample({ w: lang.lower(w) }, corpus, lang, 'A1', basic), `${lang.id}: ${w}`);
+    }
+  }
 });
