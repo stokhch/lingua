@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildTrail, chunkWords, migrateChests, evenGroups, CHUNK, CHEST_EVERY, CHEST_XP, GOLD_EVERY } from '../public/js/trail.js';
+import { buildTrail, chunkWords, migrateChests, evenGroups, trailPracticeSteps, wordStepProgress, CHUNK, CHEST_EVERY, CHEST_XP, GOLD_EVERY } from '../public/js/trail.js';
 import * as en from '../public/js/data/dictionary.js';
 import { TEXTS } from '../public/js/data/texts.js';
 import { ALL_LESSONS } from '../public/js/data/grammar.js';
@@ -99,6 +99,42 @@ test('Длинная глава получает промежуточные су
   const items = buildTrail(big, {}).chapters[0].items;
   assert.equal(items.filter(i => i.type === 'chest').length, 3);
   assert.equal(items[3].type, 'chest');
+});
+
+test('На Тропе засчитываются два разных упражнения, а прогресс показывает долю от цели', () => {
+  const course = { id: 'xx', lower: w => w.toLowerCase(), SETS: { s: ['W0', ...words(12).slice(1)] } };
+  const list = course.SETS.s.map(course.lower);
+  const ws = Object.fromEntries(list.map(w => [w, { w, t: w, trained: { wt: true, extra: true } }]));
+  list.slice(0, 9).forEach(w => { ws[w].trained.tw = true; });
+  const items = () => buildTrail(course, { words: ws }).chapters[0].items;
+  assert.equal(items()[0].progress, 0.9);
+  assert.equal(items()[0].remaining, 1);
+  assert.equal(items()[1].ready, false);
+
+  ws.w9.known = 1;
+  assert.equal(items()[0].progress, 1);
+  assert.equal(items()[1].xp, 0);
+  assert.equal(items()[1].ready, true);
+
+  ws.w9.known = null;
+  ws.w9.trained.tw = true;
+  assert.equal(items()[1].xp, CHEST_XP);
+  assert.ok(Object.values(ws).every(w => !w.srs));
+});
+
+test('Тренировка шага задаёт по два вопроса на новое слово и подбирает только оставшиеся', () => {
+  const fresh = words(12).map(w => ({ w, t: w, trained: {} }));
+  assert.equal(trailPracticeSteps(fresh, 10).length, 20);
+  const [unstarted, partial, marked, done, reviewed] = fresh;
+  partial.trained.au = true;
+  marked.known = 1;
+  done.trained = { wt: true, tw: true };
+  reviewed.srs = { due: 0 };
+
+  const remaining = wordStepProgress(fresh.map(w => w.w), Object.fromEntries(fresh.map(w => [w.w, w]))).remaining;
+  assert.equal(remaining, 7);
+  assert.deepEqual(trailPracticeSteps([unstarted, partial, marked, done, reviewed], 1), [{ word: partial, q: 'wt' }]);
+  assert.deepEqual(trailPracticeSteps([partial], 0), []);
 });
 
 test('chunkWords возвращает слова шага, в том числе для набора с точкой в имени', () => {

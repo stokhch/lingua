@@ -63,12 +63,13 @@ export function mixPlan(kind) {
   const fresh = all.filter(w => !w.srs).sort((a, b) => a.added - b.added);
   const words = [...fresh, ...shuffle(all.filter(w => w.srs))].slice(0, 8);
   const forWord = w => {
+    const missing = w.srs ? [] : G.TRAININGS.filter(k => !w.trained?.[k]);
+    if (missing.length) return missing[Math.floor(Math.random() * missing.length)];
     const kinds = ['wt', 'tw', 'au'];
     if (lettersOnly(w.w).length <= 14) kinds.push('co');
     if (canSpeak()) kinds.push('lsel', 'lsel');
     if (canListen()) kinds.push('speak');
-    const missing = G.TRAININGS.filter(k => kinds.includes(k) && !w.trained?.[k]);
-    return missing.length && Math.random() < 0.7 ? missing[0] : kinds[Math.floor(Math.random() * kinds.length)];
+    return kinds[Math.floor(Math.random() * kinds.length)];
   };
   const steps = words.map(word => ({ word, q: forWord(word) }));
   steps.splice(Math.min(3, steps.length), 0, pairsStep(shuffle(all)));
