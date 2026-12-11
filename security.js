@@ -160,6 +160,13 @@ export function sanitizeState(next, prev = null, now = Date.now()) {
     next.days = days;
   }
 
+  // Купленные и полученные подарки не исчезают при загрузке старого снимка.
+  const oldGifts = plain(prev?.gifts) ? prev.gifts : {};
+  const newGifts = plain(next.gifts) ? next.gifts : {};
+  if (Object.keys(oldGifts).length || 'gifts' in next) {
+    next.gifts = { ...newGifts, ...oldGifts };
+  }
+
   // мелкие числа и строки, которые видят другие ученики
   for (const k of ['coins', 'goal']) if (k in next) next[k] = int(next[k], 10_000_000);
   if (plain(next.stats)) for (const k of ['answers', 'correct', 'trainings', 'perfect']) if (k in next.stats) next.stats[k] = int(next.stats[k], 100_000_000);
