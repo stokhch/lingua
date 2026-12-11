@@ -9,10 +9,10 @@ const { store, emptyState } = await import('../public/js/store.js');
 await import('../public/js/views/train.js');
 const { extraPlan } = await import('../public/js/views/train-extra.js');
 const { mixPlan } = await import('../public/js/views/train-mix.js');
-const { markTrained, bringReviewForward, dueWords } = await import('../public/js/game.js');
+const { markTrained, bringReviewForward, dueWords, gradeCard, wordStatus } = await import('../public/js/game.js');
 const { LANGS } = await import('../public/js/lang.js');
 const { answerExample, answerExampleTranslation, basicWords, bilingualExamples, buildCorpus, indexCorpus } = await import('../public/js/ctx-pick.js');
-const { buildTrail, chunkWords, pickTrack, trackContent } = await import('../public/js/trail.js');
+const { buildTrail, chunkWords, isTrailPracticed, pickTrack, trackContent } = await import('../public/js/trail.js');
 
 function setWords(words) {
   store.state = emptyState();
@@ -79,4 +79,15 @@ test('Ошибка возвращает изученное слово в оче�
   assert.deepEqual(word.srs, { ...srs, due: now });
   assert.equal(word.trained.co, true);
   assert.deepEqual(store.state.words.dog.srs, srs);
+});
+
+test('«Не помню» возвращает слово на изучение и сохраняет зачёт для Тропы', () => {
+  const credited = { w: 'cat', t: 'кот', trained: { wt: true, tw: true } };
+  const incomplete = { w: 'dog', t: 'собака', trained: { wt: true } };
+  setWords([credited, incomplete]);
+  gradeCard(credited.w, 0);
+  gradeCard(incomplete.w, 0);
+  assert.equal(wordStatus(credited), 'new');
+  assert.equal(isTrailPracticed(credited), true);
+  assert.equal(isTrailPracticed(incomplete), false);
 });

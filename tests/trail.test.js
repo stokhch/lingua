@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildTrail, chunkWords, migrateChests, evenGroups, trailPracticeSteps, wordStepProgress, CHUNK, CHEST_EVERY, CHEST_XP, GOLD_EVERY } from '../public/js/trail.js';
+import { buildTrail, chunkWords, migrateChests, evenGroups, trailPracticeSteps, wordStepProgress, TRAIL_STEP_EARNED, CHUNK, CHEST_EVERY, CHEST_XP, GOLD_EVERY } from '../public/js/trail.js';
 import * as en from '../public/js/data/dictionary.js';
 import { TEXTS } from '../public/js/data/texts.js';
 import { ALL_LESSONS } from '../public/js/data/grammar.js';
@@ -135,6 +135,24 @@ test('Тренировка шага задаёт по два вопроса на
   assert.equal(remaining, 7);
   assert.deepEqual(trailPracticeSteps([unstarted, partial, marked, done, reviewed], 1), [{ word: partial, q: 'wt' }]);
   assert.deepEqual(trailPracticeSteps([partial], 0), []);
+});
+
+test('Сохранённый шаг Тропы остаётся пройденным после изменения словаря', () => {
+  const course = { id: 'xx', SETS: { s: ['w0'] } };
+  const items = state => buildTrail(course, state).chapters[0].items;
+  const saved = { 'xx|w:s.0': 1 };
+  const [restored, pendingChest] = items({ trailDone: saved });
+  assert.equal(restored.done, true);
+  assert.equal(restored.progress, 1);
+  assert.equal(restored.remaining, 0);
+  assert.equal(pendingChest.ready, true);
+  assert.equal(pendingChest.xp, 0, 'старой отметки достаточно для прохода, награда требует подтверждения тренировкой');
+
+  const [, recoveredChest] = items({ trailDone: saved, words: { w0: { learnedAt: 1 } } });
+  assert.equal(recoveredChest.xp, CHEST_XP);
+  const [, earnedChest] = items({ trailDone: { 'xx|w:s.0': TRAIL_STEP_EARNED } });
+  assert.equal(earnedChest.xp, CHEST_XP);
+  assert.equal(items({ trailDone: { 'en|w:s.0': TRAIL_STEP_EARNED } })[0].done, false);
 });
 
 test('chunkWords возвращает слова шага, в том числе для набора с точкой в имени', () => {

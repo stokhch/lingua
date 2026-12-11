@@ -6,7 +6,7 @@ import { isRareBadge } from './kudos.js';
 import { badgeArt } from './badge-art.js';
 import { lower, L } from './lang.js';
 import { TRAININGS, wordStatus, phraseMastered, asKnown, unKnown, dayKey, emptyDay, pruneDays, badgeTime } from './stats.js';
-import { chunkWords } from './trail.js';
+import { chunkWords, isTrailPracticed } from './trail.js';
 import { textMastered } from './text-known.js';
 import { bump } from './dayplan.js';
 import { fanfare, kirpiSay } from './sfx.js';
@@ -106,13 +106,16 @@ export function markTrained(word, training) {
 
 export function gradeCard(word, grade) {
   const w = S().words[word]; if (!w) return;
-  if (!w.srs) { // карточки для ещё не изученного слова засчитываем как тренировку
+  if (grade === 0) {
+    if (isTrailPracticed(w)) w.trailPracticed = true;
+    w.trained = {};
+    w.srs = null;
+  } else if (!w.srs) { // карточки для ещё не изученного слова засчитываем как тренировку
     if (grade >= 2) { TRAININGS.forEach(k => (w.trained = { ...w.trained, [k]: true })); w.learnedAt = Date.now(); }
     w.srs = review(newCard(), grade);
   } else {
     w.srs = review(w.srs, grade);
   }
-  if (grade === 0) { w.trained = {}; w.srs = null; } // забытое слово возвращается на изучение
   day().r++;
   store.save();
 }

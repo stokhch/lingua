@@ -9,19 +9,28 @@ globalThis.window = { addEventListener: (t, f) => (handlers[t] ||= []).push(f), 
 globalThis.Event ??= class { constructor(t) { this.type = t; } };
 Object.defineProperty(globalThis, 'navigator', { value: { onLine: true }, configurable: true, writable: true });
 
-let online = true, server = { state: { v: 1, name: 'Аня', xp: 10, words: {} } }, puts = 0;
+let online = true, server = { state: { v: 1, name: 'Аня', xp: 10, words: {} } }, beforePut, puts = 0;
 globalThis.fetch = async (url, opt = {}) => {
   if (!online) throw new TypeError('Failed to fetch');
   const json = d => ({ ok: true, status: 200, json: async () => d });
   if (url === 'api/health') return json({ ok: true });
   if (url === 'api/me') return json({ user: { id: 'u1', name: 'Аня' } });
   if (url === 'api/state' && opt.method === 'GET') return json({ state: server.state });
-  if (url === 'api/state' && opt.method === 'PUT') { puts++; server.state = JSON.parse(opt.body).state; return json({ ok: true }); }
+  if (url === 'api/state' && opt.method === 'PUT') {
+    puts++;
+    if (beforePut) await beforePut();
+    server.state = JSON.parse(opt.body).state;
+    return json({ ok: true });
+  }
   return json({});
 };
 const { store } = await import('../public/js/store.js');
 
-beforeEach(() => { online = true; navigator.onLine = true; clearInterval(store._retry); store.offline = false; store.mode = 'local'; });
+beforeEach(() => {
+  online = true; navigator.onLine = true; beforePut = null;
+  clearInterval(store._retry); clearTimeout(store._t);
+  store.offline = false; store.mode = 'local';
+});
 
 test('аккаунт без сети открывается из копии, прогресс копится и уходит на сервер при появлении связи', async () => {
   ls.clear(); ls.set('lingva.token', 't');
@@ -59,4 +68,46 @@ test('без сети и без копии гость открывает лок�
   online = true; ls.set('lingva.token', 't');
   await store.init(); assert.ok(ls.get('lingva.account'));
   await store.logout(); assert.equal(localStorage.getItem('lingva.account'), null);
+});
+
+test('отметка о шаге попадает в локальную копию до таймера отправки', async () => {
+  ls.clear(); online = false;
+  await store.init();
+  const progress = { 'en|w:core.0': 2 };
+  store.state.trailDone = progress;
+  store.save();
+  assert.deepEqual(JSON.parse(ls.get('lingva.local')).trailDone, progress);
+
+  online = true; ls.set('lingva.token', 't');
+  server.state = { v: 1, name: 'Аня', xp: 10, words: {} };
+  await store.init();
+  store.state.trailDone = progress;
+  store.save();
+  assert.equal(store.unsynced, true);
+  assert.deepEqual(JSON.parse(ls.get('lingva.account')).state.trailDone, progress);
+  assert.equal(server.state.trailDone, undefined);
+  await store.init();
+  assert.deepEqual(server.state.trailDone, progress);
+  assert.equal(store.unsynced, false);
+});
+
+test('пока сохраняется первый снимок, новый остаётся на устройстве и ждёт своей очереди', async () => {
+  ls.clear(); ls.set('lingva.token', 't');
+  server.state = { v: 1, name: 'Аня', xp: 10, words: {} };
+  await store.init();
+  const count = puts;
+  let release;
+  beforePut = () => new Promise(resolve => { beforePut = null; release = resolve; });
+  store.state.trailDone = { 'en|w:core.0': 2 };
+  const first = store.saveNow();
+  store.state.trailDone['en|w:core.1'] = 2;
+  store.save();
+  const second = store.saveNow();
+  assert.equal(puts, count + 1);
+  assert.equal(JSON.parse(ls.get('lingva.account')).state.trailDone['en|w:core.1'], 2);
+  release();
+  await Promise.all([first, second]);
+  assert.equal(puts, count + 2);
+  assert.deepEqual(server.state.trailDone, store.state.trailDone);
+  assert.equal(store.unsynced, false);
 });

@@ -22,6 +22,7 @@ export const GOLD_EVERY = 3;
 const LEGACY_EVERY = 6; // раньше сундук стоял через 6 шагов — нужен только для переноса открытых сундуков
 const DONE_SHARE = 0.8;
 export const TRAIL_DRILLS = 2;
+export const TRAIL_STEP_EARNED = 2;
 const TRAIL_CHOICES = ['wt', 'tw'];
 
 // Тропы по уровням: ключ — уровень тропы, cover — какие уровни ученика и материалов она охватывает
@@ -114,7 +115,7 @@ export function pickTrack(lang, level, chosen) {
 }
 
 const drillsDone = w => TRAININGS.filter(q => w?.trained?.[q]).length;
-export const isTrailPracticed = w => !!w && !w.known && (!!w.srs || drillsDone(w) >= TRAIL_DRILLS);
+export const isTrailPracticed = w => !!w && !w.known && (!!(w.trailPracticed || w.learnedAt || w.srs) || drillsDone(w) >= TRAIL_DRILLS);
 
 export function wordStepProgress(keys, words, lower) {
   const unique = new Set(Array.from(keys, lower));
@@ -148,13 +149,14 @@ export function trailPracticeSteps(words, remaining) {
 }
 
 export function chunkKey(setId, part) { return `${setId}.${part}`; }
+export function trailStepKey(langId, stepId) { return `${langId}|${stepId}`; }
 export function chunkWords(lang, key) {
   const dot = key.lastIndexOf('.');
   const set = lang.SETS[key.slice(0, dot)], part = Number(key.slice(dot + 1));
   return set ? set.slice(part * CHUNK, (part + 1) * CHUNK) : [];
 }
 
-// data: { words, readTexts, grammar } текущего языка; opened: { [chestId]: время открытия }
+// data: words, readTexts, grammar текущего языка и сохранённые trailDone; opened: { [chestId]: время открытия }
 // track: id тропы уровня (TRACKS) — тогда в тропу попадают только материалы этого уровня
 export function buildTrail(lang, data, opened = {}, track = null, { legacy = false } = {}) {
   const words = data.words || {}, read = data.readTexts || {}, grammar = data.grammar || {};
@@ -203,6 +205,17 @@ export function buildTrail(lang, data, opened = {}, track = null, { legacy = fal
   // расставляем сундуки
   let chestN = 0;
   for (const ch of chapters) {
+    for (const node of ch.nodes) {
+      const saved = data.trailDone?.[trailStepKey(lang.id, node.id)];
+      if (!saved) continue;
+      if (node.type === 'words') {
+        // Старая отметка 1 не различала тренировку и «Уже знаю». Для награды ищем подтверждение в словаре.
+        node.skipped = saved !== TRAIL_STEP_EARNED && (!node.done || node.skipped);
+        node.remaining = 0;
+      }
+      node.done = true;
+      node.progress = 1;
+    }
     const groups = legacy ? legacyGroups(ch.nodes) : evenGroups(ch.nodes, CHEST_EVERY);
     ch.items = [];
     for (const g of groups) {

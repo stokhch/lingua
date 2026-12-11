@@ -175,29 +175,48 @@ export const store = {
   get unsynced() { return this.mode === 'server' && !!readAccount()?.dirty; },
 
   save() {
+    if (this.mode !== 'server') return this.saveNow();
+    // Копия должна быть на устройстве до отложенной отправки. На телефоне вкладка может закрыться сразу.
+    writeAccount(this.user, this.state, true);
     clearTimeout(this._t);
-    this.syncState = 'saving';
-    this._t = setTimeout(() => this.saveNow(), 600);
+    this.syncState = this.offline ? 'offline' : 'saving';
+    if (!this.offline) this._t = setTimeout(() => this.saveNow(), 600);
     this.emit();
   },
 
   async saveNow() {
     clearTimeout(this._t);
+    this._t = null;
     if (this.mode !== 'server') {
       ls.set(LS_LOCAL, JSON.stringify(this.state));
       this.syncState = 'saved';
       return this.emit();
     }
-    // Сначала — копия на устройстве: даже если сети нет или вкладку закроют, прогресс не пропадёт
-    const snap = JSON.stringify(this.state), user = this.user;
+    const user = this.user;
     writeAccount(user, this.state, true);
     if (this.offline) { this.syncState = 'offline'; return this.emit(); }
+    // Сервер получает снимки по порядку, даже если следующий запрос начали до завершения предыдущего.
+    if (this._saving) {
+      await this._saving;
+      if (this.user === user && this.unsynced && !this.offline) return this.saveNow();
+      return;
+    }
+    this._saving = this.uploadState(user, this.state).finally(() => { this._saving = null; });
+    return this._saving;
+  },
+
+  async uploadState(user, state) {
+    const snap = JSON.stringify(state);
     try {
-      await this.api('PUT', 'api/state', { state: this.state });
-      // Пока шёл запрос, прогресс мог измениться — тогда копия остаётся «не отправленной»
-      writeAccount(user, this.state, JSON.stringify(this.state) !== snap);
-      this.syncState = 'saved';
-    } catch (e) { this.syncState = isNetworkError(e) ? 'offline' : 'error'; }
+      await this.api('PUT', 'api/state', { state });
+      if (this.user !== user) return;
+      const dirty = JSON.stringify(this.state) !== snap;
+      writeAccount(user, this.state, dirty);
+      this.syncState = dirty ? 'saving' : 'saved';
+    } catch (e) {
+      if (this.user !== user) return;
+      this.syncState = isNetworkError(e) ? 'offline' : 'error';
+    }
     this.emit();
   },
 
