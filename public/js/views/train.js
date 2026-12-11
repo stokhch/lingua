@@ -143,10 +143,11 @@ export function renderTraining(main, kind) {
   let lives = plan.lives || 0; // в уроке-миксе ошибки отнимают сердечки
 
   const results = [];
-  let i = 0, timer;
+  const questionCount = steps.filter(step => step.q !== 'intro').length;
+  let i = 0, correct = 0, timer;
   main.innerHTML = `
   <section class="band narrow trainer">
-    <div class="train-top"><a class="back" href="${back}">${icon('x')} <span>Закончить</span></a><b>${info.title}</b><span class="count" id="cnt"></span></div>
+    <div class="train-top"><a class="back" href="${back}">${icon('x')} <span>Закончить</span></a><b>${info.title}</b><span class="count" id="cnt" aria-live="polite">0 / ${questionCount} верно</span></div>
     <i class="bar"><i id="progress" style="width:0"></i></i>
     ${practice === 'free' ? '<p class="note">Новых слов для этой тренировки нет — повторяем все слова вперемешку.</p>' : practice === 'learn' ? '<p class="note">Повторять пока нечего — учим новые слова карточками.</p>' : ''}
     ${PIM_KINDS.includes(kind) ? `<div class="trainer-pim" id="tpim" aria-hidden="true"><div class="tp-body">${mascot('calm', 84)}</div><span class="tp-say"></span></div>` : ''}
@@ -154,6 +155,7 @@ export function renderTraining(main, kind) {
     <div id="stage" class="stage"></div>
   </section>`;
   const stage = $('#stage');
+  const count = $('#cnt', main), progressBar = $('#progress', main);
   const hearts = () => { const el = $('#lives'); if (el) el.innerHTML = Array.from({ length: plan.lives }, (_, k) => `<span class="heart ${k < lives ? 'on' : ''}">${icon('heart')}</span>`).join(''); };
   hearts();
   const pim = trainerPim($('#tpim'));
@@ -164,7 +166,13 @@ export function renderTraining(main, kind) {
     G.recordAnswer(ok);
     const q = steps[i].q;
     const xp = (practice === 'free' ? 1 : 2) + (steps[i].hard ? 1 : 0); // за сложное задание — на 1 XP больше
-    if (ok) { if (practice !== 'free' && G.TRAININGS.includes(q) && G.hasWord(word.w)) G.markTrained(word.w, q); G.addXp(xp); }
+    if (ok) {
+      correct++;
+      count.textContent = `${correct} / ${questionCount} верно`;
+      progressBar.style.width = `${(correct / questionCount) * 100}%`;
+      if (practice !== 'free' && G.TRAININGS.includes(q) && G.hasWord(word.w)) G.markTrained(word.w, q);
+      G.addXp(xp);
+    }
     if (!ok && lives) { lives--; hearts(); }
     if (!ok && plan.retry && !steps[i].again) { const r = plan.retry(steps[i]); steps.push({ ...r, word: { ...r.word, hard: false }, hard: false, again: true }); } // ошибка — слово вернётся в конце
     stage.classList.add(ok ? 'right' : 'wrong');
@@ -192,13 +200,12 @@ export function renderTraining(main, kind) {
   };
 
   const finish = () => {
-    const ok = results.filter(r => r.ok).length;
-    G.finishTraining(ok, results.length, kind);
+    G.finishTraining(correct, results.length, kind);
     const progress = trail ? trailProgress() : null;
     main.innerHTML = `
     <section class="band narrow">
-      <h1>${progress?.done ? 'Шаг пройден!' : plan.lives && !lives ? 'Сердечки закончились' : ok === results.length ? 'Без единой ошибки!' : 'Тренировка завершена'}</h1>
-      <p class="lead">${ok} из ${results.length} верно · +${5 + (results.length >= 5 && ok === results.length ? 5 : 0)} XP бонус</p>
+      <h1>${progress?.done ? 'Шаг пройден!' : plan.lives && !lives ? 'Сердечки закончились' : correct === results.length ? 'Без единой ошибки!' : 'Тренировка завершена'}</h1>
+      <p class="lead">${correct} из ${results.length} верно · +${5 + (results.length >= 5 && correct === results.length ? 5 : 0)} XP бонус</p>
       ${progress && !progress.done ? `<p class="muted">Засчитано ${progress.credited} из ${progress.need} слов.</p>` : ''}
       ${resultBlock()}
       <ul class="results">${results.map(r => `<li class="${r.ok ? 'ok' : 'bad'}">${icon(r.ok ? 'check' : 'x')}<b>${esc(r.word.w)}</b><span>${esc(r.word.t)}</span></li>`).join('')}</ul>
@@ -211,8 +218,6 @@ export function renderTraining(main, kind) {
     // У аудирования свой беззвучный вариант: написание по переводу засчитывает то же упражнение.
     if (isQuiet() && steps[i].q !== 'au') steps[i] = quietStep(steps[i]);
     const { word, q } = steps[i];
-    $('#cnt').textContent = `${i + 1} / ${steps.length}`;
-    $('#progress').style.width = `${(i / steps.length) * 100}%`;
     stage.className = 'stage';
     delete stage.dataset.done; // флаг «ответ дан» от прошлого шага (конструктор фраз, собери перевод)
     pim.idle();
