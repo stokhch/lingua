@@ -89,7 +89,7 @@ test('«Слово в контексте»: перевод по клику — �
 });
 
 // ---------- «Мозговой штурм»: пример употребления под уровень ----------
-import { pickExample, exampleWindow } from '../public/js/ctx-pick.js';
+import { pickExample, exampleWindow, answerExample } from '../public/js/ctx-pick.js';
 
 const exLang = {
   tokenRe: /[A-Za-z’'-]+/g, lemma: en.lemma, lookup: en.lookup, SETS: en.SETS,
@@ -125,4 +125,15 @@ test('«Мозговой штурм»: окно длины растёт с ур�
   assert.ok(exampleWindow('A1').hi < exampleWindow('B1').hi);
   assert.ok(exampleWindow('B1').hi < exampleWindow('C1').hi);
   assert.deepEqual(exampleWindow(null), exampleWindow('A2'));
+});
+
+test('Пример после ошибки даёт контекст слова, даже если нужен более длинный пример', () => {
+  assert.match(answerExample({ w: 'dog' }, exIdx, exLang, 'A1', exBasic), /\bdog\b/i);
+  assert.match(answerExample({ w: 'grandmother' }, exIdx, exLang, 'A1', exBasic), /^Although/);
+  assert.equal(answerExample({ w: 'zeppelin' }, exIdx, exLang, 'A1', exBasic), '');
+  assert.equal(answerExample({ w: 'zeppelin', ctx: 'The zeppelin flew over the city.' }, exIdx, exLang, 'A1', exBasic), 'The zeppelin flew over the city.');
+});
+
+test('После ошибки на приветствии показывается реплика с контекстом', () => {
+  assert.match(answerExample({ w: 'merhaba' }, exIdx, { ...exLang, id: 'tr' }, 'A1', exBasic), /^Merhaba, .+/);
 });

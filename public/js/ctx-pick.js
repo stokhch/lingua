@@ -1,6 +1,7 @@
 // «Слово в контексте»: подбор предложения для слова, пропуск в нём и варианты ответа.
 // Чистые функции без DOM — их проверяют тесты (tests/ctx.test.js).
 import { ruKind, lookAlike } from './look-alike.js';
+import { ANSWER_EXAMPLES } from './data/answer-examples.js';
 
 // Корпус языка: фразы и предложения из текстов (с названием текста).
 export function buildCorpus(lang) {
@@ -79,14 +80,14 @@ export function exampleWindow(level) {
   return { r, lo: EX_WINDOW[r][0], hi: EX_WINDOW[r][1] };
 }
 
-export function pickExample(word, idx, lang, level, { basic = new Set(), used = new Set(), rnd = Math.random } = {}) {
+export function pickExample(word, idx, lang, level, { basic = new Set(), used = new Set(), rnd = Math.random, minWords = 3 } = {}) {
   const { r, lo, hi } = exampleWindow(level);
   const low = lang.lower || (x => x.toLowerCase());
   const easy = r <= 2;
   let best = null, bestSc = -Infinity;
   for (const c of candidates(word, idx)) {
     const spans = spansIn(c.s, word.w, idx, lang);
-    if (!spans.length || c.n < 3) continue;
+    if (!spans.length || c.n < minWords) continue;
     if (c.n > hi + (easy ? 0 : 4)) continue; // слишком длинное для уровня
     let sc = c.n >= lo ? 6 : 2;
     if (c.own && c.n <= hi) sc += easy ? 3 : 8; // своё предложение — если оно по уровню
@@ -109,6 +110,14 @@ export function pickExample(word, idx, lang, level, { basic = new Set(), used = 
   }
   if (!best) return null;
   return { sent: best.c.s, form: best.spans[0].form, src: best.c.src || '' };
+}
+
+// Для обратной связи нужен контекст вокруг слова, даже если короткого примера по уровню нет.
+export function answerExample(word, idx, lang, level, basic) {
+  const starter = ANSWER_EXAMPLES.get(lang.id)?.get(word.w);
+  if (starter) return starter;
+  const options = { basic, minWords: [...word.w.matchAll(idx.re)].length + 1 };
+  return (pickExample(word, idx, lang, level, options) || pickExample(word, idx, lang, 'C1', options))?.sent || '';
 }
 
 // Предложение, разрезанное на куски: текст и пропуски (все вхождения слова скрыты, чтобы не подсказывали).
