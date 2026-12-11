@@ -2,19 +2,66 @@
 // Чистые функции без DOM — их проверяют тесты (tests/ctx.test.js).
 import { ruKind, lookAlike } from './look-alike.js';
 import { ANSWER_EXAMPLES } from './data/answer-examples.js';
+import { fill, parseGap } from './grammar-drill.js';
+
+const cleanSentence = s => String(s).replace(/\s+/g, ' ').trim();
+const tokenMatcher = lang => new RegExp(lang.tokenRe.source, lang.tokenRe.flags.replace('g', '') + 'g');
+const splitSentences = s => s.trim().split(/(?<=[.!?;؟])\s+/);
 
 // Корпус языка: фразы и предложения из текстов (с названием текста).
 export function buildCorpus(lang) {
   const out = [], seen = new Set();
-  const add = (s, extra) => { s = String(s).replace(/\s+/g, ' ').trim(); if (s && !seen.has(s)) { seen.add(s); out.push({ s, ...extra }); } };
+  const add = (s, extra) => { s = cleanSentence(s); if (s && !seen.has(s)) { seen.add(s); out.push({ s, ...extra }); } };
   for (const p of lang.PHRASES || []) add(p.en);
-  for (const t of lang.TEXTS || []) for (const s of t.body.split(/(?<=[.!?;؟])\s+/)) add(s, { src: t.title });
+  for (const t of lang.TEXTS || []) for (const s of splitSentences(t.body)) add(s, { src: t.title });
   return out;
+}
+
+export function bilingualExamples(lang) {
+  const pairs = new Map();
+  const add = (sentence, translation) => {
+    if (!sentence || !translation) return;
+    const key = cleanSentence(sentence);
+    if (!pairs.has(key)) pairs.set(key, cleanSentence(translation));
+  };
+  for (const phrase of lang.PHRASES || []) add(phrase.en, phrase.ru);
+  for (const item of ANSWER_EXAMPLES.get(lang.id)?.values() || []) add(item.sentence, item.translation);
+  for (const book of lang.BOOKS || []) {
+    add(book.quote, book.quoteRu);
+    for (const quote of book.more || []) add(quote.q, quote.ru);
+  }
+  for (const text of [...(lang.TEXTS || []), ...(lang.SIGHTS || [])]) {
+    if (!text.translation) continue;
+    const source = text.body.trim().split(/\n\s*\n/), translated = text.translation.trim().split(/\n\s*\n/);
+    if (source.length !== translated.length) continue;
+    for (const [i, paragraph] of source.entries()) {
+      const sentences = splitSentences(paragraph), translations = splitSentences(translated[i]);
+      // Если в русском тексте предложения объединены или разделены, не угадываем их соответствие.
+      if (sentences.length === translations.length) sentences.forEach((s, j) => add(s, translations[j]));
+    }
+  }
+  return pairs;
+}
+
+// Для обратной связи используем и готовые предложения из других разделов курса.
+export function buildAnswerCorpus(lang) {
+  const re = tokenMatcher(lang);
+  const phrases = (lang.BOOKS || []).flatMap(book => [book.quote, ...(book.more || []).map(q => q.q)]).filter(Boolean).map(en => ({ en }));
+  if (lang.id !== 'krc') {
+    for (const lesson of lang.ALL_LESSONS || []) for (const ex of lesson.exercises || []) {
+      if (ex.audio || !ex.a) continue;
+      const gap = parseGap(ex.q);
+      if (!gap || gap.arrow) continue;
+      const en = fill(gap.sent, String(ex.a).split('/')[0].trim());
+      if (/[.!?;؟]$/.test(en) && !/_{2,}|\p{L}/u.test(en.replace(re, ''))) phrases.push({ en });
+    }
+  }
+  return buildCorpus({ PHRASES: phrases, TEXTS: lang.SIGHTS });
 }
 
 // Указатель «лемма → предложения» строится один раз на язык: перебирать весь корпус на каждое слово дорого.
 export function indexCorpus(corpus, lang) {
-  const re = new RegExp(lang.tokenRe.source, 'g'), byLemma = new Map(), memo = new Map();
+  const re = tokenMatcher(lang), byLemma = new Map(), memo = new Map();
   const lemma = t => { if (!memo.has(t)) memo.set(t, lang.lemma(t)); return memo.get(t); };
   corpus.forEach((c, k) => {
     const toks = [...c.s.matchAll(re)];
@@ -29,8 +76,28 @@ const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // Все места слова в предложении: для слова — токены с той же леммой, для выражения — само выражение.
 export function spansIn(s, w, idx, lang) {
   if (w.includes(' ')) {
-    const re = new RegExp(`(?<![\\p{L}'’-])${w.split(' ').map(escRe).join('\\s+')}(?![\\p{L}'’-])`, 'giu');
-    return [...s.matchAll(re)].map(m => ({ at: m.index, form: m[0] }));
+    if (!lang.plain) {
+      const part = w.split(' ').map(x => escRe(x).replace(/['’]/g, "['’]")).join('\\s+');
+      const re = new RegExp(`(?<![\\p{L}'’-])${part}(?![\\p{L}'’-])`, 'giu');
+      return [...s.matchAll(re)].map(m => ({ at: m.index, form: m[0] }));
+    }
+    const expected = [...w.matchAll(idx.re)].map(m => lang.plain(m[0]));
+    const tokens = [...s.matchAll(idx.re)];
+    const spans = [];
+    if (expected.length < 2) return spans;
+    for (let i = 0; i <= tokens.length - expected.length; i++) {
+      const run = tokens.slice(i, i + expected.length);
+      const matches = run.every((m, j) => {
+        const previous = run[j - 1];
+        if (lang.plain(m[0]) !== expected[j]) return false;
+        return !previous || /^\s+$/.test(s.slice(previous.index + previous[0].length, m.index));
+      });
+      if (!matches) continue;
+      const at = run[0].index, last = run.at(-1);
+      spans.push({ at, form: s.slice(at, last.index + last[0].length) });
+      i += expected.length - 1;
+    }
+    return spans;
   }
   return [...s.matchAll(idx.re)].filter(m => idx.lemma(m[0]) === w).map(m => ({ at: m.index, form: m[0] }));
 }
@@ -115,9 +182,15 @@ export function pickExample(word, idx, lang, level, { basic = new Set(), used = 
 // Для обратной связи нужен контекст вокруг слова, даже если короткого примера по уровню нет.
 export function answerExample(word, idx, lang, level, basic) {
   const starter = ANSWER_EXAMPLES.get(lang.id)?.get(word.w);
-  if (starter) return starter;
+  if (starter) return starter.sentence;
   const options = { basic, minWords: [...word.w.matchAll(idx.re)].length + 1 };
   return (pickExample(word, idx, lang, level, options) || pickExample(word, idx, lang, 'C1', options))?.sent || '';
+}
+
+export function answerExampleTranslation(word, sentence, lang, translations = bilingualExamples(lang)) {
+  const saved = ANSWER_EXAMPLES.get(lang.id)?.get(word.w);
+  if (saved?.sentence === sentence) return saved.translation;
+  return translations.get(sentence) || '';
 }
 
 // Предложение, разрезанное на куски: текст и пропуски (все вхождения слова скрыты, чтобы не подсказывали).

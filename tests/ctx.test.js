@@ -89,7 +89,7 @@ test('«Слово в контексте»: перевод по клику — �
 });
 
 // ---------- «Мозговой штурм»: пример употребления под уровень ----------
-import { pickExample, exampleWindow, answerExample } from '../public/js/ctx-pick.js';
+import { pickExample, exampleWindow, answerExample, answerExampleTranslation, buildAnswerCorpus, bilingualExamples } from '../public/js/ctx-pick.js';
 
 const exLang = {
   tokenRe: /[A-Za-z’'-]+/g, lemma: en.lemma, lookup: en.lookup, SETS: en.SETS,
@@ -136,4 +136,43 @@ test('Пример после ошибки даёт контекст слова,
 
 test('После ошибки на приветствии показывается реплика с контекстом', () => {
   assert.match(answerExample({ w: 'merhaba' }, exIdx, { ...exLang, id: 'tr' }, 'A1', exBasic), /^Merhaba, .+/);
+});
+
+test('Пример находит предложение с выражением без огласовок и сохраняет исходное написание', () => {
+  const ar = {
+    tokenRe: /[\p{Script=Arabic}\p{M}]+/u,
+    lower: s => s,
+    lemma: s => s.replace(/\p{M}/gu, ''),
+    plain: s => s.replace(/\p{M}/gu, ''),
+    PHRASES: [{ en: 'أَنَا مِنْ رُوسِيَا.', ru: 'Я из России.' }]
+  };
+  const idx = indexCorpus(buildCorpus(ar), ar);
+  const reply = findContext({ w: 'أنا من', t: 'я из' }, idx, ar);
+  assert.equal(reply.form, 'أَنَا مِنْ');
+  assert.equal(answerExampleTranslation({ w: 'أنا من' }, reply.sent, ar), 'Я из России.');
+});
+
+test('Примеры из грамматики используют заполненное предложение на изучаемом языке', () => {
+  const extended = { ...exLang, ALL_LESSONS: [{ exercises: [
+    { q: 'I showed my ___ at the airport.', a: 'passport' },
+    { q: 'Я показал ___ в аэропорту.', a: 'passport' },
+    { q: 'I took my ___ and ___.', a: 'passport' }
+  ] }] };
+  assert.deepEqual(buildAnswerCorpus(extended), [{ s: 'I showed my passport at the airport.' }]);
+});
+
+test('Добавленный пример на обычное слово имеет локальный перевод', () => {
+  const en = { ...exLang, id: 'en' };
+  const word = { w: 'banana' };
+  const example = answerExample(word, exIdx, en, 'A1', exBasic);
+  assert.equal(example, 'I usually eat a banana for breakfast.');
+  assert.equal(answerExampleTranslation(word, example, en), 'На завтрак я обычно ем банан.');
+});
+
+test('Локальные переводы предложений берутся из параллельных абзацев с совпадающей разметкой', () => {
+  const lang = { TEXTS: [{
+    body: 'It is cold. Take a coat.\n\nIt rained. We stayed at home.',
+    translation: 'Холодно. Возьми пальто.\n\nИз-за дождя мы остались дома.'
+  }] };
+  assert.deepEqual([...bilingualExamples(lang)], [['It is cold.', 'Холодно.'], ['Take a coat.', 'Возьми пальто.']]);
 });

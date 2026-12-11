@@ -88,6 +88,14 @@ export function wordsFor(training) {
 }
 export const dueWords = () => trainWords().filter(w => w.srs && isDue(w.srs)).sort((a, b) => a.srs.due - b.srs.due);
 
+// Ошибка в упражнении возвращает изученное слово в очередь карточек на сегодня.
+export function bringReviewForward(word, now = Date.now()) {
+  const w = S().words[word];
+  if (!w?.srs || w.known || isDue(w.srs, now)) return;
+  w.srs = { ...w.srs, due: now };
+  store.save();
+}
+
 // Отметить, что слово прошло тренировку. Когда пройдены все 4 — слово «изучено» и уходит на интервальные повторения.
 export function markTrained(word, training) {
   const w = S().words[word]; if (!w || w.srs) return;
