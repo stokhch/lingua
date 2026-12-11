@@ -66,6 +66,10 @@ label{display:grid;gap:6px;font-weight:700}
 .ring{position:absolute;inset:0;transform:rotate(-90deg)}.ring circle{fill:none;stroke-width:12;stroke-linecap:round}
 .ring-bg{stroke:rgba(255,255,255,.18)}.ring-fg{stroke:var(--sun);transition:stroke-dashoffset 1s}
 .mascot.happy{animation:bob 2.4s ease-in-out infinite}
+.mascot:has(> .wear[data-costume]) > .kirpi-face {
+  transform-box:view-box;transform-origin:90px 96px;transform:translateY(-2px) scale(.93);
+}
+.mascot:has(> .wear[data-costume]) .kirpi-face-shape{rx:32.5px;ry:32.5px;stroke:#c79e76;stroke-width:1.45}
 @keyframes bob{50%{transform:translateY(-6px)}}
 @media (prefers-reduced-motion:reduce){.mascot.happy{animation:none}*{transition:none!important}}
 .stat-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:560px}

@@ -82,7 +82,10 @@ export function giftIcon(id, size = 56, cls = '') {
   return `<svg class="gift-ic ${cls}" width="${size}" height="${size}" viewBox="${g.box || BOX[g.slot]}" aria-hidden="true">${scopeGiftPaint(g.svg)}</svg>`;
 }
 // Что Кирпи носит: фрагмент SVG поверх маскота (пусто, если ничего не надето)
-export const wearSvg = id => giftById(id) ? `<g class="wear">${giftById(id).svg}</g>` : '';
+export function wearSvg(id) {
+  const gift = giftById(id);
+  return gift ? `<g class="wear"${gift.slot === 'body' ? ' data-costume' : ''}>${gift.svg}</g>` : '';
+}
 
 // Покупка из лавки или карточки на главной. Проверяем время заново при клике.
 export function purchaseGift(s, id, now = Date.now()) {

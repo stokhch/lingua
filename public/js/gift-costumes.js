@@ -23,11 +23,11 @@ export const NEW_YEAR_GIFTS = [
         <linearGradient id="winter-paint-ice" x1="0%" y1="0%" x2="95%" y2="100%"><stop offset="0" stop-color="#9ff3ff"/><stop offset=".52" stop-color="#3799eb"/><stop offset="1" stop-color="#314c9f"/></linearGradient>
         <linearGradient id="winter-paint-frost" x1="0%" y1="0%" x2="95%" y2="100%"><stop offset="0" stop-color="#fcffff"/><stop offset=".52" stop-color="#e9f9ff"/><stop offset="1" stop-color="#b9def3"/></linearGradient>
       </defs>
-      <path d="M66 116C51 121 46 132 33 151C46 156 56 158 66 158C81 168 104 168 118 159C129 158 139 156 147 151C137 135 128 121 114 116C96 129 84 129 66 116Z" fill="url(#winter-paint-ice)" stroke="#213d85" stroke-width="2.4"/>
+      <path d="M66 120C51 124 46 132 33 151C46 156 56 158 66 158C81 168 104 168 118 159C129 158 139 156 147 151C137 135 128 124 114 120C96 133 84 133 66 120Z" fill="url(#winter-paint-ice)" stroke="#213d85" stroke-width="2.4"/>
       <path d="M56 128C53 140 48 149 44 153L57 156C61 146 66 135 73 125C67 124 61 125 56 128Z" fill="#5dbeee"/>
       <path d="M108 126C116 135 121 148 123 157L133 155C128 145 121 134 116 127Z" fill="#3260bc"/>
       <path d="M39 150C59 161 78 163 89 161C107 163 132 155 141 149L147 153C131 164 108 168 90 167C71 167 49 162 33 153Z" fill="url(#winter-paint-frost)" stroke="#213d85" stroke-width="1.7"/>
-      <path d="M63 117L70 113C81 121 94 124 110 113L117 117C112 130 102 132 94 132L94 160H86V132C76 131 68 127 63 117Z" fill="url(#winter-paint-frost)" stroke="#213d85" stroke-width="1.7"/>
+      <path d="M63 122L70 118C81 126 94 129 110 118L117 122C112 134 102 136 94 136L94 160H86V136C76 135 68 132 63 122Z" fill="url(#winter-paint-frost)" stroke="#213d85" stroke-width="1.7"/>
       <path d="M45 67C51 48 66 24 90 13C114 24 129 48 135 67C106 58 74 58 45 67Z" fill="url(#winter-paint-ice)" stroke="#213d85" stroke-width="2.4"/>
       <path d="M53 60C60 43 73 28 90 20C105 28 121 45 127 60C102 53 77 53 53 60Z" fill="#246ec8"/>
       <path d="M53 60Q90 50 127 60M65 47Q90 50 115 47" fill="none" stroke="#c5f6ff" stroke-width="1.5"/>
@@ -49,7 +49,7 @@ export const NEW_YEAR_GIFTS = [
       <path d="M66 117C49 121 42 138 33 151L52 152L61 161L76 155L90 162L105 155L120 161L129 152L147 151C136 132 130 121 114 117C97 127 83 127 66 117Z" fill="url(#winter-paint-pine)" stroke="#135440" stroke-width="2.4"/>
       <path d="M53 130C64 124 70 127 75 131L65 156L60 158L53 151L43 150Z" fill="#54ce85"/>
       <path d="M106 131C113 126 119 126 126 130L138 150L127 151L120 157L116 156Z" fill="#1a7d57"/>
-      <path d="M64 117L72 114L90 124L108 114L116 117L105 134L90 129L76 134Z" fill="url(#winter-paint-ribbon)" stroke="#8c2842" stroke-width="1.7"/>
+      <path d="M64 117L72 114L90 126L108 114L116 117L105 134L90 130L76 134Z" fill="url(#winter-paint-ribbon)" stroke="#8c2842" stroke-width="1.7"/>
       <path d="M45 142Q90 155 135 142L139 148Q90 163 41 148Z" fill="#634342" stroke="#422a38" stroke-width="1.8"/>
       <rect x="83" y="146" width="14" height="10" rx="2.5" fill="url(#winter-paint-gold)" stroke="#9b5728" stroke-width="1.6"/>
       <path d="M87 150H93" stroke="#905229" stroke-width="1.5"/>
