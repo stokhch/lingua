@@ -117,6 +117,34 @@ export function sanitizeState(next, prev = null, now = Date.now()) {
   const latest = dayKeyUtc(now + DAY + 14 * 3600_000); // самый «восточный» часовой пояс (+14)
   const editable = dayKeyUtc(now - EDITABLE_DAYS * DAY);
 
+  // Merge monotonic achievements, matching language buckets rather than active UI language.
+  if (prev && prev !== next) {
+    const obj = v => plain(v) ? v : {};
+    const max = (a,b) => Math.max(Number(a)||0, Number(b)||0);
+    const union = (a,b) => ({...obj(a), ...obj(b)});
+    const maxima = (a,b) => Object.fromEntries(Object.keys(union(a,b)).map(k => [k,max(a?.[k],b?.[k])]));
+    const mergeRecords = (a,b,fn) => Object.fromEntries(Object.keys(union(a,b)).map(k => [k, a?.[k] && b?.[k] ? fn(a[k],b[k]) : b?.[k] ?? a?.[k]]));
+    const mergeLessons = (a,b) => mergeRecords(a,b,(x,y)=>({...x,...y,best:max(x.best,y.best),passed:!!(x.passed||y.passed)}));
+    const mergeWords = (a,b) => mergeRecords(a,b,(x,y)=>({...x,...y,trained:union(x.trained,y.trained),known:!!(x.known||y.known),srs:y.srs||x.srs,learnedAt:y.learnedAt||x.learnedAt}));
+    const langA=prev.lang||'en', langB=next.lang||'en';
+    const bucketsA={...obj(prev.byLang),[langA]:prev}, bucketsB={...obj(next.byLang),[langB]:next};
+    next.byLang={...obj(next.byLang)};
+    for(const lang of Object.keys(union(bucketsA,bucketsB))){
+      const a=obj(bucketsA[lang]), b=obj(bucketsB[lang]);
+      const dest=lang===langB?next:{...b};
+      dest.words=mergeWords(a.words,b.words);
+      dest.grammar=mergeLessons(a.grammar,b.grammar);
+      for(const k of ['readTexts','openedTexts']) dest[k]=union(a[k],b[k]);
+      if(lang!==langB) next.byLang[lang]=dest;
+    }
+    delete next.byLang[langB];
+    for(const k of ['chests','trailDone','trailSeen','badges','gifts','knownAsked']) if(k in prev||k in next) next[k]=union(next[k],prev[k]);
+    next.xpLog=maxima(prev.xpLog,next.xpLog);
+    next.xp=max(prev.xp,next.xp);
+    next.bestStreak=max(prev.bestStreak,next.bestStreak);
+    next.stats={...obj(prev.stats),...obj(next.stats),...maxima(Object.fromEntries(Object.entries(obj(prev.stats)).filter(([k,v])=>typeof v==='number')),Object.fromEntries(Object.entries(obj(next.stats)).filter(([k,v])=>typeof v==='number'))),byType:maxima(prev.stats?.byType,next.stats?.byType)};
+  }
+
   // дневник опыта
   const log = {};
   const prevLog = plain(prev?.xpLog) ? prev.xpLog : {};
