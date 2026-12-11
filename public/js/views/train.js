@@ -17,6 +17,8 @@ import { MIX_INFO, mixPlan, MIX_QUESTIONS } from './train-mix.js';
 import { lookAlike, setIndex, markHard, decoyLetters } from '../look-alike.js';
 import { SOUND_KINDS, isQuiet, quietMinutes, quietStep, stopQuiet } from '../quiet.js';
 import { trailPracticeSteps, wordStepProgress } from '../trail.js';
+import { answerExampleTranslation } from '../ctx-pick.js';
+import { translateSentence } from '../translate.js';
 
 const SESSION = 10;
 export const TRAIN_INFO = {
@@ -117,6 +119,32 @@ export function distractors(word, field, n = 4, { hard = false } = {}) {
 // Пометка над сложным заданием
 export const hardTag = () => `<p class="hard-tag center">${icon('bolt')} Посложнее</p>`;
 
+function bindExampleTranslation(feedback, word, example) {
+  const lang = L();
+  const button = $('.example-translate', feedback), output = $('#example-translation', feedback);
+  let translation = answerExampleTranslation(word, example, lang);
+  button.onclick = async () => {
+    if (translation && !output.hidden) {
+      output.hidden = true;
+      button.textContent = 'Показать перевод';
+      button.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    output.hidden = false;
+    button.setAttribute('aria-expanded', 'true');
+    if (!translation) {
+      output.textContent = 'Переводим…';
+      button.disabled = true;
+      translation = await translateSentence(example);
+      if (!feedback.isConnected) return;
+      button.disabled = false;
+    }
+    output.textContent = translation || (lang.online === false ? 'Для этого примера пока нет перевода.' : 'Перевод сейчас недоступен. Попробуйте позже.');
+    button.textContent = translation ? 'Скрыть перевод' : 'Повторить перевод';
+    output.scrollIntoView({ block: 'nearest' });
+  };
+}
+
 export function renderTraining(main, kind) {
   const trail = kind === 'trail', back = trail ? '#path' : '#train';
   const info = TRAIN_INFO[kind];
@@ -177,20 +205,28 @@ export function renderTraining(main, kind) {
     if (!ok && plan.retry && !steps[i].again) { const r = plan.retry(steps[i]); steps.push({ ...r, word: { ...r.word, hard: false }, hard: false, again: true }); } // ошибка — слово вернётся в конце
     stage.classList.add(ok ? 'right' : 'wrong');
     pim.react(ok);
-    const example = !ok && !word.phrase && !word.group ? trainingAnswerExample(word) : '';
+    const showExample = !ok && !word.phrase && !word.group;
+    const example = showExample ? trainingAnswerExample(word) : '';
     const fb = document.createElement('div');
-    fb.className = 'feedback ' + (ok ? 'ok' : 'bad');
+    fb.className = `feedback ${ok ? 'ok' : 'bad'}${showExample ? ' with-example' : ''}`;
     fb.innerHTML = `${icon(ok ? 'check' : 'x')}<div><b>${esc(word.w)}</b>${translitHtml(word.w)} — ${esc(word.t)}${extra}
-      ${example ? `<p class="feedback-example"><small>Пример</small><span lang="${L().id}"${dirAttr()}>${esc(example)}</span></p>` : ''}</div><button class="btn" id="next">Дальше</button>`;
-    stage.append(fb);
+      ${example ? `<div class="feedback-example"><small>Пример употребления</small><p lang="${L().id}"${dirAttr()}>${esc(example)}</p>
+        <button class="link example-translate" type="button" aria-expanded="false" aria-controls="example-translation">Показать перевод</button>
+        <p id="example-translation" role="status" hidden></p></div>` : showExample ? '<p class="feedback-example muted small">Для этого слова пока нет примера.</p>' : ''}</div><button class="btn" id="next">Дальше</button>`;
+    if (example) bindExampleTranslation(fb, word, example);
+    const options = !ok && $('.opts', stage);
+    if (options) options.before(fb);
+    else stage.append(fb);
     if (!word.silent) autoSpeak(word.w, store.state.rate);
     streak = ok ? streak + 1 : 0;
     if (ok) rightAnswer($('.feedback.ok .ic', stage) || fb, { xp, streak });
     const cheer = ok && streak % 5 === 0 && i < steps.length - 1;
     if (cheer) kirpiSay('streak', true);
     if (!ok && !oopsSaid && i < steps.length - 1) { oopsSaid = true; kirpiSay('oops', true); }
-    $('#next').focus();
-    $('#next').onclick = next;
+    const nextButton = $('#next', fb);
+    nextButton.focus({ preventScroll: !ok });
+    if (!ok) fb.scrollIntoView({ block: 'nearest' });
+    nextButton.onclick = next;
     if (ok && !plan.stay) timer = setTimeout(next, cheer ? 2300 : 1100); // stay: ученик сам жмёт «Дальше» (прочитать и послушать предложение)
   };
 

@@ -12,7 +12,7 @@ const { mixPlan } = await import('../public/js/views/train-mix.js');
 const { markTrained } = await import('../public/js/game.js');
 const { LANGS } = await import('../public/js/lang.js');
 const { answerExample, basicWords, buildCorpus, indexCorpus } = await import('../public/js/ctx-pick.js');
-const { buildTrail, chunkWords, pickTrack } = await import('../public/js/trail.js');
+const { buildTrail, chunkWords, pickTrack, trackContent } = await import('../public/js/trail.js');
 
 function setWords(words) {
   store.state = emptyState();
@@ -53,4 +53,12 @@ test('Для каждого слова первого шага Тропы ест
       assert.ok(answerExample({ w: lang.lower(w) }, corpus, lang, 'A1', basic), `${lang.id}: ${w}`);
     }
   }
+});
+
+test('Для каждого слова английской Тропы начального уровня есть пример', () => {
+  const lang = LANGS.en;
+  const corpus = indexCorpus(buildCorpus(lang), lang);
+  const basic = basicWords(lang);
+  const words = new Set(trackContent(lang).A1.sets.flatMap(set => lang.SETS[set]));
+  for (const w of words) assert.ok(answerExample({ w }, corpus, lang, 'A1', basic), w);
 });
