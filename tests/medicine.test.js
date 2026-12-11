@@ -28,3 +28,27 @@ for (const [id, [file, set, level, older]] of Object.entries(LANGS)) {
     assert.deepEqual(lang.SETS[set].filter(w => other.has(w)), []);
   });
 }
+
+test('Карачаево-балкарская медицинская тема учит словам и выражениям без русских заимствований', async () => {
+  const { DICT, SETS, lookup } = await import('../public/js/data/krc/dictionary.js');
+  const { TEXTS } = await import('../public/js/data/krc/texts.js');
+  const { ALL_LESSONS } = await import('../public/js/data/krc/grammar.js');
+  const removed = new Set([
+    'диагноз', 'анализ', 'къан анализ', 'рентген', 'операция', 'наркоз', 'хирург', 'инфаркт', 'инсульт', 'давление',
+    'вирус', 'микроб', 'иммунитет', 'эпидемия', 'прививка', 'антибиотик', 'шприц', 'бинт', 'скорая помощь',
+    'реанимация', 'медсестра', 'аллергия', 'грипп', 'ангина', 'стоматолог', 'терапевт', 'капельница', 'больничный',
+    'аптека', 'укол', 'термометр', 'таблетка', 'витамин', 'шекер ауруу', 'дарман ичерге'
+  ]);
+  assert.deepEqual([...SETS.body3, ...SETS.medicine2].filter(w => removed.has(w)), []);
+  assert.equal(DICT.get('кёлюм аман этеди'), 'меня тошнит');
+  assert.equal(DICT.get('къан тамыр'), 'кровеносный сосуд');
+  assert.equal(lookup('Тамагъыгъыз').word, 'тамакъ');
+
+  const lesson = ALL_LESSONS.find(l => l.id === 'krc-health');
+  const texts = TEXTS.filter(t => ['krc-ap-doctor', 'krc-d-pharmacy'].includes(t.id)).map(t => t.body);
+  const prompts = lesson.exercises.flatMap(ex => [ex.q.replaceAll('___', ex.a), ...(ex.options || [])]);
+  const examples = Array.from(lesson.theory.matchAll(/<i>(.*?)<\/i>/g), m => m[1]);
+  const samples = [...texts, ...prompts, ...examples].join('\n');
+  assert.match(samples, /Эмчи/);
+  assert.doesNotMatch(samples, /(?:^|[^\p{L}])(?:врач(?:ха|ны|да)|дохтур|доктор|дарман|поликлиника)\p{L}*/iu);
+});
