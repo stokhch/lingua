@@ -6,6 +6,7 @@ import { TEXTS as TR } from '../public/js/data/tr/texts.js';
 import { TEXTS as EL } from '../public/js/data/el/texts.js';
 import { TEXTS as KRC } from '../public/js/data/krc/texts.js';
 import { TEXTS as DE } from '../public/js/data/de/texts.js';
+import { TEXTS as AR } from '../public/js/data/ar/texts.js';
 
 const ids = new Set(SHELVES.map(s => s.id));
 
@@ -234,7 +235,7 @@ test('Популярные песни: по 10 карточек на язык, �
   }
 });
 
-test('Популярные песни: ссылки на YouTube, Яндекс Музыку и Spotify', async () => {
+test('Популярные песни: ссылки на YouTube, Apple Music, Яндекс Музыку и Spotify', async () => {
   const { hitLinks } = await import('../public/js/data/hit-links.js');
   const { HITS } = await import('../public/js/data/de/hits.js');
   const withVideo = HITS.find(h => h.yt), noVideo = { ...withVideo, yt: undefined };
@@ -242,26 +243,35 @@ test('Популярные песни: ссылки на YouTube, Яндекс �
   assert.equal(a[0].href, `https://www.youtube.com/watch?v=${withVideo.yt}`);
   assert.deepEqual(a.map(l => l.title), ['YouTube', 'Яндекс Музыка', 'Spotify']);
   assert.match(hitLinks(noVideo, { id: 'de' })[0].href, /^https:\/\/www\.youtube\.com\/results\?search_query=/);
+  const appleOnly = HITS.find(h => h.appleVideo && !h.yt);
+  assert.ok(appleOnly);
+  assert.deepEqual(hitLinks(appleOnly, { id: 'de' })[0], { title: 'Клип в Apple Music', href: appleOnly.appleVideo });
   assert.equal(hitLinks(noVideo, { id: 'krc' }).length, 2);
   for (const l of a) assert.match(l.href, /^https:\/\/\S+$/);
 });
 
-test('Песни в библиотеке: у каждой есть «Слушать» — проверенная запись на YouTube или поиск', async () => {
+test('Песни в библиотеке: у каждой есть «Слушать» — запись на YouTube или поиск', async () => {
   const { songListen } = await import('../public/js/data/hit-links.js');
-  const songs = [...EN, ...TR, ...EL, ...KRC, ...DE].filter(t => t.kind === 'song');
+  const songs = [...EN, ...TR, ...EL, ...KRC, ...DE, ...AR].filter(t => t.kind === 'song');
   assert.ok(songs.length >= 40, `песен: ${songs.length}`);
+  assert.ok(AR.some(t => t.kind === 'song' && t.yt), 'арабская полка содержит песню с видео');
   for (const t of songs) {
     if (t.yt) assert.match(t.yt, /^[\w-]{11}$/, t.id);
     const l = songListen(t);
     assert.ok(l, t.id);
     assert.match(l.href, t.yt ? /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/ : /^https:\/\/www\.youtube\.com\/results\?search_query=\S+$/, t.id);
+    if (t.audio) assert.equal(l.label, 'аудиозапись на YouTube', t.id);
   }
   assert.equal(songListen({ kind: 'text', title: 'x' }), null);
   assert.match(songListen({ kind: 'song', title: '«Белляу» — колыбельная' }).href, /search_query=%D0%91%D0%B5%D0%BB%D0%BB%D1%8F%D1%83$/);
   // все популярные песни теперь ведут на конкретную запись, а не на поиск
   for (const id of ['en', 'tr', 'de', 'el', 'krc']) {
-    const { HITS } = await import(`../public/js/data/${id}/hits.js`);
-    for (const h of HITS) assert.match(h.yt || '', /^[\w-]{11}$/, h.id);
+    const { HITS, HIT_GROUPS = [] } = await import(`../public/js/data/${id}/hits.js`);
+    for (const h of [...HITS, ...HIT_GROUPS.flatMap(g => g.hits)]) {
+      assert.ok(h.yt || h.appleVideo, h.id);
+      if (h.yt) assert.match(h.yt, /^[\w-]{11}$/, h.id);
+      if (h.appleVideo) assert.match(h.appleVideo, /^https:\/\/music\.apple\.com\/[^/]+\/music-video\//, h.id);
+    }
   }
 });
 

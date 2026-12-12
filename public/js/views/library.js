@@ -103,7 +103,7 @@ const hitCard = (h, lang) => `<article class="hit-card lv-${h.level}" id="hit-${
       <details class="hit-phrases"><summary>Фразы с переводом <i>${h.phrases.length}</i></summary>
         <ul>${h.phrases.map(f => `<li><q lang="${lang.id}">${esc(f.text)}</q><span class="hit-tr">${esc(f.tr)}</span>${f.note ? `<small>${esc(f.note)}</small>` : ''}</li>`).join('')}</ul>
       </details>
-      ${lang.id === 'en' && h.yt ? `<details class="hit-video" name="hit-videos" data-yt="${esc(h.yt)}" data-title="${esc(`${h.artist} — ${h.title}`)}"><summary>Смотреть клип</summary><div class="hit-player"></div></details>` : ''}
+      ${h.yt ? `<details class="hit-video" name="hit-videos" data-yt="${esc(h.yt)}" data-title="${esc(`${h.artist} — ${h.title}`)}"><summary>${h.audio ? 'Слушать запись' : 'Смотреть клип'}</summary><div class="hit-player"></div></details>` : ''}
       <span class="hit-links">${hitLinks(h, lang).map(l => `<a href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.title)} ↗</a>`).join('')}</span>
     </article>`;
 const hitsHtml = (lang, lv = 'all') => {
