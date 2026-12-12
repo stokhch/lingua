@@ -9,6 +9,8 @@ import { levelRank } from '../placement.js';
 import { KINDS, SHELVES, shelfOf, formatOf, wordTotal, newWordCount } from '../materials.js';
 import { openMaterialEditor } from './materials.js';
 import { textArt } from '../text-art.js';
+import { LANDMARK_PHOTOS } from '../data/landmark-photos.js';
+import { landmarkPhotoCredit } from '../landmark-photo-credit.js';
 import { VIDEO_KINDS, VIDEO_GROUPS } from '../data/video-kinds.js';
 import { hitLinks } from '../data/hit-links.js';
 import { TRACKS, trackOf } from '../trail.js';
@@ -145,8 +147,19 @@ const booksHtml = lang => `
 // а сам текст (10+ предложений) открывается в читалке с переводом по клику, переводом целиком и пояснениями.
 // В читалку тексты попадают через sightTexts(): у них своя «полка» landmarks, на полках библиотеки они не показываются.
 export const sightTexts = () => (L().LANDMARKS || []).map(s => ({ ...s, topic: s.region, shelf: 'landmarks', kind: 'text', sight: true, art: s.id, gloss: Object.fromEntries((s.words || []).map(([w, t]) => [L().lower(w), t])) }));
+function sightPicture(s) {
+  const illustration = textArt({ art: s.id }, 'card');
+  const photo = LANDMARK_PHOTOS[s.id];
+  if (!photo) return illustration;
+  return `<a class="sight-media" href="#read-${esc(s.id)}" aria-label="${esc(`Открыть текст «${s.ru || s.title}»`)}">
+    ${illustration}
+    <img class="sight-thumbnail" src="img/landmarks/thumbs/${esc(s.id)}.webp" alt="${esc(s.ru || s.title)}" width="480" height="210" loading="lazy" decoding="async">
+  </a>
+  <p class="sight-photo-credit muted" hidden>${landmarkPhotoCredit(photo, 'кадрировано')}</p>`;
+}
+
 const sightCard = (s, lang) => `<article class="book-card sight-card lv-${s.level}" id="sight-${esc(s.id)}">
-      ${textArt({ art: s.id }, 'card')}
+      ${sightPicture(s)}
       <span class="book-meta"><span class="book-genre">${esc(s.region)}</span><span class="lv">${esc(s.level)}</span></span>
       <b lang="${lang}">${esc(s.title)}</b>${s.ru && s.ru !== s.title ? `<span class="book-ru">${esc(s.ru)}</span>` : ''}
       <p>${esc(s.desc)}</p>
@@ -235,6 +248,15 @@ export function renderTexts(main) {
     $('#to-videos') && ($('#to-videos').onclick = () => $('#videos')?.scrollIntoView({ behavior: 'smooth' }));
     $('#to-books') && ($('#to-books').onclick = () => $('#books')?.scrollIntoView({ behavior: 'smooth' }));
     $('#to-sights') && ($('#to-sights').onclick = () => $('#sights')?.scrollIntoView({ behavior: 'smooth' }));
+    $$('.sight-thumbnail', main).forEach(image => {
+      const link = image.parentElement;
+      const show = () => {
+        link.classList.add('has-photo');
+        link.nextElementSibling.hidden = false;
+      };
+      if (image.complete && image.naturalWidth) show();
+      else image.addEventListener('load', show, { once: true });
+    });
     $('#to-hits') && ($('#to-hits').onclick = () => $('#hits')?.scrollIntoView({ behavior: 'smooth' }));
     $$('.to-hit-group').forEach(b => { b.onclick = () => document.getElementById(`hits-${b.dataset.g}`)?.scrollIntoView({ behavior: 'smooth' }); });
     $$('.hit-video', main).forEach(details => {

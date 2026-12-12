@@ -307,6 +307,7 @@ test('Достопримечательности: у каждого языка �
   const sentences = s => s.split(/(?<![0-9IVX])[.!?…](?=["»”]?\s|["»”]?$)/).filter(x => x.trim()).length;
   const { LANDMARK_PHOTOS, PHOTO_LICENSES } = await import('../public/js/data/landmark-photos.js');
   const photoDir = new URL('../public/img/landmarks/', import.meta.url);
+  const thumbDir = new URL('thumbs/', photoDir);
   const ids = new Set();
   for (const lang of ['en', 'tr', 'de', 'el', 'krc']) {
     const { LANDMARKS, LANDMARKS_INTRO } = await import(`../public/js/data/${lang}/landmarks.js`);
@@ -335,6 +336,9 @@ test('Достопримечательности: у каждого языка �
       const webp = readFileSync(new URL(`${s.id}.webp`, photoDir));
       assert.equal(webp.subarray(8, 12).toString(), 'WEBP', s.id);
       assert.ok(webp.length < 90000, s.id);
+      const thumb = readFileSync(new URL(`${s.id}.webp`, thumbDir));
+      assert.equal(thumb.subarray(8, 12).toString(), 'WEBP', s.id);
+      assert.ok(thumb.length <= 26000, s.id);
     }
     // у каждой карточки свой рисунок (ключ — id карточки): во всю ширину карточки и шапкой в читалке
     const { textArt, hasArt } = await import('../public/js/text-art.js');
@@ -348,7 +352,9 @@ test('Достопримечательности: у каждого языка �
     if (lang === 'krc') assert.ok(LANDMARKS.every(s => s.note && /\(\?\)/.test(s.body + JSON.stringify(s.explain))), 'КБ: пометки (?) и примечание');
   }
   assert.deepEqual(new Set(Object.keys(LANDMARK_PHOTOS)), ids);
-  assert.deepEqual(new Set(readdirSync(photoDir)), new Set([...ids].map(id => `${id}.webp`)));
+  const photoFiles = new Set([...ids].map(id => `${id}.webp`));
+  assert.deepEqual(new Set(readdirSync(thumbDir)), photoFiles);
+  assert.deepEqual(new Set(readdirSync(photoDir)), new Set([...photoFiles, 'thumbs']));
 });
 
 test('Фильтр по уровню: у каждого встроенного текста уровень попадает в одну из троп A0–A1, A2, B1, B2–C1', async () => {
