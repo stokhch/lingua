@@ -285,3 +285,8 @@ test('Карачаево-балкарский: предложение не ко�
   }
   assert.match(lookup('барды').translation, /^есть/);
 });
+
+test('Карачаево-балкарский: снеговик — буз акка', () => {
+  for (const t of TEXTS) assert.ok(!/къардан адам/i.test(t.body), t.id);
+  assert.match(lookup('акка').translation, /снеговик/);
+});
