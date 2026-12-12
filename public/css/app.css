@@ -427,11 +427,14 @@ body{background-color:var(--bg);
 .home-stars{position:absolute;inset:0;pointer-events:none}
 .home-stars i{
   position:absolute;left:var(--star-x);top:var(--star-y);width:var(--star-size);aspect-ratio:1;
-  filter:drop-shadow(0 0 4px #f4d98d);opacity:.69;
+  background:radial-gradient(circle,#ffc85c66,#e9a43c28 35%,transparent 71%);opacity:.69;
   animation:home-twinkle 5.8s ease-in-out var(--star-delay) infinite;
 }
+.home-stars i:nth-child(3n){animation-duration:7.4s}
+.home-stars i:nth-child(3n + 1){animation-duration:4.9s}
 .home-stars i::before{
-  content:"";position:absolute;inset:0;background:#fff2c0;
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(circle closest-side,#fff5c7 12%,#ffdc7e 38%,#eab152 82%,#d98d2f);
   clip-path:polygon(50% 0,58% 39%,100% 50%,58% 61%,50% 100%,42% 61%,0 50%,42% 39%);
 }
 @keyframes home-twinkle{
