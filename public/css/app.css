@@ -420,7 +420,7 @@ body{background-color:var(--bg);
   background:#0b241c radial-gradient(ellipse at 42% 0%,#153c2e 0%,#0b241c 65%,#081d17 100%);
 }
 .hero.festive-home::after{
-  content:"";position:absolute;top:0;right:0;width:clamp(144px,20vw,270px);aspect-ratio:620/301;
+  content:"";position:absolute;top:0;right:0;width:clamp(432px,60vw,810px);aspect-ratio:620/301;
   background:url('../img/home-fir-ornaments.webp') no-repeat top right / contain;
   pointer-events:none;
 }
@@ -449,7 +449,7 @@ body{background-color:var(--bg);
     background-position:center,76% center;
   }
   .hero.festive-home{padding-top:25px;padding-bottom:38px}
-  .hero.festive-home::after{width:clamp(102px,31vw,144px)}
+  .hero.festive-home::after{width:clamp(306px,93vw,432px)}
   .festive-home .hero-pic{width:min(60vw,210px)}
   .auth-pic.festive-home{padding-top:36px}
   .auth-icon{width:120px;height:120px}
