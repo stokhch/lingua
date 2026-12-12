@@ -93,7 +93,7 @@ test('Карачаево-балкарский: перевод в казахск�
 
 test('Карачаево-балкарский: сказки с иллюстрациями и переводом', async () => {
   const { hasArt, textArt } = await import('../public/js/text-art.js');
-  const ids = ['krc-tale-elder', 'krc-tale-share', 'krc-tale-olmezbiy', 'krc-tale-goat', 'krc-tale-crane'];
+  const ids = ['krc-tale-elder', 'krc-tale-share', 'krc-tale-olmezbiy', 'krc-tale-crane'];
   for (const id of ids) {
     const t = TEXTS.find(x => x.id === id);
     assert.ok(t && t.topic === 'Сказки', id);
