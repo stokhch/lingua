@@ -370,7 +370,7 @@ export function choice(stage, word, field, answer, head) {
   const right = word[field];
   // посложнее — на один вариант больше и самые похожие обманки
   const opts = shuffle([right, ...distractors(word, field, word.hard ? 5 : 4, { hard: word.hard })]);
-  stage.innerHTML = `${head}<div class="opts">${opts.map((o, k) => `<button class="opt" data-v="${esc(o)}"><i>${k + 1}</i>${esc(o)}</button>`).join('')}</div>
+  stage.innerHTML = `${head}<div class="opts">${opts.map((o, k) => `<button class="opt" data-v="${esc(o)}"><i>${k + 1}</i>${esc(o)}${field === 'w' ? translitHtml(o) : ''}</button>`).join('')}</div>
     <button class="link" id="dunno">Не знаю</button>`;
   $('.say', stage) && ($('.say', stage).onclick = () => speak(word.w, store.state.rate));
   const pick = val => {
