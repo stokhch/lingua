@@ -5,7 +5,7 @@
 export const HITS_INTRO = 'Немецкие хиты с 1984 по 2014 год: Австрия и Германия, рок, поп и хип-хоп. Припевы этих песен знает вся Германия — их поют на стадионах и в караоке.';
 
 export const HITS = [
-  { id: 'de-hit-maenner', yt: 'QvUxi7X6lBg', title: 'Männer', ru: 'Мужчины', artist: 'Herbert Grönemeyer', year: 1984, level: 'B1',
+  { id: 'de-hit-maenner', yt: 'QvUxi7X6lBg', audio: true, title: 'Männer', ru: 'Мужчины', artist: 'Herbert Grönemeyer', year: 1984, level: 'B1',
     desc: 'Прорыв Грёнемайера с альбома «4630 Bochum». Ироничный список того, какие бывают мужчины — и сильные, и ранимые. Почти каждая строка начинается со слова Männer.',
     phrases: [
       { text: 'Wann ist ein Mann ein Mann?', tr: 'Когда мужчина — настоящий мужчина?', note: 'wann — «когда» (в вопросе). Порядок слов в вопросе: вопросительное слово + глагол + подлежащее.' },
@@ -43,7 +43,7 @@ export const HITS = [
     phrases: [
       { text: 'Du bist das Beste, was mir je passiert ist', tr: 'Ты — лучшее, что со мной когда-либо случалось', note: 'das Beste, was… — «лучшее, что…»: после das Beste, das Alles и т. п. ставится was, а не das. je — «когда-либо». passieren в Perfekt с sein: ist passiert.' }
     ] },
-  { id: 'de-hit-haus-am-see', title: 'Haus am See', ru: 'Дом у озера', artist: 'Peter Fox', year: 2008, level: 'B1', yt: 'YN2YT23x6J0',
+  { id: 'de-hit-haus-am-see', title: 'Haus am See', ru: 'Дом у озера', artist: 'Peter Fox', year: 2008, level: 'B1', appleVideo: 'https://music.apple.com/de/music-video/haus-am-see/338315139',
     desc: 'Сольный хит берлинца Петера Фокса (группа Seeed) с альбома «Stadtaffe». Мечта о простой жизни: уехать, вернуться и жить в доме у озера с большой семьёй.',
     phrases: [
       { text: 'Und am Ende der Straße steht ein Haus am See', tr: 'А в конце улицы стоит дом у озера', note: 'am Ende der Straße — «в конце улицы» (der Straße — родительный падеж). am See = an dem See: der See — «озеро», а die See — «море».' }
@@ -68,7 +68,7 @@ export const HIT_GROUPS = [{
   id: 'at', title: 'Песни Австрии',
   intro: 'Austropop и не только: песни, которые в Австрии знает каждый. Многие из них на диалекте — рядом показано, как это сказать на обычном немецком.',
   hits: [
-    { id: 'de-at-schifoan', yt: '2yrnAewUAU4', title: 'Schifoan', ru: 'Кататься на лыжах', artist: 'Wolfgang Ambros', year: 1976, level: 'B1',
+    { id: 'de-at-schifoan', yt: '2yrnAewUAU4', audio: true, title: 'Schifoan', ru: 'Кататься на лыжах', artist: 'Wolfgang Ambros', year: 1976, level: 'B1',
       desc: 'Неофициальный гимн австрийских горнолыжников: о радости съехать с горы по свежему снегу. Каждую зиму звучит на всех курортах Альп.',
       phrases: [
         { text: 'Schifoan', tr: 'Кататься на лыжах', note: 'Диалектное произношение слова Skifahren: sch вместо s, oa вместо ah. В песне ещё есть слово leiwand — по-венски «классный, отличный».' }
@@ -78,7 +78,7 @@ export const HIT_GROUPS = [{
       phrases: [
         { text: 'Drah di net um', tr: 'Не оборачивайся', note: 'Венский диалект: на литературном немецком — Dreh dich nicht um. drah = dreh, di = dich, net = nicht. Sich umdrehen — «оборачиваться».' }
       ] },
-    { id: 'de-at-new-york', yt: '6TYP2i47kQ8', title: 'Ich war noch niemals in New York', ru: 'Я никогда не был в Нью-Йорке', artist: 'Udo Jürgens', year: 1982, level: 'A2',
+    { id: 'de-at-new-york', yt: '6TYP2i47kQ8', audio: true, appleVideo: 'https://music.apple.com/at/music-video/ich-war-noch-niemals-in-new-york/1180208930', title: 'Ich war noch niemals in New York', ru: 'Я никогда не был в Нью-Йорке', artist: 'Udo Jürgens', year: 1982, level: 'A2',
       desc: 'Песня каринтийца Удо Юргенса о мужчине, который вышел за сигаретами и вдруг задумался о несбывшихся мечтах. По его песням поставили мюзикл и сняли фильм с тем же названием.',
       phrases: [
         { text: 'Ich war noch niemals in New York', tr: 'Я никогда ещё не был в Нью-Йорке', note: 'noch niemals — «ещё ни разу». war — прошедшее время Präteritum от sein: с глаголом sein так говорят и в разговоре.' }
@@ -98,22 +98,22 @@ export const HIT_GROUPS = [{
       phrases: [
         { text: 'I Am from Austria', tr: 'Я из Австрии', note: 'Название по-английски, а сама песня — на венском немецком. Austria — латинское и английское имя Австрии, по-немецки Österreich.' }
       ] },
-    { id: 'de-at-weit-weg', yt: 'PF3tGEp9dkc', title: 'Weit, weit weg', ru: 'Далеко-далеко', artist: 'Hubert von Goisern', year: 1994, level: 'A2',
+    { id: 'de-at-weit-weg', yt: 'PF3tGEp9dkc', audio: true, title: 'Weit, weit weg', ru: 'Далеко-далеко', artist: 'Hubert von Goisern', year: 1994, level: 'A2',
       desc: 'Тихая песня о тоске по любимому человеку, который далеко, от музыканта из Бад-Гойзерна, который соединяет альпийскую народную музыку с роком. Одна из самых любимых баллад Австрии.',
       phrases: [
         { text: 'Weit, weit weg', tr: 'Далеко-далеко', note: 'weit — «далеко, широко», weg — «прочь, далеко». Повтор слова усиливает смысл, как в русском «далеко-далеко».' }
       ] },
-    { id: 'de-at-ich-lebe', yt: 'rbXquND1x_A', title: 'Ich lebe', ru: 'Я живу', artist: 'Christina Stürmer', year: 2003, level: 'A2',
+    { id: 'de-at-ich-lebe', yt: '6zkIkpBP1hM', title: 'Ich lebe', ru: 'Я живу', artist: 'Christina Stürmer', year: 2003, level: 'A2',
       desc: 'Дебютный сингл певицы, которая заняла второе место в телешоу «Starmania». Песня стала № 1 в Австрии, а сама Штурмер стала самой успешной австрийской поп-певицей своего поколения.',
       phrases: [
         { text: 'Ich lebe', tr: 'Я живу', note: 'Простое настоящее время: ich lebe, du lebst, er lebt. Песня написана на литературном немецком — её легко понять уже на A2.' }
       ] },
-    { id: 'de-at-bologna', yt: 'sBPgpqjd9y0', title: 'Bologna', ru: 'Болонья', artist: 'Wanda', year: 2014, level: 'B1',
+    { id: 'de-at-bologna', yt: 'sBPgpqjd9y0', audio: true, appleVideo: 'https://music.apple.com/at/music-video/bologna-live/1444339531', title: 'Bologna', ru: 'Болонья', artist: 'Wanda', year: 2014, level: 'B1',
       desc: 'Хит венской группы Wanda, вернувшей моду на Austropop. Весёлая, немного хаотичная песня с итальянскими словечками — её хором подпевают на всех концертах группы.',
       phrases: [
         { text: 'Amore', tr: 'Любовь (итал.)', note: 'Итальянское слово — визитная карточка группы Wanda, оно звучит во многих их песнях. По-немецки — die Liebe.' }
       ] },
-    { id: 'de-at-ham-kummst', yt: 'zB62P0nqWHI', title: 'Ham kummst', ru: 'Придёшь домой', artist: 'Seiler und Speer', year: 2015, level: 'B2',
+    { id: 'de-at-ham-kummst', yt: 'zB62P0nqWHI', audio: true, title: 'Ham kummst', ru: 'Придёшь домой', artist: 'Seiler und Speer', year: 2015, level: 'B2',
       desc: 'Дуэт комиков Кристофера Зайлера и Бернхарда Шпеера спел её на нижнеавстрийском диалекте, и песня стала одним из самых больших австрийских хитов 2015 года.',
       phrases: [
         { text: 'Ham kummst', tr: 'Придёшь домой', note: 'Диалект Нижней Австрии: на литературном немецком — Heim kommst (du). ham = heim («домой»), kummst = kommst.' }

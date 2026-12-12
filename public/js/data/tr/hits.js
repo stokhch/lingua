@@ -5,7 +5,7 @@
 export const HITS_INTRO = 'Турецкая эстрада и рок с 1982 по 2009 год: Сезен Аксу, Барыш Манчо, Таркан и другие. В названиях много удвоений и суффиксов — разбираем их на карточках.';
 
 export const HITS = [
-  { id: 'tr-hit-firuze', title: 'Firuze', ru: 'Фирузе (бирюза)', artist: 'Sezen Aksu', year: 1982, level: 'A2', yt: 'EO4r_SV6bbA',
+  { id: 'tr-hit-firuze', title: 'Firuze', ru: 'Фирузе (бирюза)', artist: 'Sezen Aksu', year: 1982, level: 'A2', yt: 'EO4r_SV6bbA', audio: true,
     desc: 'Одна из первых больших песен Сезен Аксу — «королевы турецкой эстрады». Нежная песня, обращённая к девочке по имени Фирузе.',
     phrases: [
       { text: 'Firuze', tr: 'Бирюза; женское имя', note: 'Слово пришло из персидского. Как и многие названия камней и цветов, стало именем: Firuze, Zümrüt (изумруд), Gül (роза).' }
@@ -16,7 +16,7 @@ export const HITS = [
       { text: 'ele güne karşı', tr: 'у всех на виду, наперекор людям', note: 'Устойчивое выражение: el — «чужие люди», gün — «день», karşı — «против, напротив». el-e gün-e — дательный падеж.' },
       { text: 'yapayalnız', tr: 'совсем один, одинёшенек', note: 'Усилительное удвоение: от yalnız («один») берётся первый слог с вставкой -p-: yapa-yalnız. Так же: bembeyaz (белоснежный), kapkara (чёрный-пречёрный).' }
     ] },
-  { id: 'tr-hit-gulpembe', title: 'Gülpembe', ru: 'Гюльпембе (розово-розовая)', artist: 'Barış Manço', year: 1985, level: 'A2', yt: 'uARe3mS0QOE',
+  { id: 'tr-hit-gulpembe', title: 'Gülpembe', ru: 'Гюльпембе (розово-розовая)', artist: 'Barış Manço', year: 1985, level: 'A2', yt: 'CnfCUIvIXYc',
     desc: 'Песня Барыша Манчо с альбома «Değmesin Yağlı Boya». Нежная и грустная песня о любимом пожилом человеке — по известной версии, о бабушке Манчо. Её знает каждый турок.',
     phrases: [
       { text: 'Gülpembe', tr: 'Гюльпембе — «нежно-розовая»', note: 'gül — «роза», pembe — «розовый»: gülpembe — цвет розы. Стало женским именем.' }

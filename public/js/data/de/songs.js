@@ -167,7 +167,7 @@ Das Lied erzählt von der Liebe. Zwei Menschen tanzen die ganze Nacht und werden
 Das ist ein Schlager. Schlager sind fröhliche deutsche Lieder mit einfacher Musik. Man singt sie auf Festen und auf Hochzeiten. Fast jeder Deutsche kennt „Atemlos“.`
   },
   {
-    id: 'de-song-lorelei', yt: 'arxRExX_VEM', art: 'de-lorelei', set: 'song_de_lorelei', level: 'B1', shelf: 'songs', topic: 'Песни', kind: 'song',
+    id: 'de-song-lorelei', yt: 'arxRExX_VEM', audio: true, art: 'de-lorelei', set: 'song_de_lorelei', level: 'B1', shelf: 'songs', topic: 'Песни', kind: 'song',
     title: 'Die Lorelei',
     note: 'Стихотворение Генриха Гейне (1824), песня Фридриха Зильхера (1837) — давно общественное достояние, первая строфа приведена полностью. Разбор: ich weiß nicht, was soll es bedeuten — не знаю, что это значит, dass ich so traurig bin — что мне так грустно, ein Märchen aus alten Zeiten — сказка давних времён, das kommt mir nicht aus dem Sinn — не идёт у меня из головы.',
     summary: 'Поэту грустно, и он не знает почему: из головы не идёт старая сказка. Вечер, прохладный воздух, тихо течёт Рейн, вершина горы горит в закатном солнце. Наверху, на скале, сидит прекрасная девушка, расчёсывает золотые волосы золотым гребнем и поёт удивительную песню. Лодочник внизу слушает её, забывает о скалах и смотрит только вверх — и волны поглощают и лодку, и лодочника. Так своим пением сделала Лорелея. Скала Лорелей действительно стоит над узким опасным местом Рейна, и песню Гейне и Зильхера знает каждый немец (пересказ для Лингвы).',
@@ -315,7 +315,7 @@ Damals gab es kein einiges Deutschland. Es gab viele kleine Länder. Der Dichter
 Heute ist nur die dritte Strophe die Hymne von Deutschland. Man singt sie bei Festen und vor Fußballspielen.`
   },
   {
-    id: 'de-song-lilimarleen', yt: 'KIc9kddJT6M', art: 'de-lilimarleen', set: 'song_de_lilimarleen', level: 'B1', shelf: 'songs', topic: 'Песни', kind: 'song',
+    id: 'de-song-lilimarleen', yt: 'KIc9kddJT6M', audio: true, art: 'de-lilimarleen', set: 'song_de_lilimarleen', level: 'B1', shelf: 'songs', topic: 'Песни', kind: 'song',
     title: 'Lili Marleen',
     note: 'Песня на стихи Ханса Ляйпа (1915), музыка Норберта Шульце (1938), первая исполнительница — Лале Андерсен. В начале — первые две строки (короткая цитата). Разбор: vor der Kaserne — перед казармой, vor dem großen Tor — перед большими воротами, stand eine Laterne — стоял фонарь, und steht sie noch davor — и стоит он там до сих пор. Полный текст — по ссылке.',
     summary: 'Перед казармой у больших ворот стоит фонарь. Под ним солдат встречался со своей девушкой Лили Марлен, и их тени сливались в одну. Теперь его зовут на службу, и он вспоминает её шаги и голос; если с ним что-то случится, кто будет стоять под фонарём с Лили Марлен? Ханс Ляйп написал стихи в 1915 году, в Первую мировую войну. Во Вторую мировую песню каждый вечер передавало радио, и её любили солдаты по обе стороны фронта — она звучала и по-немецки, и по-английски, и по-русски. Марлен Дитрих сделала её всемирно известной (пересказ для Лингвы).',
