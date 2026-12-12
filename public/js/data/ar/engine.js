@@ -119,7 +119,8 @@ export function translitRu(text) {
       continue;
     }
     if (ch === 'y') {
-      if (nx && RU_SOFT[nx] && nx !== 'i' && nx !== 'ī') { out += RU_SOFT[nx]; i++; } else out += 'й';
+      const afterCons = i > 0 && /[a-zḥṣḍṭẓ]/.test(lat[i - 1]) && !/[aiuāīūy]/.test(lat[i - 1]); // abyaḍ → абьяд
+      if (nx && RU_SOFT[nx] && nx !== 'i' && nx !== 'ī') { out += (afterCons ? 'ь' : '') + RU_SOFT[nx]; i++; } else out += 'й';
       continue;
     }
     if (ch === 'w' && !(nx && RU_SOFT[nx]) && nx !== 'w') { out += 'у'; continue; } // yawm → яум, но walad → валяд
