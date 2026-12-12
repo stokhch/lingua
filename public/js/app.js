@@ -370,6 +370,12 @@ function pimSings(pic, mood) {
 }
 
 // ---------- Главная ----------
+const HOME_STARS = [
+  [8, 17, 12, 0], [13, 64, 6, 2.8], [21, 30, 8, 1.3], [28, 87, 7, 3.9],
+  [37, 10, 9, 4.6], [51, 79, 6, 2.1], [61, 16, 8, 3.5], [71, 67, 7, 0.9],
+  [76, 32, 13, 2.6], [83, 81, 8, 1.8], [90, 13, 7, 4.3], [95, 55, 9, 3.2]
+];
+
 function renderHome(main) {
   const plan = dayPlanHtml(); // первым: награды за выполненные задания должны попасть в счётчики ниже
   const s = store.state, c = G.counts(), lv = G.levelInfo(), tx = G.todayXp();
@@ -382,6 +388,7 @@ function renderHome(main) {
   const R = 70, CIRC = 2 * Math.PI * R;
   main.innerHTML = `${levelUpBanner()}
   <section class="hero festive-home">
+    <div class="home-stars" aria-hidden="true">${HOME_STARS.map(([x, y, size, delay]) => `<i style="--star-x:${x}%;--star-y:${y}%;--star-size:${size}px;--star-delay:-${delay}s"></i>`).join('')}</div>
     <div class="hero-pic pim-${pim.state}" role="button" tabindex="0" title="Нажмите — Кирпи споёт песенку" aria-label="Ёжик Кирпи: нажмите, чтобы он спел песенку">
       <svg class="ring" viewBox="0 0 180 180" aria-hidden="true"><circle cx="90" cy="90" r="${R}" class="ring-bg"/><circle cx="90" cy="90" r="${R}" class="ring-fg" stroke-dasharray="${CIRC}" stroke-dashoffset="${CIRC * (1 - goalPct / 100)}"/></svg>
       ${mascot(mood, 150)}${pim.state === 'hungry' || pim.state === 'starving' ? '<span class="rumble" aria-hidden="true">урр…</span>' : ''}

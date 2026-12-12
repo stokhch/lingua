@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lookup, translit, plain, bare, fold, DICT, SETS, SET_INFO } from '../public/js/data/ar/dictionary.js';
 import { TEXTS } from '../public/js/data/ar/texts.js';
+import { LANDMARKS } from '../public/js/data/ar/landmarks.js';
 import { PHRASES } from '../public/js/data/ar/phrases.js';
 import { ALL_LESSONS, COURSES } from '../public/js/data/ar/grammar.js';
 import { LETTERS } from '../public/js/data/ar/engine.js';
@@ -41,7 +42,7 @@ test('Арабский: слитные частицы, окончания и ф�
 
 test('Арабский: все слова в текстах и фразах переводятся по клику', () => {
   const missing = new Set();
-  for (const body of [...TEXTS.map(t => t.body), ...PHRASES.map(p => p.en)]) for (const tok of body.match(TOKEN)) {
+  for (const body of [...[...TEXTS, ...LANDMARKS].map(t => t.body), ...PHRASES.map(p => p.en)]) for (const tok of body.match(TOKEN)) {
     if (!lookup(tok).translation) missing.add(tok);
   }
   assert.deepEqual([...missing], []);

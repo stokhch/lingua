@@ -36,6 +36,7 @@ import * as enSights from './data/en/landmarks.js';
 import * as trSights from './data/tr/landmarks.js';
 import * as deSights from './data/de/landmarks.js';
 import * as elSights from './data/el/landmarks.js';
+import * as arSights from './data/ar/landmarks.js';
 import * as krcSights from './data/krc/landmarks.js';
 import { krcToTurkish, krcToKazakh } from './data/krc/translit.js';
 import * as elDict from './data/el/dictionary.js';
@@ -136,7 +137,8 @@ export const LANGS = {
     lower: arDict.lower, plain: arDict.bare, translit: arDict.translit, coForm: arDict.bare, same: (a, b) => arDict.bare(a) === arDict.bare(b),
     DICT: arDict.DICT, SETS: arDict.SETS, SET_INFO: arDict.SET_INFO, lemma: arDict.lemma, lookup: arDict.lookup,
     TEXTS: arTexts, COURSES: arCourses, ALL_LESSONS: arLessons, PHRASES: arPhrases,
-    ...books(arBooks)
+    ...books(arBooks),
+    ...sights(arSights)
   },
   // Карачаево-балкарский: кириллица, своего голоса синтеза речи нет — читает казахский голос (близкий тюркский язык)
   // по переводу в казахскую кириллицу (къ → қ, ё → ө…); если казахского нет — турецкий (ttsFallback). Онлайн-переводчик его не знает.

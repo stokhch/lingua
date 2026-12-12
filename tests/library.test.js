@@ -71,7 +71,7 @@ test('Иллюстрации к материалам: у каждого art ес
     assert.ok(!/id="(\w+)"/.test(textArt(t, 'thumb').replace(/id="\w+t"/g, '')), 'id в полоске с суффиксом');
   }
   const sights = [];
-  for (const lang of ['en', 'tr', 'de', 'el', 'krc']) sights.push(...(await import(`../public/js/data/${lang}/landmarks.js`)).LANDMARKS);
+  for (const lang of ['en', 'tr', 'de', 'el', 'krc', 'ar']) sights.push(...(await import(`../public/js/data/${lang}/landmarks.js`)).LANDMARKS);
   for (const k of ART_KEYS) assert.ok(used.some(t => t.art === k) || sights.some(s => s.id === k), `рисунок ${k} не используется`);
   assert.equal(textArt({ art: 'нет-такого' }), '');
 });
@@ -309,13 +309,17 @@ test('Достопримечательности: у каждого языка �
   const photoDir = new URL('../public/img/landmarks/', import.meta.url);
   const thumbDir = new URL('thumbs/', photoDir);
   const ids = new Set();
-  for (const lang of ['en', 'tr', 'de', 'el', 'krc']) {
+  for (const lang of ['en', 'tr', 'de', 'el', 'krc', 'ar']) {
     const { LANDMARKS, LANDMARKS_INTRO } = await import(`../public/js/data/${lang}/landmarks.js`);
     const { TEXTS } = await import(lang === 'en' ? '../public/js/data/texts.js' : `../public/js/data/${lang}/texts.js`);
     const dict = await import(lang === 'en' ? '../public/js/data/dictionary.js' : `../public/js/data/${lang}/dictionary.js`);
     const lower = dict.lower || (x => x.toLowerCase());
     const textIds = new Set(TEXTS.map(t => t.id));
     assert.ok(LANDMARKS.length >= (lang === 'de' ? 19 : 10), lang);
+    if (lang === 'ar') {
+      assert.equal(LANDMARKS.length, 10);
+      assert.equal(new Set(LANDMARKS.map(s => s.region.split(', ').at(-1))).size, 10);
+    }
     assert.ok(LANDMARKS_INTRO, lang);
     for (const s of LANDMARKS) {
       assert.match(s.id, new RegExp(`^sight-${lang}-`), s.id);
