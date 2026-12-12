@@ -259,3 +259,15 @@ test('Карачаево-балкарский: «на улице» — эшик�
   for (const t of TEXTS) assert.ok(!/[Тт]ыш(ында|ына)/.test(t.body), t.id);
   assert.match(lookup('эшикде').translation, /на улице/);
 });
+
+test('Карачаево-балкарский: салады — «класть», а не «труп»; «Шорпа» с переводом', () => {
+  for (const w of ['салады', 'саладыла', 'саласа']) assert.equal(lookup(w).word, 'салыргъа', w);
+  const t = TEXTS.find(x => x.id === 'krc-shorpa');
+  assert.equal(t.translation.split('\n\n').length, t.body.split('\n\n').length);
+  assert.match(t.body, /Аш болсун!/);
+});
+
+test('Карачаево-балкарский: на санках катаются — чана бла учадыла', () => {
+  for (const t of TEXTS) assert.ok(!/чана бла ойна/.test(t.body), t.id);
+  assert.match(lookup('учадыла').translation, /кататься/);
+});
