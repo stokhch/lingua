@@ -350,18 +350,6 @@ function taleKrcOlmezbiy() {
   <g transform="translate(520 176)"><path d="M-40 -10q20 -30 40 -26q20 -4 40 26q-20 -10 -40 -6q-20 -4 -40 6z" fill="#2a2030"/><circle cx="0" cy="-30" r="9" fill="#2a2030"/><path d="M8 -30l10 4l-10 3z" fill="#f3b02a"/></g>`;
 }
 
-// Коза и волк: сакля в горах, козлята в окне, волк за камнем
-function taleKrcGoat() {
-  return `<defs>${sky('kG', [[0, '#9ccff0'], [1, '#f0f8fb']])}</defs>
-  <rect width="${W}" height="${H}" fill="url(#kG)"/>${sun(80, 50, 18)}${cloud(300, 40, .9)}
-  ${range(200)}${hills(206, '#7cb85a', 18)}<rect x="0" y="224" width="${W}" height="56" fill="#6aa84f"/>
-  ${saklya(300, 232, 1.4)}
-  ${[0, 1, 2].map(i => `<g transform="translate(${331 + i * 6} ${194})"><circle r="4" fill="#f2efe8"/><circle cx="1.5" cy="-1" r="1" fill="#222"/></g>`).join('')}
-  ${goat(150, 258, 1.4)}
-  <path d="M470 250q-4 -40 40 -46q46 -4 54 40z" fill="#8a8a8a"/><path d="M480 246q10 -30 40 -32" stroke="#a8a8a8" stroke-width="3" fill="none"/>
-  <g transform="translate(470 214)"><path d="M0 0q14 -18 34 -10l12 4l-12 10q-14 8 -34 -4z" fill="#6c7580"/><path d="M14 -12l4 -12l6 10z" fill="#545c66"/><circle cx="30" cy="-6" r="1.8" fill="#fff"/></g>`;
-}
-
 // Лиса и журавль: плоское блюдо и высокий кувшин
 function taleKrcCrane() {
   return `<defs>${sky('kC', [[0, '#f3dcae'], [1, '#e8c48a']])}</defs>
@@ -997,7 +985,6 @@ const ART = {
   'tale-krc-elder': { draw: taleKrcElder, label: 'Старик и юноша у аула под горами, на старой дороге взошла пшеница' },
   'tale-krc-share': { draw: taleKrcShare, label: 'Медведь, волк с красной головой и лиса делят добычу на поляне' },
   'tale-krc-olmezbiy': { draw: taleKrcOlmezbiy, label: 'Князь Ёлмезбий едет на закат, на скале огромная птица' },
-  'tale-krc-goat': { draw: taleKrcGoat, label: 'Коза у сакли в горах, козлята в окне, волк прячется за камнем' },
   'tale-krc-crane': { draw: taleKrcCrane, label: 'Лиса у плоского блюда и журавль у высокого кувшина' },
   'song-twinkle': { draw: songTwinkle, label: 'Большая мерцающая звезда над спящим домом, путник с фонарём' },
   'song-farm': { draw: songFarm, label: 'Ферма: красный амбар, корова, свинья, овца, утка и лошадь' },
