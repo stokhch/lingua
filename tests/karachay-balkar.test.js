@@ -265,6 +265,8 @@ test('Карачаево-балкарский: салады — «класть»
   const t = TEXTS.find(x => x.id === 'krc-shorpa');
   assert.equal(t.translation.split('\n\n').length, t.body.split('\n\n').length);
   assert.match(t.body, /Аш болсун!/);
+  assert.match(t.body, /туз атады/);
+  assert.match(lookup('атады').translation, /солить/);
 });
 
 test('Карачаево-балкарский: на санках катаются — чана бла учадыла', () => {
