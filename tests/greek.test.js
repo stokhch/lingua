@@ -150,3 +150,14 @@ test('Греческий: тренировка ΠΕΓΠ — тексты с пе
     assert.ok(!seen.has(ex.q), `повтор: ${ex.q}`); seen.add(ex.q);
   }
 });
+
+test('Греческий: тропа начинается с букв, у слов есть чтение русскими буквами', async () => {
+  const { translitRu, LETTER_NAMES } = await import('../public/js/data/el/reading.js');
+  const cases = { 'νερό': 'нэро́', 'βιβλίο': 'вивли́о', 'ευχαριστώ': 'эфхаристо́', 'αύριο': 'а́врио', 'μπαμπάς': 'бамба́с', 'ντομάτα': 'дома́та', 'τσάι': 'ца́и', 'και': 'кэ', 'γεια': 'я', 'ψωμί': 'псоми́', 'οικογένεια': 'икое́ния' };
+  for (const [w, ru] of Object.entries(cases)) assert.equal(translitRu(w), ru, w);
+  for (const ch of 'αβγδεζηθικλμνξοπρστυφχψω') assert.ok(LETTER_NAMES[ch] && LETTER_NAMES[ch.toUpperCase()], ch);
+  const start = ALL_LESSONS.filter(l => l.start);
+  assert.equal(ALL_LESSONS[0].id, 'el-letters-1');
+  for (const ch of 'αβγδεζηθικλμνξοπρστυφχψω') assert.ok(start.slice(0, 3).some(l => l.title.includes(ch)), ch);
+  for (const w of SETS.easy) assert.ok(DICT.get(w), w);
+});

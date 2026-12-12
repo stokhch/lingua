@@ -52,6 +52,7 @@ import * as arDict from './data/ar/dictionary.js';
 import { TEXTS as arTexts } from './data/ar/texts.js';
 import { COURSES as arCourses, ALL_LESSONS as arLessons } from './data/ar/grammar.js';
 import { PHRASES as arPhrases } from './data/ar/phrases.js';
+import { translitRu as elTranslitRu, LETTER_NAMES as EL_LETTER_NAMES } from './data/el/reading.js';
 import { LETTERS as AR_LETTERS, translitRu as arTranslitRu, LETTER_NAMES as AR_LETTER_NAMES } from './data/ar/engine.js';
 
 // Греческие буквы, включая буквы с ударением (тонос) и диерезисом
@@ -117,8 +118,8 @@ export const LANGS = {
     tts: 'el-GR', voiceRe: /^el/i, preferVoice: /el[-_]GR/i,
     letters: EL_LETTERS, tokenRe: new RegExp(`[${EL_LETTERS}’'-]+`, 'g'),
     extraKeys: [...'αβγδεζηθικλμνξοπρσςτυφχψω', '´'], fullKeys: true,
-    sample: 'ταξίδι', sampleTr: 'μήλο;яблоко', firstSet: 'start',
-    lower: elDict.lower, plain: elDict.plain,
+    sample: 'ταξίδι', sampleTr: 'μήλο;яблоко', firstSet: 'easy', START_TITLE: 'Буквы и звуки',
+    lower: elDict.lower, plain: elDict.plain, translitRu: elTranslitRu, letterNames: EL_LETTER_NAMES,
     DICT: elDict.DICT, SETS: elDict.SETS, SET_INFO: elDict.SET_INFO, lemma: elDict.lemma, lookup: elDict.lookup,
     TEXTS: elTexts, COURSES: elCourses, ALL_LESSONS: elLessons, PHRASES: elPhrases,
     ...videos(elVideos),
@@ -183,9 +184,9 @@ export const same = (a, b) => (L().same || ((x, y) => x === y))(a, b);
 // Чтение слова под ним. Если у языка есть транскрипция русскими буквами (арабский), показываем её, а латиницу — в подсказке.
 const attrSafe = t => String(t).replace(/[<>&"]/g, '');
 export const translitHtml = w => {
-  const t = L().translit?.(w); if (!t) return '';
-  const ru = L().translitRu?.(w);
-  return ru ? `<small class="translit" dir="ltr" title="${attrSafe(t)}">[${attrSafe(ru)}]</small>` : `<small class="translit" dir="ltr">${attrSafe(t)}</small>`;
+  const t = L().translit?.(w), ru = L().translitRu?.(w);
+  if (ru) return `<small class="translit" dir="ltr"${t ? ` title="${attrSafe(t)}"` : ''}>[${attrSafe(ru)}]</small>`;
+  return t ? `<small class="translit" dir="ltr">${attrSafe(t)}</small>` : '';
 };
 // Направление письма изучаемого языка: атрибут dir для блоков с текстом на нём
 export const dirAttr = () => L().dir ? ` dir="${L().dir}"` : '';

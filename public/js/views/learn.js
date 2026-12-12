@@ -137,7 +137,7 @@ export function renderReader(main, id) {
     if (res.word) looked.add(lower(res.word));
     const have = G.getWord(res.word);
     $('.pop-head b', pop).textContent = res.word;
-    if (L().translit && res.word) $('.pop-head b', pop).insertAdjacentHTML('afterend', translitHtml(res.word));
+    if ((L().translit || L().translitRu) && res.word) $('.pop-head b', pop).insertAdjacentHTML('afterend', translitHtml(res.word));
     $('.pop-body', pop).classList.remove('muted');
     $('.pop-body', pop).innerHTML = have
       ? `<p class="tr">${esc(have.t)}</p><p class="muted">${icon('check')} Уже в словаре · ${G.STATUS_LABEL[G.wordStatus(have)]}</p>${have.known ? '<button type="button" class="btn small ghost unknow-have">Вернуть в изучение</button>' : '<button type="button" class="btn small ghost know-have">Я это уже знаю</button>'}`
@@ -272,8 +272,10 @@ function sayTheory(box) {
   const els = $$('b, i', box).filter(el => !el.children.length && own.test(el.textContent.trim()));
   if (!els.length) return;
   for (const el of els) {
-    const text = el.textContent.trim(), plain = text.replace(/[\u064B-\u0652\u0640]/g, '');
-    el.dataset.say = plain.length === 1 && names[plain] ? names[plain] : text;
+    // отдельные буквы («ب», «Α α», «Σ σ ς», «ب ت ث») произносятся названиями, слова — как написаны
+    const text = el.textContent.trim(), parts = text.replace(/[\u064B-\u0652\u0640]/g, '').split(/\s+/);
+    const letterNames = parts.every(p => p.length === 1 && names[p]) ? [...new Set(parts.map(p => names[p]))] : null;
+    el.dataset.say = letterNames ? letterNames.join(', ') : text;
     el.classList.add('say-it'); el.setAttribute('role', 'button'); el.tabIndex = 0;
     el.title = 'Прослушать';
   }

@@ -5,6 +5,7 @@ import { EXAM_RAW, EXAM_INFO } from './exam-sets.js';
 import { LIBRARY_WORDS, LIBRARY_FORMS, SONG_SETS, MYTH_SET } from './library/index.js';
 
 export const SET_INFO = {
+  easy: { title: 'Простые слова', icon: 'core', level: 'A1', desc: 'Мама, дом, вода, хлеб — короткие слова для первого чтения' },
   start: { title: 'Первые слова', icon: 'core', desc: 'Приветствия и вежливость — с них начинаем' },
   numbers: { title: 'Числа и деньги', icon: 'time', desc: 'От нуля до миллиона, цены' },
   core: { title: 'Базовые слова', icon: 'core', desc: 'Местоимения, артикли, связки, вопросы' },
