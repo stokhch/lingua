@@ -11,6 +11,31 @@ import { SONG_SETS, WORDS as SONG_WORDS } from './songs.js';
 import { LIBRARY_WORDS, LIBRARY_FORMS } from './library/index.js';
 
 const RAW = {
+// Самые простые слова — короткие и наглядные, сразу после уроков про буквы и чтение (переводы те же, что в тематических наборах)
+easy: `das Haus|дом|Häuser
+das Wasser|вода
+das Brot|хлеб|Brote
+die Milch|молоко
+die Katze|кошка|Katzen
+der Hund|собака|Hunde
+das Buch|книга|Bücher
+der Apfel|яблоко|Äpfel
+das Kind|ребёнок|Kinder
+die Sonne|солнце
+der Tisch|стол|Tische
+das Auto|машина|Autos
+die Schule|школа|Schulen
+der Käse|сыр
+der Tag|день|Tage
+die Nacht|ночь|Nächte
+der Mann|мужчина; муж|Männer
+die Frau|женщина; жена; госпожа|Frauen
+der Ball|мяч|Bälle
+der Baum|дерево|Bäume
+der Fisch|рыба|Fische
+die Tür|дверь|Türen
+der Tee|чай
+das Ei|яйцо|Eier`,
 start: `hallo|привет, здравствуйте
 guten Morgen|доброе утро
 guten Tag|добрый день, здравствуйте
@@ -868,6 +893,7 @@ der Weg|тропа, путь`
 };
 
 export const SET_INFO = {
+  easy: { title: 'Простые слова', icon: 'core', level: 'A1', desc: 'Дом, вода, хлеб, кошка — короткие слова для первого чтения' },
   start: { title: 'Первые слова', icon: 'core', desc: 'Приветствия и вежливость — с них начинаем' },
   numbers: { title: 'Числа и деньги', icon: 'time', desc: 'От нуля до миллиона, цены' },
   core: { title: 'Базовые слова', icon: 'core', desc: 'Местоимения, артикли, предлоги, вопросы' },

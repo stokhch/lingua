@@ -268,12 +268,12 @@ export function courseCard(c, lessons, g, mine) {
 function sayTheory(box) {
   const { letters, letterNames, tts } = L();
   if (!box || !tts || !letters || !letterNames) return; // пока только арабский: у других языков в <b> бывает и русский текст
-  const own = new RegExp(`^[${letters}\\s\u0640ـ]+$`), names = letterNames || {};
+  const own = new RegExp(`^[${letters}\\s,\u0640ـ]+$`), names = letterNames || {};
   const els = $$('b, i', box).filter(el => !el.children.length && own.test(el.textContent.trim()));
   if (!els.length) return;
   for (const el of els) {
     // отдельные буквы («ب», «Α α», «Σ σ ς», «ب ت ث») произносятся названиями, слова — как написаны
-    const text = el.textContent.trim(), parts = text.replace(/[\u064B-\u0652\u0640]/g, '').split(/\s+/);
+    const text = el.textContent.trim(), parts = text.replace(/[\u064B-\u0652\u0640]/g, '').split(/[\s,]+/).filter(Boolean);
     const letterNames = parts.every(p => p.length === 1 && names[p]) ? [...new Set(parts.map(p => names[p]))] : null;
     el.dataset.say = letterNames ? letterNames.join(', ') : text;
     el.classList.add('say-it'); el.setAttribute('role', 'button'); el.tabIndex = 0;
