@@ -1145,8 +1145,9 @@ a.pill{text-decoration:none;color:inherit}.top a.pill:hover{background:rgba(255,
 .hit-meta{display:flex;align-items:center;gap:8px}.hit-year{font-size:13px;font-weight:800;color:var(--muted)}
 .hit-card b{font-size:18px;line-height:1.2}.hit-artist{font-weight:700;font-size:15px}
 .hit-card>p{margin:4px 0 0;font-size:15px;opacity:.85}
-.hit-phrases{margin-top:6px;border-radius:12px;background:var(--bg2)}
-.hit-phrases summary{cursor:pointer;padding:8px 12px;font-weight:800;font-size:14px}.hit-phrases summary i{font-style:normal;color:var(--muted)}
+.hit-phrases,.hit-video{margin-top:6px;border-radius:12px;background:var(--bg2)}
+.hit-phrases summary,.hit-video summary{cursor:pointer;padding:8px 12px;font-weight:800;font-size:14px}.hit-phrases summary i{font-style:normal;color:var(--muted)}
+.hit-player .video{margin:0}
 .hit-phrases ul{list-style:none;margin:0;padding:0 12px 10px;display:grid;gap:10px}
 .hit-phrases li{display:grid;gap:2px}.hit-phrases q{font-weight:800;font-style:italic}.hit-tr{font-size:15px}
 .hit-phrases small{font-size:13px;color:var(--muted);line-height:1.35}

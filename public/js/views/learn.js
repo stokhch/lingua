@@ -1,6 +1,6 @@
 // Тексты с переводом по клику и грамматические курсы.
 import { store } from '../store.js';
-import { esc, $, $$, icon, toast } from '../ui.js';
+import { esc, $, $$, icon, toast, youtubePlayer } from '../ui.js';
 import * as G from '../game.js';
 import { speak, autoSpeak } from '../speech.js';
 import { cheer } from '../cheer.js';
@@ -34,7 +34,7 @@ export function renderReader(main, id) {
   const { lemma } = L();
   const t = allTexts().find(x => x.id === id) || sightTexts().find(x => x.id === id); if (!t) { location.hash = 'texts'; return; }
   if (!store.state.readTexts[t.id] && !store.state.openedTexts?.[t.id]) { (store.state.openedTexts ||= {})[t.id] = Date.now(); store.save(); }
-  const vid = youtubeId(t.video) || (t.yt && /^[\w-]{11}$/.test(t.yt) ? t.yt : '');
+  const vid = youtubeId(t.video) || t.yt;
   const listen = songListen(t);
   const src = /^https?:[/][/]/.test(t.source || '') ? t.source : '';
   const wordRe = splitRe();
@@ -66,7 +66,7 @@ export function renderReader(main, id) {
       ${t.sight ? `<p class="text-note"><b>Подробнее:</b> ${t.links.map(l => `<a href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.title)}</a>`).join(' · ')}</p>` : ''}
       ${!t.sight && t.links?.length ? `<p class="text-note"><b>Полный текст и запись:</b> ${t.links.map(l => `<a href="${esc(l.href)}" target="_blank" rel="noopener nofollow">${esc(l.label)}</a>`).join(' · ')}</p>` : ''}
       ${t.set && L().SET_INFO[t.set] ? `<p class="text-note"><b>Слова из ${t.kind === 'song' ? 'песни' : 'текста'}:</b> <a href="#set-${esc(t.set)}">набор «${esc(L().SET_INFO[t.set].title)}» · ${L().SETS[t.set]?.length || 0} слов</a></p>` : ''}
-      ${vid ? `<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${vid}" title="${esc(t.title)}" allow="encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>` : ''}
+      ${youtubePlayer(vid, t.title)}
       ${src ? `<p class="muted small">Источник: <a href="${esc(src)}" target="_blank" rel="noopener nofollow">${esc(src.replace(/^https?:[/][/](www[.])?/, '').slice(0, 60))}</a></p>` : ''}
       <div class="legend"><span class="mine">в словаре</span><span class="known">изучено</span><span>нажмите на слово — перевод слова и всего предложения</span></div>
       ${grammarInText(t.body)}

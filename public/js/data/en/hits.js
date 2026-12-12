@@ -47,7 +47,7 @@ export const HITS = [
       { text: 'I used to rule the world', tr: 'Когда-то я правил миром', note: 'used to + глагол — «раньше (а теперь нет)»: I used to live in Moscow.' },
       { text: 'Viva la vida', tr: 'Да здравствует жизнь (исп.)', note: 'Название по-испански; сама песня полностью на английском.' }
     ] },
-  { id: 'en-hit-rolling', title: 'Rolling in the Deep', ru: 'Катясь в глубину', artist: 'Adele', year: 2010, level: 'B2', yt: 'C7qGwgILT1c',
+  { id: 'en-hit-rolling', title: 'Rolling in the Deep', ru: 'Катясь в глубину', artist: 'Adele', year: 2010, level: 'B2', yt: 'rYEDA3JcQqw',
     desc: 'Первый сингл с альбома «21». Адель написала песню после расставания — это злая и сильная песня-ответ. Название — от сленгового «roll deep» (иметь за спиной своих людей).',
     phrases: [
       { text: 'We could have had it all', tr: 'У нас могло быть всё', note: 'could have + 3-я форма (had) — «могло бы быть, но не случилось». Сожаление о прошлом.' },
