@@ -2,7 +2,7 @@
 // поиск по всем материалам и страница полки с фильтрами по уровню, формату, теме и статусу.
 // Фильтр по уровню — по тропам (A0–A1, A2, B1, B2–C1), общий для главной страницы и полок, свой у каждого языка.
 import { store } from '../store.js';
-import { esc, $, $$, icon, plural } from '../ui.js';
+import { esc, $, $$, icon, plural, youtubePlayer } from '../ui.js';
 import { L } from '../lang.js';
 import { myLevel } from './placement.js';
 import { levelRank } from '../placement.js';
@@ -103,6 +103,7 @@ const hitCard = (h, lang) => `<article class="hit-card lv-${h.level}" id="hit-${
       <details class="hit-phrases"><summary>Фразы с переводом <i>${h.phrases.length}</i></summary>
         <ul>${h.phrases.map(f => `<li><q lang="${lang.id}">${esc(f.text)}</q><span class="hit-tr">${esc(f.tr)}</span>${f.note ? `<small>${esc(f.note)}</small>` : ''}</li>`).join('')}</ul>
       </details>
+      ${lang.id === 'en' && h.yt ? `<details class="hit-video" name="hit-videos" data-yt="${esc(h.yt)}" data-title="${esc(`${h.artist} — ${h.title}`)}"><summary>Смотреть клип</summary><div class="hit-player"></div></details>` : ''}
       <span class="hit-links">${hitLinks(h, lang).map(l => `<a href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.title)} ↗</a>`).join('')}</span>
     </article>`;
 const hitsHtml = (lang, lv = 'all') => {
@@ -236,6 +237,10 @@ export function renderTexts(main) {
     $('#to-sights') && ($('#to-sights').onclick = () => $('#sights')?.scrollIntoView({ behavior: 'smooth' }));
     $('#to-hits') && ($('#to-hits').onclick = () => $('#hits')?.scrollIntoView({ behavior: 'smooth' }));
     $$('.to-hit-group').forEach(b => { b.onclick = () => document.getElementById(`hits-${b.dataset.g}`)?.scrollIntoView({ behavior: 'smooth' }); });
+    $$('.hit-video', main).forEach(details => {
+      const player = $('.hit-player', details);
+      details.ontoggle = () => { player.innerHTML = details.open ? youtubePlayer(details.dataset.yt, details.dataset.title) : ''; };
+    });
     $$('[data-vk]').forEach(b => b.onclick = () => { videoKind[L().id] = b.dataset.vk; const y = scrollY; draw(); scrollTo(0, y); });
     $('#add-own') && ($('#add-own').onclick = addMaterial);
     bindLevelChips(draw);

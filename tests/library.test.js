@@ -82,6 +82,7 @@ test('Английские песни: карточки с короткой ци
   for (const t of songs) {
     assert.equal(t.kind, 'song', t.id);
     assert.equal(shelfOf(t), 'songs', t.id);
+    assert.match(t.yt || '', /^[\w-]{11}$/, t.id);
     assert.ok(t.summary?.length > 80 && t.translation && t.note, t.id);
     assert.ok(t.links?.length >= 1 && t.links.every(l => /^https:\/\//.test(l.href)), t.id);
     assert.ok(t.art, t.id);

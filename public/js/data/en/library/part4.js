@@ -108,7 +108,7 @@ Children play a game with this song. Two children hold their hands up high. This
 The real London Bridge is very old. People built it again many times.`
   },
   {
-    id: 'en-l-song-bonnie', listen: 'My Bonnie Lies over the Ocean', art: 'song-bonnie', set: 'song_bonnie', level: 'A2', shelf: 'songs', topic: 'Песни', kind: 'song',
+    id: 'en-l-song-bonnie', yt: 'bvPdiC6y4ss', art: 'song-bonnie', set: 'song_bonnie', level: 'A2', shelf: 'songs', topic: 'Песни', kind: 'song',
     title: 'My Bonnie Lies over the Ocean',
     note: 'Шотландская народная песня, напечатана в 1881 году. В начале — первые две строки (короткая цитата), дальше — рассказ о песне. Разбор: bonnie — шотл. «милый, красивый» (здесь — любимый человек), lies — находится (от lie — лежать, находиться), over the ocean — за океаном. Слова собраны в набор «Песня «My Bonnie»».',
     summary: 'Человек тоскует по любимому, который далеко, за океаном и за морем. Ночью ему снится страшный сон, будто любимый умер. Он просит ветры подуть над океаном и вернуть любимого домой, и в последнем куплете ветры действительно приносят его обратно. Припев «Bring back, bring back» (верни, верни) повторяется много раз, поэтому песню легко петь хором. Часто говорят, что «Бонни» — это принц Карл Эдуард Стюарт, уплывший из Шотландии в 1746 году, но доказательств этому нет (пересказ для Лингвы).',
@@ -243,7 +243,7 @@ Newton had an unusual life. When he was young, he was a sailor and worked on shi
 In the song a person says: "I was lost, but now I am found; I was blind, but now I see." It is a song about hope and a second chance.`
   },
   {
-    id: 'en-l-song-scarborough', yt: '-Jj4s9I-53g', art: 'song-scarborough', set: 'song_scarborough', level: 'B1', shelf: 'songs', topic: 'Песни', kind: 'song',
+    id: 'en-l-song-scarborough', yt: '4Ccgk8PXz64', art: 'song-scarborough', set: 'song_scarborough', level: 'B1', shelf: 'songs', topic: 'Песни', kind: 'song',
     title: 'Scarborough Fair',
     note: 'Старинная английская народная баллада, её варианты записаны в XVII–XIX веках. В начале — первые две строки народного варианта (короткая цитата), дальше — рассказ о песне. Разбор: fair — ярмарка; parsley, sage, rosemary and thyme — петрушка, шалфей, розмарин и тимьян. Знаменитая запись 1966 года — современная обработка, здесь речь о народной балладе. Слова собраны в набор «Песня «Scarborough Fair»».',
     summary: 'Человек просит путника, идущего на ярмарку в Скарборо, передать привет бывшей любимой. Пусть она сошьёт ему рубашку без швов и без иглы, выстирает её в сухом колодце и высушит на терновнике, который никогда не цвёл, — тогда она снова станет его любовью. В других куплетах девушка отвечает такими же невыполнимыми просьбами: пусть он найдёт акр земли между морем и берегом и вспашет его бараньим рогом. Невозможные задания — старый сюжет народных баллад: так говорят, что любовь ушла навсегда. Строка о травах повторяется в каждом куплете как заклинание (пересказ для Лингвы).',
@@ -268,7 +268,7 @@ In the song a man asks a traveller to take a message to a girl he once loved. He
 Of course, nobody can do these tasks. In this way the song says that the love has ended. The four herbs come back in every verse like magic words.`
   },
   {
-    id: 'en-l-song-greensleeves', yt: 'OH9RjgXIV5I', art: 'song-greensleeves', set: 'song_greensleeves', level: 'B2', shelf: 'songs', topic: 'Песни', kind: 'song',
+    id: 'en-l-song-greensleeves', yt: 'twix9KfES9Y', art: 'song-greensleeves', set: 'song_greensleeves', level: 'B2', shelf: 'songs', topic: 'Песни', kind: 'song',
     title: 'Greensleeves',
     note: 'Английская народная баллада XVI века, впервые зарегистрирована для печати в 1580 году (общественное достояние). В начале — первые две строки (короткая цитата), дальше — рассказ о песне. Разбор: alas — увы; you do me wrong — ты поступаешь со мной несправедливо; to cast me off — отвергнуть меня; discourteously — неучтиво, грубо. Слова собраны в набор «Песня «Greensleeves»».',
     summary: 'Влюблённый жалуется даме по прозвищу Зелёные Рукава: она грубо отвергла его, хотя он любил её давно и преданно. Он перечисляет, что для неё делал: дарил платки, наряды и украшения, кормил и одевал, был готов поставить на кон жизнь и землю. Но она так и не ответила на его любовь. В конце он прощается, желает ей счастья и всё же просит вернуться. Легенда приписывает песню королю Генриху VIII, но историки считают это мифом: мелодия построена по итальянскому образцу, который пришёл в Англию уже после его смерти (пересказ для Лингвы).',
@@ -293,7 +293,7 @@ A lover speaks to a lady whom he calls Greensleeves. For years he has given her 
 Many people believe that King Henry VIII wrote the song for Anne Boleyn. It is a lovely story, but it is almost certainly untrue: the style of the music reached England only after the king's death.`
   },
   {
-    id: 'en-l-song-auld', yt: 'i_eoiRvdp-A', art: 'song-auld', set: 'song_auld', level: 'B2', shelf: 'songs', topic: 'Песни', kind: 'song',
+    id: 'en-l-song-auld', yt: 'sMFnqj6aFwY', art: 'song-auld', set: 'song_auld', level: 'B2', shelf: 'songs', topic: 'Песни', kind: 'song',
     title: 'Auld Lang Syne',
     note: 'Шотландская песня: Роберт Бёрнс записал и дополнил старинный народный текст в 1788 году (общественное достояние). Она написана на шотландском (скотс), а не на стандартном английском. В начале — первые две строки (короткая цитата), дальше — рассказ о песне. Разбор: auld — old (старый), acquaintance — знакомство, старый знакомый, be forgot — быть забытым (старая форма forgotten), auld lang syne — «давние времена», буквально old long since. Слова собраны в набор «Песня «Auld Lang Syne»».',
     summary: 'Песня задаёт вопрос: разве можно забыть старых друзей и давние времена? Двое друзей вспоминают детство: как бегали по холмам и собирали маргаритки, как плескались в ручье с утра до обеда. С тех пор между ними легли широкие моря, но теперь они снова вместе — подают друг другу руки и пьют «чашу доброты» за былое. В Шотландии и во многих странах песню поют в новогоднюю ночь, взявшись за руки в круг; её поют и на выпускных, и на прощаниях (пересказ для Лингвы).',
