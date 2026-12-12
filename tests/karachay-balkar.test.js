@@ -266,3 +266,8 @@ test('Карачаево-балкарский: салады — «класть»
   assert.equal(t.translation.split('\n\n').length, t.body.split('\n\n').length);
   assert.match(t.body, /Аш болсун!/);
 });
+
+test('Карачаево-балкарский: на санках катаются — чана бла учадыла', () => {
+  for (const t of TEXTS) assert.ok(!/чана бла ойна/.test(t.body), t.id);
+  assert.match(lookup('учадыла').translation, /кататься/);
+});
