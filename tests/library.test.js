@@ -34,7 +34,8 @@ test('Полки: правила по теме, формату и явной п�
 
 test('Полки: у карачаево-балкарского материалы разложены по нескольким полкам', () => {
   const used = new Set(KRC.map(shelfOf));
-  for (const sh of ['reading', 'dialogs', 'phrasebook', 'tales', 'wisdom', 'culture', 'songs']) assert.ok(used.has(sh), sh);
+  // сказки у карачаевского — только подлинные, на полке «Из школьных учебников»
+  for (const sh of ['reading', 'textbooks', 'dialogs', 'phrasebook', 'wisdom', 'culture', 'songs']) assert.ok(used.has(sh), sh);
   // базовые английские тексты — на полке «Тексты для чтения»
   assert.ok(EN.filter(t => !t.id.startsWith('en-l-')).every(t => shelfOf(t) === 'reading'));
 });
