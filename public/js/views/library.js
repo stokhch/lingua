@@ -18,7 +18,7 @@ import { knowsWholeText } from '../game.js';
 
 const ROW = 8; // карточек в ряду полки на главной странице библиотеки
 // Полки, которые на главной странице показываются целиком, без кнопки «Все N»
-const FULL_SHELVES = new Set(['songs']);
+const FULL_SHELVES = new Set(['songs', 'textbooks']);
 // В ряду полки: до ROW непрочитанных, а прочитанные не прячутся — идут следом серыми карточками
 const rowOf = sh => {
   const all = byRelevance(sh.items);
