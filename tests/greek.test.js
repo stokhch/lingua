@@ -72,7 +72,7 @@ test('Греческий: библиотека разложена по полк�
   const ids = new Set();
   for (const t of TEXTS) { assert.ok(!ids.has(t.id), t.id); ids.add(t.id); assert.ok(t.title && t.body && t.level, t.id); }
   const shelves = new Set(TEXTS.map(shelfOf));
-  for (const sh of SHELVES.filter(s => s.id !== 'own')) assert.ok(shelves.has(sh.id), sh.id);
+  for (const sh of SHELVES.filter(s => !['own', 'textbooks'].includes(s.id))) assert.ok(shelves.has(sh.id), sh.id);
 });
 
 test('Греческий: материалы к экзамену B1 попадают в тропу B1, ссылки уроков ведут на тексты', async () => {

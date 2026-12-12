@@ -368,3 +368,9 @@ test('Фильтр по уровню: у каждого встроенного �
   assert.equal(trackOf('A0'), 'A1');
   assert.equal(trackOf('C1'), 'B2');
 });
+
+test('Полки: тексты из карачаевских учебников стоят на отдельной полке', () => {
+  const tb = KRC.filter(t => t.id.startsWith('krc-tb-'));
+  assert.ok(tb.length >= 10);
+  for (const t of tb) assert.equal(shelfOf(t), 'textbooks', t.id);
+});
