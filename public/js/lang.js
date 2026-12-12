@@ -12,6 +12,7 @@ import { TEXTS as trTexts } from './data/tr/texts.js';
 import { COURSES as trCourses, ALL_LESSONS as trLessons } from './data/tr/grammar.js';
 import { PHRASES as trPhrases } from './data/tr/phrases.js';
 import * as krcDict from './data/krc/dictionary.js';
+import { isRetiredMedicalEntry } from './data/krc/retired-medical.js';
 import { TEXTS as krcTexts } from './data/krc/texts.js';
 import { COURSES as krcCourses, ALL_LESSONS as krcLessons } from './data/krc/grammar.js';
 import { PHRASES as krcPhrases } from './data/krc/phrases.js';
@@ -215,6 +216,6 @@ export function switchLang(id) {
 // Сколько слов в словаре у языка (для меню выбора)
 export function wordCount(id) {
   const s = store.state;
-  if ((s.lang || 'en') === id) return Object.keys(s.words).length;
-  return Object.keys(s.byLang?.[id]?.words || {}).length;
+  const words = (s.lang || 'en') === id ? s.words : s.byLang?.[id]?.words;
+  return Object.values(words || {}).filter(entry => !isRetiredMedicalEntry(id, entry)).length;
 }

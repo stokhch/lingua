@@ -93,7 +93,7 @@ export function renderReader(main, id) {
   }
   const body = $('#body');
   const paint = () => $$('.tk', body).forEach(el => {
-    const w = store.state.words[lemma(el.dataset.w)];
+    const w = G.getWord(lemma(el.dataset.w));
     el.classList.toggle('mine', !!w && !w.srs);
     el.classList.toggle('known', !!(w?.srs || w?.known));
   });
@@ -135,7 +135,7 @@ export function renderReader(main, id) {
     // у текстов о достопримечательностях есть свой список слов — он выручает, если слова нет во встроенном словаре
     if (!res.translation && t.gloss?.[lower(raw)]) Object.assign(res, { word: res.word || lower(raw), translation: t.gloss[lower(raw)], source: 'dict' });
     if (res.word) looked.add(lower(res.word));
-    const have = store.state.words[res.word];
+    const have = G.getWord(res.word);
     $('.pop-head b', pop).textContent = res.word;
     if (L().translit && res.word) $('.pop-head b', pop).insertAdjacentHTML('afterend', translitHtml(res.word));
     $('.pop-body', pop).classList.remove('muted');

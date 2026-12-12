@@ -77,7 +77,8 @@ export function renderMySet(main, id) {
   const set = sets()[id]; if (!set) { location.hash = 'sets'; return; }
   let q = '', adding = false;
   const draw = () => {
-    set.words = set.words.filter(w => G.hasWord(w)); // удалённые из словаря слова уходят и из набора
+    set.words = set.words.filter(w => S().words[w]); // удалённые из словаря слова уходят и из набора
+    const visibleWords = set.words.filter(G.hasWord);
     const inSet = new Set(set.words);
     const ql = lower(q.trim());
     const cand = G.allWords().filter(w => !inSet.has(w.w) && (!ql || w.w.includes(ql) || lower(w.t).includes(ql))).sort((a, b) => b.added - a.added).slice(0, 60);
@@ -85,12 +86,12 @@ export function renderMySet(main, id) {
     <section class="band">
       <a class="back" href="#sets">${icon('back')} Все наборы</a>
       <div class="head-row"><h1>${esc(set.title)}</h1><div class="row gap"><button class="btn ghost small" id="ren">Переименовать</button><button class="btn ghost small danger" id="del">Удалить набор</button></div></div>
-      <p class="muted">${set.words.length} ${plural(set.words.length, 'слово', 'слова', 'слов')} · слова остаются в общем словаре, набор только группирует их</p>
-      <ul class="set-words">${set.words.map(k => { const w = S().words[k]; return `<li data-w="${esc(k)}" class="have">
+      <p class="muted">${visibleWords.length} ${plural(visibleWords.length, 'слово', 'слова', 'слов')} · слова остаются в общем словаре, набор только группирует их</p>
+      <ul class="set-words">${visibleWords.map(k => { const w = S().words[k]; return `<li data-w="${esc(k)}" class="have">
         <button class="icon-btn say" aria-label="Произнести">${icon('sound')}</button>
         <div><b>${esc(k)}</b><span>${esc(w.t)} · ${G.STATUS_LABEL[G.wordStatus(w)]}</span></div>
         <button class="icon-btn rm" aria-label="Убрать из набора" title="Убрать из набора">${icon('x')}</button></li>`; }).join('') || '<li class="empty">В наборе пока нет слов — добавьте их из словаря ниже.</li>'}</ul>
-      ${set.words.some(w => !G.isKnown(w) && S().words[w]?.t) ? `<div class="set-footer">${focusButton('my:' + id)}</div>` : ''}
+      ${visibleWords.some(w => !G.isKnown(w) && S().words[w]?.t) ? `<div class="set-footer">${focusButton('my:' + id)}</div>` : ''}
       <h2 class="sets-h">Добавить из словаря</h2>
       <div class="toolbar"><label class="search">${icon('search')}<input id="q" placeholder="Поиск по словарю" value="${esc(q)}" aria-label="Поиск по словарю"></label>
         ${cand.length ? `<button class="btn ghost small" id="all">${icon('plus')} Добавить ${ql ? 'найденные' : 'показанные'} (${cand.length})</button>` : ''}</div>
