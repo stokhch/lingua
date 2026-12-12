@@ -273,3 +273,14 @@ test('Карачаево-балкарский: на санках катаютс�
   for (const t of TEXTS) assert.ok(!/чана бла ойна/.test(t.body), t.id);
   assert.match(lookup('учадыла').translation, /кататься/);
 });
+
+test('Карачаево-балкарский: предложение не кончается на «бар» — пишем «барды»', async () => {
+  const { TEXTBOOK_TEXTS = [] } = await import('../public/js/data/krc/textbook-texts.js').catch(() => ({}));
+  const authentic = new Set(TEXTBOOK_TEXTS.map(t => t.id));
+  // повелительное «бар!» (иди!) и народная загадка — исключения
+  const imperative = /(джолгъа|сау|эмчиге|тюз|къошха|бере|да) бар[.!]/i;
+  for (const t of TEXTS.filter(x => !authentic.has(x.id) && !x.id.startsWith('krc-riddles'))) {
+    for (const m of t.body.matchAll(/(?<![\p{L}-])\p{L}+ бар[.?»]/gu)) assert.ok(imperative.test(m[0]), `${t.id}: ${m[0]}`);
+  }
+  assert.match(lookup('барды').translation, /^есть/);
+});
