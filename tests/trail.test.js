@@ -291,3 +291,22 @@ test('Грамматика по уровню: фильтр оставляет у
   assert.deepEqual(a1.map(x => [x.course.id, x.lessons.map(l => l.id)]), [['easy', ['e1']], ['mix', ['m1']]]);
   assert.deepEqual(grammarByLevel(courses, {}, 'B1'), []);
 });
+
+test('Уроки и тексты с start — первая глава тропы, до слов; кто уже шёл дальше, к ней не возвращается', () => {
+  const l = {
+    ...lang, START_TITLE: 'Буквы',
+    TEXTS: [{ id: 't1', title: 'Т1' }, { id: 'song', title: 'Песня', start: true }],
+    ALL_LESSONS: [{ id: 'l1', title: 'У1' }, { id: 'abc1', title: 'Буквы 1', start: true }, { id: 'abc2', title: 'Буквы 2', start: true }]
+  };
+  const t = buildTrail(l, {});
+  assert.equal(t.chapters[0].title, 'Буквы');
+  assert.deepEqual(t.chapters[0].items.filter(i => i.type !== 'chest').map(i => i.id), ['l:abc1', 'l:abc2', 't:song']);
+  assert.deepEqual(t.chapters.map(c => c.n), t.chapters.map((_, i) => i + 1));
+  assert.equal(t.chapters[1].title, 'Альфа');
+  assert.ok(t.chapters[1].items.some(i => i.id === 'l:l1'), 'обычные уроки остаются на своих местах');
+  assert.equal(t.current.id, 'l:abc1');
+  const veteran = buildTrail(l, { trailDone: { [`xx|w:a.0`]: TRAIL_STEP_EARNED } });
+  assert.equal(veteran.current.id, 'w:a.1');
+  // в старой раскладке стартовой главы нет — номера старых сундуков не сдвигаются
+  assert.equal(buildTrail(l, {}, {}, null, { legacy: true }).chapters[0].title, 'Альфа');
+});

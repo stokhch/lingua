@@ -73,6 +73,10 @@ test('Арабский: уроки грамматики от алфавита д
     for (const ex of l.exercises) if (ex.type === 'choice') assert.ok(ex.options.includes(ex.a), `${l.id}: ${ex.q}`);
   }
   for (const id of ['ar-alphabet', 'ar-vowels', 'ar-long', 'ar-article']) assert.ok(ids.has(id), id);
+  // тропа начинается с букв: все 28 букв встречаются в стартовых уроках
+  const start = ALL_LESSONS.filter(l => l.start);
+  assert.equal(ALL_LESSONS[0].id, 'ar-letters-1');
+  for (const ch of 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي') assert.ok(start.some(l => l.title.includes(ch)), ch);
   assert.ok(BANKS.ar);
   for (const lv of BANKS.ar.levels) for (const [w] of BANKS.ar.items[lv]) assert.ok(/[ء-ي]/.test(w), w);
 });

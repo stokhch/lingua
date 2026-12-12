@@ -13,6 +13,7 @@
 //    сундук, перед которым все шаги пропущены, открывается пустым — без XP.
 //  • Тропа по уровню (track): у каждого уровня своя тропа — наборы, тексты и уроки только этого уровня.
 //    A0 и A1 идут одной тропой «A0–A1», B2 и C1 — тропой «B2–C1». Без track строится общая тропа на весь курс.
+//  • Уроки и тексты с start: true (буквы алфавита) — первая глава тропы, до любых слов (заголовок — lang.START_TITLE).
 import { TRAININGS } from './stats.js';
 
 export const CHUNK = 12;
@@ -167,8 +168,17 @@ export function buildTrail(lang, data, opened = {}, track = null, { legacy = fal
   const textNode = t => ({ type: 'text', id: `t:${t.id}`, ref: t.id, title: t.title, level: t.level, progress: read[t.id] ? 1 : 0, done: !!read[t.id] });
   const lessonNode = l => ({ type: 'lesson', id: `l:${l.id}`, ref: l.id, title: l.title, progress: grammar[l.id]?.passed ? 1 : grammar[l.id] ? 0.5 : 0, done: !!grammar[l.id]?.passed });
 
+  // Стартовая глава: уроки и тексты с отметкой start (например, буквы алфавита) идут первыми, до любых слов.
+  // В старой раскладке её нет — иначе сдвинулись бы номера старых сундуков, которые переносит migrateChests.
+  if (!legacy) {
+    const start = [...lessons.filter(l => l.start).map(lessonNode), ...texts.filter(t => t.start).map(textNode)];
+    if (start.length) {
+      chapters.push({ key: '@start', n: 1, title: lang.START_TITLE || 'С чего начать', nodes: start });
+      for (const list of [lessons, texts]) for (let i = list.length - 1; i >= 0; i--) if (list[i].start) list.splice(i, 1);
+    }
+  }
   const setIds = part ? part.sets : Object.keys(lang.SET_INFO || lang.SETS).filter(id => lang.SETS[id]?.length);
-  for (const [ci, setId] of setIds.entries()) {
+  for (const setId of setIds) {
     const title = lang.SET_INFO?.[setId]?.title || setId;
     const nodes = [];
     const list = lang.SETS[setId], parts = Math.ceil(list.length / CHUNK);
@@ -185,7 +195,7 @@ export function buildTrail(lang, data, opened = {}, track = null, { legacy = fal
     if (t) nodes.push(textNode(t));
     const l = lessons.shift();
     if (l) nodes.push(lessonNode(l));
-    chapters.push({ key: setId, n: ci + 1, title, nodes });
+    chapters.push({ key: setId, n: chapters.length + 1, title, nodes });
   }
   // оставшиеся тексты и уроки — последняя глава «Дальние тропы»
   if (texts.length || lessons.length) {
@@ -233,9 +243,11 @@ export function buildTrail(lang, data, opened = {}, track = null, { legacy = fal
   }
   for (const ch of chapters) for (const it of ch.items) delete it.brk;
 
-  // текущий шаг — первый непройденный
+  // текущий шаг — первый непройденный. Кто уже шёл по тропе до появления стартовой главы, того не возвращаем к буквам:
+  // если дальше по тропе есть пройденные шаги, текущий ищем после стартовой главы.
   const nodes = chapters.flatMap(c => c.items.filter(i => i.type !== 'chest'));
-  const current = nodes.find(n => !n.done) || null;
+  const later = chapters.filter(c => c.key !== '@start').flatMap(c => c.items.filter(i => i.type !== 'chest'));
+  const current = (later.some(n => n.done) ? later : nodes).find(n => !n.done) || null;
   if (current) current.current = true;
   const chests = chapters.flatMap(c => c.items.filter(i => i.type === 'chest'));
   return {
