@@ -263,6 +263,26 @@ export function courseCard(c, lessons, g, mine) {
         <ol class="lessons">${lessons.map(l => { const own = lessonLevel(l, c) !== c.level ? lessonLevel(l, c) : ''; return `<li><a href="#lesson-${l.id}" class="${g[l.id]?.passed ? 'passed' : ''}">${g[l.id]?.passed ? icon('check') : '<i class="dot"></i>'}<span>${esc(l.title)}</span>${own ? `<small class="lv-tag" title="Уровень урока">${own}</small>` : ''}${due(l) ? `<em class="due" title="Правило пора повторить">↻</em>` : ''}${g[l.id] ? `<em>${g[l.id].best}%</em>` : ''}</a></li>`; }).join('')}</ol>${examRow(c)}</div>`;
 }
 
+// Озвучка в теории урока: буквы и слова на изучаемом языке (<b>, <i>) становятся кнопками с динамиком.
+// Отдельная буква произносится своим названием (ب → «ба»), если язык их знает (L().letterNames), слово — как есть.
+function sayTheory(box) {
+  const { letters, letterNames, tts } = L();
+  if (!box || !tts || !letters || !letterNames) return; // пока только арабский: у других языков в <b> бывает и русский текст
+  const own = new RegExp(`^[${letters}\\s\u0640ـ]+$`), names = letterNames || {};
+  const els = $$('b, i', box).filter(el => !el.children.length && own.test(el.textContent.trim()));
+  if (!els.length) return;
+  for (const el of els) {
+    const text = el.textContent.trim(), plain = text.replace(/[\u064B-\u0652\u0640]/g, '');
+    el.dataset.say = plain.length === 1 && names[plain] ? names[plain] : text;
+    el.classList.add('say-it'); el.setAttribute('role', 'button'); el.tabIndex = 0;
+    el.title = 'Прослушать';
+  }
+  box.insertAdjacentHTML('afterbegin', `<p class="say-hint muted small">${icon('sound')} Нажмите на букву или слово, чтобы услышать, как оно звучит.</p>`);
+  const go = e => { const el = e.target.closest('.say-it'); if (el) speak(el.dataset.say, store.state.rate); };
+  box.addEventListener('click', go);
+  box.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { if (e.target.closest('.say-it')) e.preventDefault(); go(e); } });
+}
+
 const norm = s => lower(s).replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
 
 export function renderLesson(main, id) {
@@ -280,6 +300,7 @@ export function renderLesson(main, id) {
     <div id="ex"></div>
   </section>`;
   $('#go').onclick = () => { $('#go').parentElement.remove(); run(); };
+  sayTheory($('.theory', main));
 
   function run() {
     let i = 0, right = 0;

@@ -52,7 +52,7 @@ import * as arDict from './data/ar/dictionary.js';
 import { TEXTS as arTexts } from './data/ar/texts.js';
 import { COURSES as arCourses, ALL_LESSONS as arLessons } from './data/ar/grammar.js';
 import { PHRASES as arPhrases } from './data/ar/phrases.js';
-import { LETTERS as AR_LETTERS } from './data/ar/engine.js';
+import { LETTERS as AR_LETTERS, translitRu as arTranslitRu, LETTER_NAMES as AR_LETTER_NAMES } from './data/ar/engine.js';
 
 // Греческие буквы, включая буквы с ударением (тонос) и диерезисом
 const EL_LETTERS = 'Α-ΩΆΈΉΊΌΎΏΪΫα-ωάέήίόύώϊϋΐΰ';
@@ -135,7 +135,7 @@ export const LANGS = {
     letters: AR_LETTERS, tokenRe: new RegExp(`[${AR_LETTERS}’'-]+`, 'g'),
     extraKeys: [...'ابتثجحخدذرزسشصضطظعغفقكلمنهوي', ...'ةىءأإآؤئ'], fullKeys: true,
     sample: 'رِحْلَة', sampleTr: 'تُفَّاحَة;яблоко', firstSet: 'easy',
-    lower: arDict.lower, plain: arDict.bare, translit: arDict.translit, coForm: arDict.bare, same: (a, b) => arDict.bare(a) === arDict.bare(b),
+    lower: arDict.lower, plain: arDict.bare, translit: arDict.translit, translitRu: arTranslitRu, letterNames: AR_LETTER_NAMES, coForm: arDict.bare, same: (a, b) => arDict.bare(a) === arDict.bare(b),
     DICT: arDict.DICT, SETS: arDict.SETS, SET_INFO: arDict.SET_INFO, lemma: arDict.lemma, lookup: arDict.lookup,
     TEXTS: arTexts, COURSES: arCourses, ALL_LESSONS: arLessons, PHRASES: arPhrases,
     ...books(arBooks),
@@ -180,7 +180,13 @@ function arFold(s) {
 // Ответ совпал полностью (для арабского — без учёта огласовок)
 export const same = (a, b) => (L().same || ((x, y) => x === y))(a, b);
 // Транслитерация слова (только у языков с другой письменностью, где она есть), уже безопасная для HTML
-export const translitHtml = w => { const t = L().translit?.(w); return t ? `<small class="translit" dir="ltr">${String(t).replace(/[<>&"]/g, '')}</small>` : ''; };
+// Чтение слова под ним. Если у языка есть транскрипция русскими буквами (арабский), показываем её, а латиницу — в подсказке.
+const attrSafe = t => String(t).replace(/[<>&"]/g, '');
+export const translitHtml = w => {
+  const t = L().translit?.(w); if (!t) return '';
+  const ru = L().translitRu?.(w);
+  return ru ? `<small class="translit" dir="ltr" title="${attrSafe(t)}">[${attrSafe(ru)}]</small>` : `<small class="translit" dir="ltr">${attrSafe(t)}</small>`;
+};
 // Направление письма изучаемого языка: атрибут dir для блоков с текстом на нём
 export const dirAttr = () => L().dir ? ` dir="${L().dir}"` : '';
 
