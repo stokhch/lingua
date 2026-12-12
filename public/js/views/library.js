@@ -146,7 +146,7 @@ const booksHtml = lang => `
 // Достопримечательности: самые известные места края, где говорят на языке. Карточка — короткий рассказ, слова и ссылки,
 // а сам текст (10+ предложений) открывается в читалке с переводом по клику, переводом целиком и пояснениями.
 // В читалку тексты попадают через sightTexts(): у них своя «полка» landmarks, на полках библиотеки они не показываются.
-export const sightTexts = () => (L().LANDMARKS || []).map(s => ({ ...s, topic: s.region, shelf: 'landmarks', kind: 'text', sight: true, art: s.id, gloss: Object.fromEntries((s.words || []).map(([w, t]) => [L().lower(w), t])) }));
+export const sightTexts = () => (L().LANDMARKS || []).map(s => ({ ...s, titleRu: s.ru === s.title ? '' : s.ru, topic: s.region, shelf: 'landmarks', kind: 'text', sight: true, art: s.id, gloss: Object.fromEntries((s.words || []).map(([w, t]) => [L().lower(w), t])) }));
 function sightPicture(s) {
   const illustration = textArt({ art: s.id }, 'card');
   const photo = LANDMARK_PHOTOS[s.id];
@@ -161,10 +161,10 @@ function sightPicture(s) {
 const sightCard = (s, lang) => `<article class="book-card sight-card lv-${s.level}" id="sight-${esc(s.id)}">
       ${sightPicture(s)}
       <span class="book-meta"><span class="book-genre">${esc(s.region)}</span><span class="lv">${esc(s.level)}</span></span>
-      <b lang="${lang}">${esc(s.title)}</b>${s.ru && s.ru !== s.title ? `<span class="book-ru">${esc(s.ru)}</span>` : ''}
+      <b lang="${lang}" dir="auto">${esc(s.title)}</b>${s.ru && s.ru !== s.title ? `<span class="book-ru">${esc(s.ru)}</span>` : ''}
       <p>${esc(s.desc)}</p>
-      <blockquote><q lang="${lang}">${esc(s.body.split(/(?<=[.!?])\s+/)[0])}</q><span>${esc(s.translation.split(/(?<=[.!?])\s+/)[0])}</span></blockquote>
-      ${s.words?.length ? `<dl class="book-words">${s.words.slice(0, 6).map(([w, t]) => `<div><dt lang="${lang}">${esc(w)}</dt><dd>${esc(t)}</dd></div>`).join('')}</dl>` : ''}
+      <blockquote><q lang="${lang}" dir="auto">${esc(s.body.split(/(?<=[.!?])\s+/)[0])}</q><span>${esc(s.translation.split(/(?<=[.!?])\s+/)[0])}</span></blockquote>
+      ${s.words?.length ? `<dl class="book-words">${s.words.slice(0, 6).map(([w, t]) => `<div><dt lang="${lang}" dir="auto">${esc(w)}</dt><dd>${esc(t)}</dd></div>`).join('')}</dl>` : ''}
       <a class="btn small sight-read" href="#read-${esc(s.id)}">${icon('read')} Читать с переводом по клику · ${s.body.split(/(?<=[.!?])\s+/).length} предл.</a>
       <span class="book-links">${s.links.map(l => `<a href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.title)} ↗</a>`).join('')}</span>
     </article>`;

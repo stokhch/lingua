@@ -435,7 +435,53 @@ const neusiedlersee = () => `${sky('nsdS', [[0, '#7ab6e6'], [1, '#f2f6f0']])}${c
   <rect x="540" y="200" width="70" height="80" fill="#f2e6cc"/><path d="M534 200l41 -26l41 26z" fill="#b8482a"/><rect x="590" y="166" width="12" height="20" fill="#e8dcc0"/>
   <ellipse cx="596" cy="164" rx="18" ry="6" fill="#8a6a3a"/><g transform="translate(596 160)"><ellipse cx="0" cy="-12" rx="10" ry="7" fill="#fff"/><path d="M-6 -12h-6" stroke="#222" stroke-width="5"/><path d="M8 -16l2 -16" stroke="#fff" stroke-width="3"/><circle cx="10" cy="-34" r="4" fill="#fff"/><path d="M13 -34l14 3" stroke="#e8502a" stroke-width="2.5"/><path d="M-2 -6v8M2 -6v8" stroke="#e8502a" stroke-width="1.5"/></g>`;
 
+const arabicSky = id => `${sky(id, [[0, '#2f6385'], [.68, '#f4c18c'], [1, '#ffe6ad']])}${sun(500, 101, 28, '#fff0bd')}${hills(212, '#d4a875', 24)}${hills(252, '#bb855a', 14)}`;
+const giza = () => `${arabicSky('arGiza')}
+  <path d="M52 223L166 67l112 156zM217 226L357 41l130 185zM426 234L514 123l80 111z" fill="#d5ab73"/>
+  <path d="M166 67l112 156-82-9zM357 41l130 185-99-16zM514 123l80 111-53-6z" fill="#a67854"/>
+  <path d="M52 223h226M217 226h270M426 234h168" stroke="#b58758" stroke-width="5"/>`;
+const nabataeanTomb = (id, pediment) => `${arabicSky(id)}
+  <path d="M56 228L110 103l61-22 25-35 132 10 54 21 112-8 73 70 27 89z" fill="#ac6548"/>
+  <path d="M187 228h282l-32-149-209-4z" fill="#cf8b61"/>
+  ${pediment ? '<path d="M219 128l110-58 110 58z" fill="#ebb38b"/>' : '<path d="M217 125h225v-13h-20v-12h-23V88h-37v12h-22v12H217z" fill="#e5aa80"/>'}
+  ${[240, 273, 384, 417].map(x => column(x, 221, 88, '#eab086', 11)).join('')}
+  <path d="M310 222v-62a20 20 0 0 1 40 0v62z" fill="#522f27"/>`;
+const arabicArcade = (id, wall, archColor, rows = 1) => `${arabicSky(id)}
+  <path d="M108 240V${rows > 1 ? 84 : 119}h424v121z" fill="${wall}"/>
+  ${rows === 1 ? crenel(108, 119, 424, wall, 23) : '<path d="M108 94h424m-424 70h424" stroke="#fff0c8" stroke-opacity=".36" stroke-width="5"/>'}
+  ${Array.from({ length: rows }, (_, row) => Array.from({ length: rows > 1 ? 8 : 5 }, (_, i) => {
+    const x = rows > 1 ? 144 + i * 50 : 163 + i * 78;
+    const y = 228 - row * 66;
+    return `<path d="M${x - 15} ${y}v-35a15 15 0 0 1 30 0v35z" fill="${archColor}"/>`;
+  }).join('')).join('')}`;
+const nizwa = () => `${arabicSky('arNizwa')}
+  <path d="M105 235V157h425v78z" fill="#c18f61"/>${crenel(105, 157, 425, '#c18f61', 19)}
+  <rect x="233" y="93" width="168" height="142" rx="8" fill="#e5b582"/>${crenel(240, 96, 153, '#e5b582', 8)}
+  <path d="M298 235v-29a17 17 0 0 1 34 0v29z" fill="#805c43"/>${wins(250, 124, 6, 2, 22, 38, 6, 12, '#a47652')}`;
+const umayyadMosque = () => `${arabicSky('arDamascus')}
+  <rect x="126" y="164" width="388" height="71" fill="#e8cb9b"/>
+  ${dome(320, 168, 53, '#ad926f')}${minaret(140, 180, 118, '#debe8c')}${minaret(504, 182, 98, '#debe8c')}
+  ${wins(157, 184, 12, 1, 28, 1, 12, 21, '#76694f')}
+  <path d="M299 235v-42a21 21 0 0 1 42 0v42z" fill="#786344"/>`;
+const datePalm = (x, y, scale) => `<g transform="translate(${x} ${y}) scale(${scale})">
+  <path d="M0 0q1-41-7-91" fill="none" stroke="#765035" stroke-width="7"/>
+  <path d="M-7-88q-21-32-53-21 25-2 53 24q-41-14-62 7 28-13 62-4q-15-36-8-51 8 15 10 43q18-33 47-29-23 13-38 34 39-21 61-5-28-3-60 12z" fill="#427451"/>
+</g>`;
+const alAinOasis = () => `${arabicSky('arAlAin')}${hills(222, '#6d9156', 25)}
+  <path d="M271 280l26-99h34l45 99z" fill="#64a8a2"/><path d="M262 280l32-99m84 99-44-99" stroke="#ead1a2" stroke-width="7"/>
+  ${[[50, 237, 1.12], [139, 218, .92], [229, 204, .74], [420, 211, .78], [502, 224, .97], [584, 242, 1.13]].map(args => datePalm(...args)).join('')}`;
+
 export const SIGHTS_ART = {
+  'sight-ar-giza': { draw: giza, label: 'Три пирамиды на пустынном плато Гизы' },
+  'sight-ar-petra': { draw: () => nabataeanTomb('arPetra', true), label: 'Сокровищница Петры, высеченная в розовой скале' },
+  'sight-ar-hegra': { draw: () => nabataeanTomb('arHegra', false), label: 'Набатейская гробница в скале Хегры' },
+  'sight-ar-fez': { draw: () => arabicArcade('arFez', '#517a86', '#2c495b'), label: 'Синие ворота в старом Фесе' },
+  'sight-ar-el-jem': { draw: () => arabicArcade('arElJem', '#bd9469', '#664c3d', 2), label: 'Два ряда арок амфитеатра Эль-Джема' },
+  'sight-ar-babylon': { draw: () => arabicArcade('arBabylon', '#376b90', '#234458'), label: 'Синяя стена и ворота Вавилона' },
+  'sight-ar-baalbek': { draw: () => arabicArcade('arBaalbek', '#dec091', '#84664f'), label: 'Каменная архитектура древнего Баальбека' },
+  'sight-ar-nizwa': { draw: nizwa, label: 'Круглая башня крепости Назва' },
+  'sight-ar-damascus': { draw: umayyadMosque, label: 'Мечеть Омейядов в Дамаске' },
+  'sight-ar-al-ain': { draw: alAinOasis, label: 'Пальмы вдоль оросительного канала в оазисе Эль-Айн' },
   'sight-en-bigben': { draw: bigben, label: 'Биг-Бен и Вестминстерский дворец над Темзой на закате' },
   'sight-en-tower': { draw: towerLondon, label: 'Белая башня Тауэра за крепостной стеной, флаг и вороны' },
   'sight-en-stonehenge': { draw: stonehenge, label: 'Каменный круг Стоунхенджа на рассвете' },

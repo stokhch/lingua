@@ -73,4 +73,15 @@ export const LANDMARK_PHOTOS = {
   "sight-krc-dzhylysuu": { file: "Водопад_Кызылкол-су.jpg", author: "DmitryFadeev", license: "CC BY-SA 4.0", width: 500, height: 281 },
   "sight-krc-malkar": { file: "Verkhnyaya_Balkaria_111а.jpg", author: "Vasilii Martynov", license: "CC BY-SA 4.0", width: 900, height: 600 },
   "sight-krc-bal": { file: "(e)Эйчкибаш_(Голова_Козы).jpg", author: "Радистка Кэт 777.", license: "Public domain", width: 450, height: 600 },
+
+  "sight-ar-giza": { file: "Pyramids_of_the_Giza_Necropolis.jpg", author: "KennyOMG", license: "CC BY-SA 4.0", width: 960, height: 400 },
+  "sight-ar-petra": { file: "Petra_Treasury.jpg", author: "David Bjorgen", license: "CC BY-SA 3.0", width: 400, height: 600 },
+  "sight-ar-hegra": { file: "Qasr_al_Farid.JPG", author: "Richard.hargas", license: "CC BY-SA 4.0", width: 960, height: 551 },
+  "sight-ar-fez": { file: "Fes_Bab_Bou_Jeloud_2011.jpg", author: "Bjørn Christian Tørrissen", license: "CC BY-SA 3.0", width: 751, height: 600 },
+  "sight-ar-el-jem": { file: "Anfiteatro,_El_Jem,_Túnez,_2016-09-04,_DD_55-66_HDR_PAN.jpg", author: "Diego Delso", license: "CC BY-SA 4.0", width: 960, height: 356 },
+  "sight-ar-babylon": { file: "Ancient_Remains_in_Babylon.jpg", author: "Osama Sarm", license: "CC BY-SA 4.0", width: 900, height: 600 },
+  "sight-ar-baalbek": { file: "Temple_of_Bacchus,_Baalbek,_Lebanon_(49890013476).jpg", author: "Lodo from Moscow, Russia", license: "CC BY-SA 2.0", width: 802, height: 600 },
+  "sight-ar-nizwa": { file: "Nizwa_(5).jpg", author: "Andries Oudshoorn", license: "CC BY-SA 2.0", width: 900, height: 600 },
+  "sight-ar-damascus": { file: "Umayyad_Mosque,_Damascus.jpg", author: "Bernard Gagnon", license: "CC BY-SA 3.0", width: 893, height: 600 },
+  "sight-ar-al-ain": { file: "Alley_in_Al_Ain_Oasis.JPG", author: "Hashem Al Hashemi", license: "CC BY-SA 3.0", width: 447, height: 298 },
 };

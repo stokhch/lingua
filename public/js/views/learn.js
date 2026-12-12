@@ -61,7 +61,7 @@ export function renderReader(main, id) {
         <img alt="${esc(t.ru)}" width="${photo.width}" height="${photo.height}" decoding="async">
         <figcaption class="muted">${landmarkPhotoCredit(photo, 'уменьшено для Лингвы')}</figcaption>
       </figure>` : ''}
-      <h1>${esc(t.title)}</h1>
+      <h1 dir="auto">${esc(t.title)}</h1>
       ${t.titleRu ? `<p class="title-ru">${esc(t.titleRu)}</p>` : ''}
       ${t.note ? `<p class="text-note">${esc(t.note)}${t.link ? ` <a href="${esc(t.link.href)}" target="_blank" rel="noopener">${esc(t.link.label)}</a>` : ''}</p>` : ''}
       ${t.lesson && lessonById(t.lesson) ? `<p class="text-note"><b>Задания к тексту:</b> <a href="#lesson-${esc(t.lesson)}">${esc(lessonById(t.lesson).title)}</a></p>` : ''}
@@ -100,6 +100,7 @@ export function renderReader(main, id) {
   paint();
 
   const terms = textTerms(t, L()); // значения слов в контексте текста: в IT-тексте stream — «поток», а не «ручей»
+  const arabicSightGloss = t.sight && L().id === 'ar' ? t.gloss : null;
   const looked = new Set(); // слова, которые открывали при чтении — их «знаю» не предлагаем
   let pop;
   const closePop = () => { pop?.remove(); pop = null; $$('.tk.sel', body).forEach(x => x.classList.remove('sel')); };
@@ -127,7 +128,8 @@ export function renderReader(main, id) {
     $('.close', pop).onclick = closePop;
     $('.say', pop).onclick = () => speak(raw, store.state.rate);
     const myPop = pop;
-    const hit = termLookup(raw, terms, L());
+    const gloss = arabicSightGloss?.[lower(raw)];
+    const hit = gloss ? { word: lemma(raw), translation: gloss } : termLookup(raw, terms, L());
     const res = hit ? { ...hit, source: 'dict' } : await translateWord(raw);
     if (pop !== myPop) return;
     // у текстов о достопримечательностях есть свой список слов — он выручает, если слова нет во встроенном словаре
