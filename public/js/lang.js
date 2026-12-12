@@ -52,6 +52,7 @@ import * as arDict from './data/ar/dictionary.js';
 import { TEXTS as arTexts } from './data/ar/texts.js';
 import { COURSES as arCourses, ALL_LESSONS as arLessons } from './data/ar/grammar.js';
 import { PHRASES as arPhrases } from './data/ar/phrases.js';
+import { translitRu as deTranslitRu, LETTER_NAMES as DE_LETTER_NAMES } from './data/de/reading.js';
 import { translitRu as elTranslitRu, LETTER_NAMES as EL_LETTER_NAMES } from './data/el/reading.js';
 import { LETTERS as AR_LETTERS, translitRu as arTranslitRu, LETTER_NAMES as AR_LETTER_NAMES } from './data/ar/engine.js';
 
@@ -66,6 +67,12 @@ const hits = m => ({ HITS: m.HITS, HITS_INTRO: m.HITS_INTRO, HIT_GROUPS: m.HIT_G
 const books = m => ({ BOOKS: m.BOOKS, BOOKS_INTRO: m.BOOKS_INTRO });
 // Достопримечательности: карточки известных мест края языка, у каждой — текст для чтения с переводом по клику
 const sights = m => ({ LANDMARKS: m.LANDMARKS, LANDMARKS_INTRO: m.LANDMARKS_INTRO });
+
+// Немецкий пишется латиницей, поэтому чтение русскими буквами показываем только у слов начального уровня (наборы A0–A1):
+// там оно помогает освоить правила, а в сложных словах (заимствования, ударение не на первом слоге) правила часто не работают.
+const DE_A1_SETS = 'easy start numbers core verbs family food travel home time adjectives emotions body work nature greetings numbers2 calendar phrasebook wishes feelings everyday'.split(' ');
+let deA1 = null;
+const deBeginner = () => (deA1 ||= new Set(DE_A1_SETS.flatMap(id => deDict.SETS[id] || [])));
 
 export const LANGS = {
   en: {
@@ -102,8 +109,8 @@ export const LANGS = {
     id: 'de', code: 'DE', name: 'Немецкий', acc: 'немецкий', gen: 'немецкого', prep: 'немецком', flag: '🇩🇪',
     tts: 'de-DE', voiceRe: /^de/i, preferVoice: /de[-_]DE/i,
     nounCaps: true, letters: 'A-Za-zÄÖÜäöüß', tokenRe: /[A-Za-zÄÖÜäöüß’'-]+/g, extraKeys: ['ä', 'ö', 'ü', 'ß'],
-    sample: 'Reise', sampleTr: 'Apfel;яблоко', firstSet: 'start',
-    lower: deDict.lower,
+    sample: 'Reise', sampleTr: 'Apfel;яблоко', firstSet: 'easy', START_TITLE: 'Буквы и звуки',
+    lower: deDict.lower, translitRu: w => deBeginner().has(deDict.lower(w)) ? deTranslitRu(w) : '', letterNames: DE_LETTER_NAMES,
     DICT: deDict.DICT, SETS: deDict.SETS, SET_INFO: deDict.SET_INFO, lemma: deDict.lemma, lookup: deDict.lookup,
     TEXTS: deTexts, COURSES: deCourses, ALL_LESSONS: deLessons, PHRASES: dePhrases,
     ...videos(deVideos),

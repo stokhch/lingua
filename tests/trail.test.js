@@ -310,3 +310,10 @@ test('Уроки и тексты с start — первая глава тропы
   // в старой раскладке стартовой главы нет — номера старых сундуков не сдвигаются
   assert.equal(buildTrail(l, {}, {}, null, { legacy: true }).chapters[0].title, 'Альфа');
 });
+
+test('Немецкий: чтение русскими буквами по правилам из урока, только у слов начального уровня', async () => {
+  const { translitRu, LETTER_NAMES } = await import('../public/js/data/de/reading.js');
+  const cases = { Schule: 'шуле', 'Straße': 'штрасе', neu: 'ной', drei: 'драй', Bier: 'бир', Stadt: 'штат', spielen: 'шпилен', Vater: 'фатер', Wasser: 'вассер', Sonne: 'зонне', Tag: 'так', hallo: 'халло', tschüss: 'чюсс', 'Käse': 'кэзе', ja: 'я' };
+  for (const [w, ru] of Object.entries(cases)) assert.equal(translitRu(w), ru, w);
+  for (const ch of 'abcdefghijklmnopqrstuvwxyzäöüß') assert.ok(LETTER_NAMES[ch], ch);
+});
