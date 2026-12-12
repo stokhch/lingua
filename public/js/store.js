@@ -4,6 +4,7 @@
 // Офлайн-режим для аккаунта: копия прогресса лежит в браузере (lingva.account). Без сети учимся дальше,
 // изменения копятся в копии с пометкой dirty и уходят на сервер, как только связь вернётся.
 import { scrubNotices } from './mt-notice.js';
+import { fixKrcState } from './krc-renames.js';
 
 const LS_TOKEN = 'lingva.token';
 const LS_LOCAL = 'lingva.local';
@@ -32,6 +33,7 @@ export const isNetworkError = e => !e?.status;
 
 function normalize(s) {
   scrubNotices(s); // служебный ответ MyMemory о лимите мог сохраниться как перевод слова
+  fixKrcState(s); // карачаевские слова, написание которых поправил носитель (ынна → ання и др.)
   const base = emptyState(s?.name);
   return { ...base, ...s, stats: { ...base.stats, ...(s?.stats || {}) } };
 }

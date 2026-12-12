@@ -36,6 +36,7 @@ import { createExtensionApi } from './extension-api.js';
 import { createPush } from './push.js';
 import { createTranslator } from './translator.js';
 import { scrubNotices } from './public/js/mt-notice.js';
+import { fixKrcState } from './public/js/krc-renames.js';
 import { buildPrecache } from './precache.js';
 import { avatarView, avatarPhoto, sanitizeStateAvatar } from './avatar.js';
 import { clientIp, RateLimit, securityHeaders, hashToken, migrateSessions, cleanName, sanitizeState } from './security.js';
@@ -95,6 +96,7 @@ function persist() {
 }
 // Раньше служебное предупреждение MyMemory о лимите могло сохраниться в словаре как перевод — убираем
 { let n = 0; for (const u of Object.values(db.users || {})) n += scrubNotices(u.state); if (n) { console.log(`Убрано служебных «переводов» MyMemory: ${n}`); persist(); } }
+{ let n = 0; for (const u of Object.values(db.users || {})) n += fixKrcState(u.state); if (n) { console.log(`Исправлено карачаевских слов в словарях учеников: ${n}`); persist(); } }
 
 // Сессии в базе — только хеши токенов; числа в прогрессе — только числа (см. security.js)
 {
