@@ -26,14 +26,42 @@ export const STATUS_LABEL = { new: 'Новое', learning: 'Изучается',
 
 export function hasWord(w) { return !!S().words[lower(w)]; }
 
+function newWord(w, t, ctx, src) {
+  return { w, t, ctx: ctx.slice(0, 240), src, added: Date.now(), trained: {}, srs: null };
+}
+
 export function addWord(word, translation, ctx = '', src = '') {
   const key = lower(word.trim());
   if (!key || !translation.trim()) return false;
   if (S().words[key]) return false;
-  S().words[key] = { w: key, t: translation.trim(), ctx: ctx.slice(0, 240), src, added: Date.now(), trained: {}, srs: null };
+  S().words[key] = newWord(key, translation.trim(), ctx, src);
   store.save();
   checkBadges();
   return true;
+}
+
+export function setWordsToAdd(words, dictionary) {
+  const pending = new Map();
+  for (const word of words) {
+    const key = lower(word.trim());
+    const saved = S().words[key];
+    const translation = dictionary.get(word)?.trim();
+    if (key && translation && !saved?.known && !saved?.t?.trim()) pending.set(key, translation);
+  }
+  return pending;
+}
+
+export function addSetWords(words, dictionary, source) {
+  const pending = setWordsToAdd(words, dictionary);
+  if (!pending.size) return 0;
+  for (const [word, translation] of pending) {
+    const saved = S().words[word];
+    if (saved) saved.t = translation;
+    else S().words[word] = newWord(word, translation, '', source);
+  }
+  store.save();
+  checkBadges();
+  return pending.size;
 }
 // Отметить слово как уже известное. Если слова нет в словаре, но есть перевод — сначала добавить.
 // Возвращает true, если слово стало «изученным» (было новым или изучалось).

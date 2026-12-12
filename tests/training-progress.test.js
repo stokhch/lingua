@@ -9,7 +9,7 @@ const { store, emptyState } = await import('../public/js/store.js');
 await import('../public/js/views/train.js');
 const { extraPlan } = await import('../public/js/views/train-extra.js');
 const { mixPlan } = await import('../public/js/views/train-mix.js');
-const { markTrained, bringReviewForward, dueWords, gradeCard, wordStatus } = await import('../public/js/game.js');
+const { markTrained, bringReviewForward, dueWords, gradeCard, wordStatus, addSetWords, setWordsToAdd, wordsFor } = await import('../public/js/game.js');
 const { LANGS } = await import('../public/js/lang.js');
 const { answerExample, answerExampleTranslation, basicWords, bilingualExamples, buildCorpus, indexCorpus } = await import('../public/js/ctx-pick.js');
 const { buildTrail, chunkWords, isTrailPracticed, pickTrack, trackContent } = await import('../public/js/trail.js');
@@ -19,6 +19,31 @@ function setWords(words) {
   store.save = () => {};
   store.state.words = Object.fromEntries(words.map(word => [word.w, word]));
 }
+
+test('Добавление набора пропускает знакомые и сохраняет прогресс уже добавленных слов', () => {
+  const known = { w: 'dog', t: '', known: 1, trained: { wt: true } };
+  const studying = { w: 'cat', t: 'котик', trained: { tw: true } };
+  const withoutTranslation = { w: 'bird', t: '', ctx: 'A bird sings.', trained: { tw: true } };
+  const mastered = { w: 'book', t: 'книга', srs: { due: Date.now() + 86400000 } };
+  setWords([known, studying, withoutTranslation, mastered]);
+  store.state.badges['first-word'] = 1;
+  let saves = 0;
+  store.save = () => { saves++; };
+  const dictionary = new Map([['dog', 'собака'], ['cat', 'кот'], ['bird', 'птица'], ['book', 'книга'], ['apple', 'яблоко']]);
+  const words = ['dog', 'cat', 'bird', 'book', 'apple', 'apple', 'missing'];
+
+  assert.deepEqual([...setWordsToAdd(words, dictionary)], [['bird', 'птица'], ['apple', 'яблоко']]);
+  assert.equal(addSetWords(words, dictionary, 'Набор'), 2);
+  assert.equal(addSetWords(words, dictionary, 'Набор'), 0);
+  assert.equal(saves, 1);
+  assert.deepEqual(store.state.words.dog, { w: 'dog', t: '', known: 1, trained: { wt: true } });
+  assert.equal(store.state.words.cat.t, 'котик');
+  assert.deepEqual(store.state.words.cat.trained, { tw: true });
+  assert.equal(store.state.words.book.srs, mastered.srs);
+  assert.equal(store.state.words.bird.ctx, 'A bird sings.');
+  assert.equal(store.state.words.apple.src, 'Набор');
+  assert.deepEqual(wordsFor('tw').map(word => word.w), ['apple']);
+});
 
 test('Штурм даёт только недостающие упражнения и завершает изучение в группе из двух слов', () => {
   const cat = { w: 'cat', t: 'кот', trained: { wt: true, tw: true, co: true } };

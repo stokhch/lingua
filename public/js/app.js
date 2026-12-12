@@ -1,5 +1,5 @@
 // Точка входа: маршрутизация по #хэшу, шапка, главная, вход и профиль.
-import { lianas, fernBush, fernRow } from './jungle.js';
+import { fernRow } from './jungle.js';
 import { sideScenery, postcard } from './scenery.js';
 import { store } from './store.js';
 import { esc, $, $$, icon, mascot, toast, modal, plural, setMascotWear } from './ui.js';
@@ -69,7 +69,7 @@ function shell() {
   app.innerHTML = `
   <div class="scenery" id="scenery"></div>
   <header class="top">
-    <a class="logo" href="#home" aria-label="Лингва — на главную">${mascot('happy', 40)}<span>Лингва</span></a>
+    <a class="logo" href="#home" aria-label="Лингва — на главную"><img src="icons/icon.svg" width="40" height="40" alt=""><span>Лингва</span></a>
     <nav class="nav" aria-label="Разделы">${navHtml()}</nav>
     <div class="hud">
       <button class="pill sound" id="hud-sound" type="button"></button>
@@ -381,8 +381,7 @@ function renderHome(main) {
   const { lessons, g, track } = grammarState(), gp = grammarPlan(lessons, g, Date.now(), track);
   const R = 70, CIRC = 2 * Math.PI * R;
   main.innerHTML = `${levelUpBanner()}
-  <section class="hero">
-    ${lianas(11)}${fernBush(170, 2)}${fernBush(150, 9, 'right')}
+  <section class="hero festive-home">
     <div class="hero-pic pim-${pim.state}" role="button" tabindex="0" title="Нажмите — Кирпи споёт песенку" aria-label="Ёжик Кирпи: нажмите, чтобы он спел песенку">
       <svg class="ring" viewBox="0 0 180 180" aria-hidden="true"><circle cx="90" cy="90" r="${R}" class="ring-bg"/><circle cx="90" cy="90" r="${R}" class="ring-fg" stroke-dasharray="${CIRC}" stroke-dashoffset="${CIRC * (1 - goalPct / 100)}"/></svg>
       ${mascot(mood, 150)}${pim.state === 'hungry' || pim.state === 'starving' ? '<span class="rumble" aria-hidden="true">урр…</span>' : ''}
@@ -467,7 +466,7 @@ function levelGuideHtml(level) {
 function renderAuth() {
   app.innerHTML = `
   <div class="auth">
-    <div class="auth-pic">${lianas(7, 13)}${fernBush(160, 4)}${fernBush(140, 17, 'right')}${mascot('happy', 220)}<h1>Лингва</h1><p>Новый язык за 15 минут в день. Шесть языков, от английского до карачаево-балкарского: личный словарь, тренировки, тексты и грамматика.</p></div>
+    <div class="auth-pic festive-home"><img class="auth-icon" src="icons/icon.svg" width="164" height="164" alt=""><h1>Лингва</h1><p>Новый язык за 15 минут в день. Шесть языков, от английского до карачаево-балкарского: личный словарь, тренировки, тексты и грамматика.</p></div>
     <form class="auth-form" id="auth-form" novalidate>
       <p class="invite-note" id="invite-note" hidden></p>
       <div class="tabs" role="tablist"><button type="button" class="on" data-k="login">Вход</button><button type="button" data-k="register">Регистрация</button></div>
