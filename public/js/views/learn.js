@@ -12,6 +12,7 @@ import { KINDS, SHELVES, youtubeId } from '../materials.js';
 import { openMaterialEditor, deleteMaterial } from './materials.js';
 import { allTexts, sightTexts, getLv, levelChips, bindLevelChips } from './library.js';
 import { textArt } from '../text-art.js';
+import { LANDMARK_PHOTOS, PHOTO_LICENSES } from '../data/landmark-photos.js';
 import { unmarkedWords } from '../text-known.js';
 import { textTerms, termLookup } from '../text-terms.js';
 import { songListen } from '../data/hit-links.js';
@@ -37,6 +38,8 @@ export function renderReader(main, id) {
   const vid = youtubeId(t.video) || t.yt;
   const listen = songListen(t);
   const src = /^https?:[/][/]/.test(t.source || '') ? t.source : '';
+  const photo = t.sight && LANDMARK_PHOTOS[t.id];
+  const photoLicense = photo && PHOTO_LICENSES[photo.license];
   const wordRe = splitRe();
   const backHref = t.sight ? '#texts' : `#shelf-${t.shelf}`;
   // Текст прочитан: отметка и кнопка «Закрыть» — назад к списку текстов
@@ -54,6 +57,10 @@ export function renderReader(main, id) {
     <article class="reader">
       <div class="meta"><span class="lv">${t.level}</span> ${t.kind && t.kind !== 'text' ? `${KINDS[t.kind]} · ` : ''}${esc(t.topic || '')}${t.own ? ` · <button class="link" id="edit-mat">изменить</button> · <button class="link danger" id="del-mat">удалить</button>` : ''}</div>
       ${textArt(t)}
+      ${photo ? `<figure class="landmark-photo" hidden>
+        <img alt="${esc(t.ru)}" width="${photo.width}" height="${photo.height}" decoding="async">
+        <figcaption class="muted">Фото <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(photo.file)}" target="_blank" rel="noopener">${esc(photo.author)}</a> · ${photoLicense ? `<a href="${esc(photoLicense)}" target="_blank" rel="noopener">${esc(photo.license)}</a>` : 'общественное достояние'} · уменьшено для Лингвы</figcaption>
+      </figure>` : ''}
       <h1>${esc(t.title)}</h1>
       ${t.titleRu ? `<p class="title-ru">${esc(t.titleRu)}</p>` : ''}
       ${t.note ? `<p class="text-note">${esc(t.note)}${t.link ? ` <a href="${esc(t.link.href)}" target="_blank" rel="noopener">${esc(t.link.label)}</a>` : ''}</p>` : ''}
@@ -74,6 +81,16 @@ export function renderReader(main, id) {
       <div class="done-row">${store.state.readTexts[t.id] ? readRow : '<button class="btn big" id="done">Я прочитал(а) текст · +10 XP</button>'}</div>
     </article>
   </section>`;
+  if (photo) {
+    const figure = $('.landmark-photo', main);
+    const illustration = $('.text-art.banner', main);
+    const image = $('img', figure);
+    image.addEventListener('load', () => {
+      illustration?.remove();
+      figure.hidden = false;
+    }, { once: true });
+    image.src = `./img/landmarks/${t.id}.webp`;
+  }
   const body = $('#body');
   const paint = () => $$('.tk', body).forEach(el => {
     const w = store.state.words[lemma(el.dataset.w)];

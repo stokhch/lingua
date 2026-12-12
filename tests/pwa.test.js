@@ -38,6 +38,7 @@ test('офлайн: список для service worker содержит обол
   for (const f of ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/store.js', 'js/data/texts.js', 'js/data/grammar.js', 'manifest.webmanifest']) assert.ok(files.includes(f), f);
   for (const l of ['de', 'el', 'tr', 'krc']) assert.ok(files.some(f => f.startsWith(`js/data/${l}/`)), l);
   assert.ok(!files.includes('sw.js'));
+  assert.ok(!files.some(f => f.startsWith('img/landmarks/')));
   for (const f of files.slice(1)) assert.ok(fs.existsSync(new URL(f, pub)), f);
   // Каждый импорт в JS ведёт на файл из списка — иначе без сети модуль не загрузится
   const re = /(?:import|from)\s*['"](\.{1,2}\/[^'"]+)['"]/g;
