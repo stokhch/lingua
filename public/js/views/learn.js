@@ -12,7 +12,8 @@ import { KINDS, SHELVES, youtubeId } from '../materials.js';
 import { openMaterialEditor, deleteMaterial } from './materials.js';
 import { allTexts, sightTexts, getLv, levelChips, bindLevelChips } from './library.js';
 import { textArt } from '../text-art.js';
-import { LANDMARK_PHOTOS, PHOTO_LICENSES } from '../data/landmark-photos.js';
+import { LANDMARK_PHOTOS } from '../data/landmark-photos.js';
+import { landmarkPhotoCredit } from '../landmark-photo-credit.js';
 import { unmarkedWords } from '../text-known.js';
 import { textTerms, termLookup } from '../text-terms.js';
 import { songListen } from '../data/hit-links.js';
@@ -39,7 +40,6 @@ export function renderReader(main, id) {
   const listen = songListen(t);
   const src = /^https?:[/][/]/.test(t.source || '') ? t.source : '';
   const photo = t.sight && LANDMARK_PHOTOS[t.id];
-  const photoLicense = photo && PHOTO_LICENSES[photo.license];
   const wordRe = splitRe();
   const backHref = t.sight ? '#texts' : `#shelf-${t.shelf}`;
   // Текст прочитан: отметка и кнопка «Закрыть» — назад к списку текстов
@@ -59,7 +59,7 @@ export function renderReader(main, id) {
       ${textArt(t)}
       ${photo ? `<figure class="landmark-photo" hidden>
         <img alt="${esc(t.ru)}" width="${photo.width}" height="${photo.height}" decoding="async">
-        <figcaption class="muted">Фото <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(photo.file)}" target="_blank" rel="noopener">${esc(photo.author)}</a> · ${photoLicense ? `<a href="${esc(photoLicense)}" target="_blank" rel="noopener">${esc(photo.license)}</a>` : 'общественное достояние'} · уменьшено для Лингвы</figcaption>
+        <figcaption class="muted">${landmarkPhotoCredit(photo, 'уменьшено для Лингвы')}</figcaption>
       </figure>` : ''}
       <h1>${esc(t.title)}</h1>
       ${t.titleRu ? `<p class="title-ru">${esc(t.titleRu)}</p>` : ''}
