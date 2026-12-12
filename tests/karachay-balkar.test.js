@@ -254,3 +254,8 @@ test('Карачаево-балкарский: стихи — не меньше 
     assert.equal(t.translation.split('\n\n').length, t.body.split('\n\n').length, id);
   }
 });
+
+test('Карачаево-балкарский: «на улице» — эшикде, а не тышында', () => {
+  for (const t of TEXTS) assert.ok(!/[Тт]ыш(ында|ына)/.test(t.body), t.id);
+  assert.match(lookup('эшикде').translation, /на улице/);
+});
