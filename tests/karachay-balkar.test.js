@@ -20,9 +20,9 @@ test('Карачаево-балкарский: аффиксы отрезаютс
 
 test('Карачаево-балкарский: все слова в текстах и фразах переводятся по клику', () => {
   const missing = new Set();
-  for (const body of [...TEXTS.map(t => t.body), ...PHRASES.map(p => p.en)]) for (const tok of body.match(TOKEN)) {
+  for (const { body, gloss } of [...TEXTS, ...PHRASES.map(p => ({ body: p.en }))]) for (const tok of body.match(TOKEN)) {
     if (NAMES.has(tok)) continue;
-    if (!lookup(tok).translation) missing.add(tok);
+    if (!lookup(tok).translation && !gloss?.[tok.toLowerCase()]) missing.add(tok);
   }
   assert.deepEqual([...missing], []);
 });

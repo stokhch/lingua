@@ -5,6 +5,7 @@ import { toast } from './ui.js';
 import { isRareBadge } from './kudos.js';
 import { badgeArt } from './badge-art.js';
 import { lower, L } from './lang.js';
+import { isRetiredMedicalEntry } from './data/krc/retired-medical.js';
 import { TRAININGS, wordStatus, phraseMastered, asKnown, unKnown, dayKey, emptyDay, pruneDays, badgeTime } from './stats.js';
 import { chunkWords, isTrailPracticed } from './trail.js';
 import { textMastered } from './text-known.js';
@@ -24,7 +25,11 @@ const yesterday = () => today(new Date(Date.now() - 86400000));
 // ---------- слова ----------
 export const STATUS_LABEL = { new: 'Новое', learning: 'Изучается', learned: 'Изучено', due: 'Пора повторить', known: 'Знаю' };
 
-export function hasWord(w) { return !!S().words[lower(w)]; }
+export function getWord(w) {
+  const entry = S().words[lower(w)];
+  return isRetiredMedicalEntry(S().lang, entry) ? undefined : entry;
+}
+export function hasWord(w) { return !!getWord(w); }
 
 function newWord(w, t, ctx, src) {
   return { w, t, ctx: ctx.slice(0, 240), src, added: Date.now(), trained: {}, srs: null };
@@ -33,8 +38,10 @@ function newWord(w, t, ctx, src) {
 export function addWord(word, translation, ctx = '', src = '') {
   const key = lower(word.trim());
   if (!key || !translation.trim()) return false;
-  if (S().words[key]) return false;
-  S().words[key] = newWord(key, translation.trim(), ctx, src);
+  if (hasWord(key)) return false;
+  const saved = S().words[key];
+  if (saved) Object.assign(saved, { t: translation.trim(), ctx: ctx.slice(0, 240), src });
+  else S().words[key] = newWord(key, translation.trim(), ctx, src);
   store.save();
   checkBadges();
   return true;
@@ -67,7 +74,7 @@ export function addSetWords(words, dictionary, source) {
 // Возвращает true, если слово стало «изученным» (было новым или изучалось).
 export function markKnown(word, translation = '', ctx = '', src = '') {
   const key = lower(String(word).trim());
-  if (!S().words[key] && !addWord(key, translation, ctx, src)) return false;
+  if (!hasWord(key) && !addWord(key, translation, ctx, src)) return false;
   const w = S().words[key];
   if (w.known) return false;
   S().words[key] = asKnown(w);
@@ -87,10 +94,10 @@ export const freshPhrases = (list = L().PHRASES) => list.filter(p => !phraseMast
 // Тексты текущего языка без тех, где ученик заведомо знает все слова (свои материалы ученика не прячем)
 export const knowsWholeText = t => !t.own && textMastered(t.body, L(), S().words);
 export const freshTexts = (list = L().TEXTS) => list.filter(t => !knowsWholeText(t));
-export const isKnown = word => !!S().words[lower(String(word).trim())]?.known;
+export const isKnown = word => !!getWord(String(word).trim())?.known;
 export function removeWord(word) { delete S().words[word]; store.save(); }
 export function updateWord(word, patch) { Object.assign(S().words[word], patch); store.save(); }
-export const allWords = () => Object.values(S().words);
+export const allWords = () => Object.values(S().words).filter(entry => !isRetiredMedicalEntry(S().lang, entry));
 
 // Фокус тренировок: все слова словаря или только один набор (встроенный «set:id» или свой «my:id»).
 export function focusInfo() {
