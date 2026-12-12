@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import { SHELVES, shelfOf, formatOf } from '../public/js/materials.js';
 import { TEXTS as EN } from '../public/js/data/texts.js';
 import { TEXTS as TR } from '../public/js/data/tr/texts.js';
@@ -304,6 +305,8 @@ test('Литература: у каждого языка 10 известных �
 test('Достопримечательности: у каждого языка не меньше 10 карточек (у немецкого Австрия во всех землях) — текст 10+ предложений, перевод, пояснения, слова для перевода по клику и ссылки', async () => {
   // конец предложения: . ! ? …, кроме точек после чисел и римских цифр (13. August, I. Ahmet)
   const sentences = s => s.split(/(?<![0-9IVX])[.!?…](?=["»”]?\s|["»”]?$)/).filter(x => x.trim()).length;
+  const { LANDMARK_PHOTOS, PHOTO_LICENSES } = await import('../public/js/data/landmark-photos.js');
+  const photoDir = new URL('../public/img/landmarks/', import.meta.url);
   const ids = new Set();
   for (const lang of ['en', 'tr', 'de', 'el', 'krc']) {
     const { LANDMARKS, LANDMARKS_INTRO } = await import(`../public/js/data/${lang}/landmarks.js`);
@@ -326,6 +329,12 @@ test('Достопримечательности: у каждого языка �
       for (const [w] of s.words) assert.ok(lower(s.body).includes(lower(w)), `${s.id}: «${w}» нет в тексте`);
       assert.ok(s.links?.length >= 2, `${s.id}: ссылки`);
       for (const l of s.links) { assert.ok(l.title, s.id); assert.match(l.href, /^https:\/\/\S+$/, s.id); }
+      const photo = LANDMARK_PHOTOS[s.id];
+      assert.ok(photo?.file && photo.author && (photo.license === 'Public domain' || PHOTO_LICENSES[photo.license]), s.id);
+      assert.ok(photo.width > 0 && photo.width <= 960 && photo.height > 0 && photo.height <= 600, s.id);
+      const webp = readFileSync(new URL(`${s.id}.webp`, photoDir));
+      assert.equal(webp.subarray(8, 12).toString(), 'WEBP', s.id);
+      assert.ok(webp.length < 90000, s.id);
     }
     // у каждой карточки свой рисунок (ключ — id карточки): во всю ширину карточки и шапкой в читалке
     const { textArt, hasArt } = await import('../public/js/text-art.js');
@@ -338,6 +347,8 @@ test('Достопримечательности: у каждого языка �
     }
     if (lang === 'krc') assert.ok(LANDMARKS.every(s => s.note && /\(\?\)/.test(s.body + JSON.stringify(s.explain))), 'КБ: пометки (?) и примечание');
   }
+  assert.deepEqual(new Set(Object.keys(LANDMARK_PHOTOS)), ids);
+  assert.deepEqual(new Set(readdirSync(photoDir)), new Set([...ids].map(id => `${id}.webp`)));
 });
 
 test('Фильтр по уровню: у каждого встроенного текста уровень попадает в одну из троп A0–A1, A2, B1, B2–C1', async () => {

@@ -20,7 +20,8 @@ async function walk(dir, base = dir) {
 }
 
 export async function buildPrecache(publicDir) {
-  const files = (await walk(publicDir)).filter(f => !SKIP.has(f)).sort();
+  // Фотографии достопримечательностей загружаются при открытии текста.
+  const files = (await walk(publicDir)).filter(f => !SKIP.has(f) && !f.startsWith('img/landmarks/')).sort();
   const hash = crypto.createHash('sha1');
   for (const f of files) hash.update(f).update('\0').update(await fsp.readFile(path.join(publicDir, f)));
   return { version: hash.digest('base64url').slice(0, 16), files: ['./', ...files] };

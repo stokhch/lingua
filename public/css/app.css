@@ -174,6 +174,10 @@ button.big-word{cursor:pointer}.big-word .ic{width:28px;height:28px;color:var(--
 .text-art{margin:0;overflow:hidden;border-radius:16px;border:3px solid var(--gold);box-shadow:0 6px 18px rgba(15,42,25,.18)}
 .text-art svg{display:block;width:100%;height:100%}
 .text-art.banner{aspect-ratio:640/280;margin:4px 0 16px}
+.landmark-photo{margin:4px 0 16px}
+.landmark-photo img{display:block;width:auto;height:auto;max-width:100%;max-height:460px;margin:0 auto;border-radius:16px}
+.landmark-photo figcaption{margin-top:7px;font-size:13px;overflow-wrap:anywhere}
+.landmark-photo a{color:inherit;text-underline-offset:2px}
 .text-art.thumb{height:96px;margin:-20px -20px 8px;border:0;border-bottom:2px solid var(--line);border-radius:calc(var(--r) - 2px) calc(var(--r) - 2px) 0 0;box-shadow:none}
 .text-card b{font-size:20px;line-height:1.2}.text-card>span{color:var(--muted);font-size:14px}.text-card p{margin:6px 0 0;color:var(--muted);font-size:14px}
 .text-card em{display:flex;gap:4px;align-items:center;font-style:normal;color:var(--ok);font-weight:800;font-size:14px}.text-card em .ic{width:18px;height:18px}
