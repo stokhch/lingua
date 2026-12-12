@@ -264,7 +264,8 @@ test('Карачаево-балкарский: салады — «класть»
   for (const w of ['салады', 'саладыла', 'саласа']) assert.equal(lookup(w).word, 'салыргъа', w);
   const t = TEXTS.find(x => x.id === 'krc-shorpa');
   assert.equal(t.translation.split('\n\n').length, t.body.split('\n\n').length);
-  assert.match(t.body, /Аш болсун!/);
+  assert.match(t.body, /Аш татлы болсун!/);
+  for (const x of TEXTS) assert.ok(!/(^|[^\p{L}])[Аа]ш болсун/u.test(x.body), `${x.id}: «Аш болсун» — правильно «Аш татлы болсун»`);
   assert.match(t.body, /туз атады/);
   assert.match(lookup('атады').translation, /солить/);
 });
@@ -283,4 +284,9 @@ test('Карачаево-балкарский: предложение не ко�
     for (const m of t.body.matchAll(/(?<![\p{L}-])\p{L}+ бар[.?»]/gu)) assert.ok(imperative.test(m[0]), `${t.id}: ${m[0]}`);
   }
   assert.match(lookup('барды').translation, /^есть/);
+});
+
+test('Карачаево-балкарский: снеговик — буз акка', () => {
+  for (const t of TEXTS) assert.ok(!/къардан адам/i.test(t.body), t.id);
+  assert.match(lookup('акка').translation, /снеговик/);
 });
