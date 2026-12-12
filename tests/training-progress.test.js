@@ -74,7 +74,9 @@ test('Для каждого слова первого шага Тропы ест
     const trail = buildTrail(lang, {}, {}, pickTrack(lang, null, null));
     const corpus = indexCorpus(buildCorpus(lang), lang);
     const basic = basicWords(lang);
-    for (const w of chunkWords(lang, trail.current.key)) {
+    // первый шаг со словами (у арабского тропа начинается с уроков про буквы)
+    const first = trail.chapters.flatMap(c => c.items).find(i => i.type === 'words');
+    for (const w of chunkWords(lang, first.key)) {
       assert.ok(answerExample({ w: lang.lower(w) }, corpus, lang, 'A1', basic), `${lang.id}: ${w}`);
     }
   }

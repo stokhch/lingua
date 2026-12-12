@@ -131,10 +131,10 @@ export const LANGS = {
   // Ответ без огласовок засчитывается; без различий в хамзе, ة/ه и ى/ي — засчитывается с подсказкой.
   ar: {
     id: 'ar', code: 'AR', name: 'Арабский', acc: 'арабский', gen: 'арабского', prep: 'арабском', flag: '🌴',
-    tts: 'ar-SA', voiceRe: /^ar/i, preferVoice: /ar[-_](SA|EG|AE)/i, dir: 'rtl',
+    tts: 'ar-SA', voiceRe: /^ar/i, START_TITLE: 'Буквы и звуки', preferVoice: /ar[-_](SA|EG|AE)/i, dir: 'rtl',
     letters: AR_LETTERS, tokenRe: new RegExp(`[${AR_LETTERS}’'-]+`, 'g'),
     extraKeys: [...'ابتثجحخدذرزسشصضطظعغفقكلمنهوي', ...'ةىءأإآؤئ'], fullKeys: true,
-    sample: 'رِحْلَة', sampleTr: 'تُفَّاحَة;яблоко', firstSet: 'start',
+    sample: 'رِحْلَة', sampleTr: 'تُفَّاحَة;яблоко', firstSet: 'easy',
     lower: arDict.lower, plain: arDict.bare, translit: arDict.translit, coForm: arDict.bare, same: (a, b) => arDict.bare(a) === arDict.bare(b),
     DICT: arDict.DICT, SETS: arDict.SETS, SET_INFO: arDict.SET_INFO, lemma: arDict.lemma, lookup: arDict.lookup,
     TEXTS: arTexts, COURSES: arCourses, ALL_LESSONS: arLessons, PHRASES: arPhrases,
