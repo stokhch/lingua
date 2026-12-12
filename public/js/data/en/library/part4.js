@@ -1,4 +1,4 @@
-// Библиотека английского, часть 4: карточки старинных английских песен (A1–B2).
+// Библиотека английского, часть 4: карточки песен (A1–B2).
 // Формат как у карточки «Турнала»: в начале — одна-две строки песни (короткая цитата для разбора),
 // дальше — рассказ о песне, написанный для Лингвы, перевод под спойлером, пересказ (summary),
 // ссылки (links) и набор слов (set → SONG_SETS, подключается в dictionary.js). Полный текст песни
@@ -131,6 +131,35 @@ This is an old song from Scotland. "Bonnie" is a Scottish word. It means "beauti
 The singer misses someone very much. The person they love is far away, over the ocean. One night the singer has a bad dream. Then the singer asks the wind: "Blow over the sea and bring my Bonnie back to me!" At the end the wind brings the loved one home.
 
 Some people think that "Bonnie" is the Scottish prince Charles. He sailed to France in 1746 and never came back. But nobody knows this for sure.`
+  },
+  {
+    id: 'en-l-song-last-christmas', yt: 'E8gmARGvPlI', art: 'de-tannenbaum', set: 'song_last_christmas', level: 'A2', shelf: 'songs', topic: 'Песни', kind: 'song',
+    title: 'Last Christmas', titleRu: 'В прошлое Рождество',
+    note: 'Джордж Майкл написал песню для дуэта Wham!, который выпустил её в 1984 году. В начале карточки — короткая цитата, дальше — рассказ о песне.',
+    summary: 'На Рождество герой песни вспоминает прошлые отношения. Тогда он доверился человеку, который его обидел. Теперь герой хочет оставить прошлое позади и найти того, кто ответит ему взаимностью.',
+    links: [
+      { href: 'https://music.apple.com/us/song/last-christmas/6844176737', label: 'текст песни в Apple Music' },
+      { href: 'https://en.wikipedia.org/wiki/Last_Christmas', label: 'история песни, Википедия (англ.)' }
+    ],
+    explain: [
+      ['last Christmas', '«В прошлое Рождество». В таких выражениях last употребляется без предлога, как в last week («на прошлой неделе»).'],
+      ['gave', 'Прошедшая форма give. Конструкция give someone something означает «дать кому-то что-то».'],
+      ['give someone your heart', '«Отдать кому-то своё сердце» — полюбить и довериться человеку.']
+    ],
+    translation: `В прошлое Рождество я отдал тебе своё сердце.
+
+Эту песню написал Джордж Майкл. Дуэт Wham! выпустил её в 1984 году. Теперь её часто можно услышать в декабре.
+
+В песне человек вспоминает прошлое Рождество. Он любил и доверял, но ему сделали больно. В этом году он хочет жить дальше и найти новую любовь.
+
+У мелодии лёгкое, весёлое звучание, хотя в песне рассказывается о расставании. В клипе друзья проводят рождественские каникулы в заснеженных горах.`,
+    body: `Last Christmas, I gave you my heart
+
+George Michael wrote this song. Wham! released it in 1984. Now you can often hear it in December.
+
+In the song, a person remembers the previous Christmas. They loved and trusted someone who hurt them. This year they want to move on and find new love.
+
+The tune sounds cheerful, even though the song is about a breakup. In the music video, friends spend their Christmas holiday in the snowy mountains.`
   },
   {
     id: 'en-l-song-jingle', yt: '4YBGRGBj7_w', art: 'song-jingle', set: 'song_jingle', level: 'A2', shelf: 'songs', topic: 'Песни', kind: 'song',
@@ -452,6 +481,18 @@ shake hands|пожимать руки
 raise|поднимать
 midnight|полночь
 circle|круг` },
+  song_last_christmas: { title: 'Песня «Last Christmas»', desc: 'Рождество, чувства и отношения', words: `christmas|Рождество
+last christmas|в прошлое Рождество
+heart|сердце
+give someone your heart|отдать кому-то своё сердце
+the next day|на следующий день
+give away|отдавать; раздавать
+someone special|особенный человек
+trust|доверять; доверие
+hurt|причинять боль; болеть
+move on|жить дальше
+breakup|расставание
+christmas holiday|рождественские каникулы` },
 };
 
 export const WORDS = `
@@ -465,6 +506,10 @@ russian|русский
 dear|дорогой, милый
 charles|Чарльз (имя)
 pierpont|Пьерпонт (фамилия)
+george|Джордж (имя)
+michael|Майкл (имя или фамилия)
+wham|Wham! (название группы)
+december|декабрь
 everybody|все, каждый
 clementine|Клементина (имя)
 nineteenth|девятнадцатый
