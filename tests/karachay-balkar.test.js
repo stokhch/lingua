@@ -246,3 +246,11 @@ test('Карачаево-балкарский: медведь — айю', () =>
   assert.equal(lookup('айю').translation, 'медведь');
   assert.equal(lookup('айюле').word, 'айю');
 });
+
+test('Карачаево-балкарский: стихи — не меньше четырёх строф и перевод', () => {
+  for (const id of ['krc-p-mountains', 'krc-p-mother', 'krc-p-winter-night', 'krc-p-homeland']) {
+    const t = TEXTS.find(x => x.id === id);
+    assert.ok(t.body.split('\n\n').length >= 4, id);
+    assert.equal(t.translation.split('\n\n').length, t.body.split('\n\n').length, id);
+  }
+});
