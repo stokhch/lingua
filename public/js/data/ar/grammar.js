@@ -228,7 +228,7 @@ export const COURSES = [
     id: 'ar-start', title: 'Старт: буквы, огласовки, артикль', level: 'A0',
     lessons: [
       {
-        id: 'ar-alphabet', start: true, title: 'Алфавит: 28 букв и направление письма',
+        id: 'ar-alphabet', start: 'intro', title: 'Знакомство с алфавитом: 28 букв',
         theory: `<p>Арабский пишут и читают <b>справа налево</b>. В алфавите <b>28 букв</b>, и почти все они — согласные. Заглавных букв нет.</p>
 <p>Буквы в слове <b>соединяются</b>, поэтому у большинства букв есть до четырёх форм: отдельная, в начале, в середине и в конце слова. Например, буква <b>ب</b> [б]: <b>ب</b> — отдельно, <b>بـ</b> — в начале (<i>بَيْت</i> — дом), <b>ـبـ</b> — в середине, <b>ـب</b> — в конце (<i>كِتَاب</i> — книга).</p>
 <p>Шесть букв <b>не соединяются со следующей</b>: <b>ا د ذ ر ز و</b>. После них слово как бы «разрывается»: <i>وَرْدَة</i> (роза), <i>دَار</i> (дом).</p>
@@ -727,6 +727,17 @@ function formsTable(rows) {
   return `<p><b>Как буква пишется в слове.</b> Арабские буквы соединяются, поэтому у большинства из них четыре формы. Нажмите на любую, чтобы услышать её название.</p>
 <table class="letter-forms"><thead><tr><th>Отдельно</th><th>В начале</th><th>В середине</th><th>В конце</th></tr></thead><tbody>${body}</tbody></table>${rows.some(([ch]) => NO_LINK.has(ch)) ? '<p>Буквы ا د ذ ر ز و не соединяются со следующей буквой, поэтому у них только две формы.</p>' : ''}`;
 }
+// Весь алфавит сразу — во вводном уроке: буква, её название и звук. Нажатие на букву её произносит.
+const AR_NAMES_RU = 'алиф ба та са джим ха ха даль заль ра зай син шин сад дад та за айн гайн фа каф каф лям мим нун ха вав йа'.split(' ');
+function alphabetTable() {
+  const cells = ALL_ROWS.map(([ch, sound], i) => `<td><b class="ab-letter">${ch}</b><span class="ab-name">${AR_NAMES_RU[i]}</span><small class="ab-sound">${sound.replace(/,.*$/, '')}</small></td>`);
+  const rows = [];
+  for (let i = 0; i < cells.length; i += 4) rows.push(`<tr>${cells.slice(i, i + 4).join('')}</tr>`);
+  return `<p><b>Весь алфавит по порядку</b> (таблицу читайте как обычно, слева направо). Нажмите на букву, чтобы услышать её название. Подробно каждую букву разберём в следующих уроках, по 3–5 за раз.</p>
+<table class="alphabet-grid"><tbody>${rows.join('')}</tbody></table>`;
+}
+const intro = COURSES.flatMap(c => c.lessons).find(l => l.id === 'ar-alphabet');
+intro.theory = intro.theory.replace('</p>', '</p>\n' + alphabetTable());
 for (const l of COURSES.find(c => c.id === 'ar-letters').lessons) {
   const n = Number(l.id.match(/^ar-letters-(\d)$/)?.[1]);
   if (n) l.theory += '\n' + formsTable(LETTER_ROWS[n - 1]);

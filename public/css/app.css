@@ -1572,3 +1572,10 @@ a.avatar.av-link{display:inline-grid;flex:none;padding:0;margin:0 2px;width:auto
 .theory .letter-forms td.lf{font-size:30px;line-height:1.6;font-weight:400}
 .theory .letter-forms td.lf b{font-weight:400}
 @media (max-width:600px){.theory .letter-forms td.lf{font-size:26px}}
+/* Весь алфавит во вводном уроке: клетки с буквой, названием и звуком */
+.theory .alphabet-grid{table-layout:fixed}
+.theory .alphabet-grid td{text-align:center;vertical-align:top;padding:8px 2px;border:1px solid rgba(0,0,0,.08)}
+.theory .alphabet-grid .ab-letter{display:inline-block;white-space:nowrap;font-size:28px;line-height:1.3;font-weight:600}
+.theory .alphabet-grid .ab-name{display:block;font-weight:700;font-size:13px}
+.theory .alphabet-grid .ab-sound{display:block;color:var(--muted);font-size:12px;line-height:1.2}
+@media (max-width:600px){.theory .alphabet-grid .ab-letter{font-size:24px}.theory .alphabet-grid .ab-name{font-size:12px}.theory .alphabet-grid .ab-sound{font-size:11px}}
