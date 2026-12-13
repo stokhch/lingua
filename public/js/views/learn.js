@@ -263,26 +263,47 @@ export function courseCard(c, lessons, g, mine) {
         <ol class="lessons">${lessons.map(l => { const own = lessonLevel(l, c) !== c.level ? lessonLevel(l, c) : ''; return `<li><a href="#lesson-${l.id}" class="${g[l.id]?.passed ? 'passed' : ''}">${g[l.id]?.passed ? icon('check') : '<i class="dot"></i>'}<span>${esc(l.title)}</span>${own ? `<small class="lv-tag" title="Уровень урока">${own}</small>` : ''}${due(l) ? `<em class="due" title="Правило пора повторить">↻</em>` : ''}${g[l.id] ? `<em>${g[l.id].best}%</em>` : ''}</a></li>`; }).join('')}</ol>${examRow(c)}</div>`;
 }
 
-// Озвучка в теории урока: буквы и слова на изучаемом языке (<b>, <i>) становятся кнопками с динамиком.
-// Отдельная буква произносится своим названием (ب → «ба»), если язык их знает (L().letterNames), слово — как есть.
+// Озвучка в теории урока и в заданиях: буквы и слова на изучаемом языке становятся кнопками с динамиком.
+// Озвучка по нажатию есть у языков с названиями букв (L().letterNames): арабский, греческий, немецкий.
+// У остальных в <b> бывает и русский текст той же азбуки, поэтому там не включаем.
+const canSay = () => !!(L().tts && L().letters && L().letterNames);
+// Что произнести для текста на изучаемом языке: отдельные буквы («ب», «ـبـ», «Α α», «ب ت ث») — их названиями,
+// слово или слог — как написано. Текст без букв языка (русский, транскрипция «[китаб]») — null.
+export function sayText(raw) {
+  if (!canSay()) return null;
+  const { letters, letterNames: names } = L();
+  const run = String(raw).match(new RegExp(`[${letters}ـ][${letters}\\s,ـ]*`, 'g'));
+  if (!run) return null;
+  const text = run.join(' ').replace(/[\s,]+$/, '').trim();
+  const parts = text.replace(/[ً-ْـ]/g, '').split(/[\s,]+/).filter(Boolean);
+  if (parts.length && parts.every(p => p.length === 1 && names[p])) return [...new Set(parts.map(p => names[p]))].join(', ');
+  return text.replace(/ـ/g, '');
+}
+// В тексте вопроса (уже экранированном) слова и буквы изучаемого языка становятся кнопками с озвучкой
+function sayableHtml(html) {
+  if (!canSay()) return html;
+  return html.replace(new RegExp(`[${L().letters}ـ]+`, 'g'), m => {
+    const say = sayText(m);
+    return say ? `<span class="say-it" role="button" tabindex="0" title="Прослушать" data-say="${esc(say)}">${m}</span>` : m;
+  });
+}
+function bindSay(box) {
+  const go = e => { const el = e.target.closest('.say-it'); if (el) { e.preventDefault(); speak(el.dataset.say, store.state.rate); } };
+  box.addEventListener('click', go);
+  box.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.say-it')) go(e); });
+}
 function sayTheory(box) {
-  const { letters, letterNames, tts } = L();
-  if (!box || !tts || !letters || !letterNames) return; // пока только арабский: у других языков в <b> бывает и русский текст
-  const own = new RegExp(`^[${letters}\\s,\u0640ـ]+$`), names = letterNames || {};
+  if (!box || !canSay()) return;
+  const own = new RegExp(`^[${L().letters}\\s,ـ]+$`);
   const els = $$('b, i', box).filter(el => !el.children.length && own.test(el.textContent.trim()));
   if (!els.length) return;
   for (const el of els) {
-    // отдельные буквы («ب», «Α α», «Σ σ ς», «ب ت ث») произносятся названиями, слова — как написаны
-    const text = el.textContent.trim(), parts = text.replace(/[\u064B-\u0652\u0640]/g, '').split(/[\s,]+/).filter(Boolean);
-    const letterNames = parts.every(p => p.length === 1 && names[p]) ? [...new Set(parts.map(p => names[p]))] : null;
-    el.dataset.say = letterNames ? letterNames.join(', ') : text;
+    el.dataset.say = sayText(el.textContent.trim()) || el.textContent.trim();
     el.classList.add('say-it'); el.setAttribute('role', 'button'); el.tabIndex = 0;
     el.title = 'Прослушать';
   }
   box.insertAdjacentHTML('afterbegin', `<p class="say-hint muted small">${icon('sound')} Нажмите на букву или слово, чтобы услышать, как оно звучит.</p>`);
-  const go = e => { const el = e.target.closest('.say-it'); if (el) speak(el.dataset.say, store.state.rate); };
-  box.addEventListener('click', go);
-  box.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { if (e.target.closest('.say-it')) e.preventDefault(); go(e); } });
+  bindSay(box);
 }
 
 const norm = s => lower(s).replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
@@ -315,13 +336,14 @@ export function renderLesson(main, id) {
         const j = Math.floor(Math.random() * (k + 1));
         [options[k], options[j]] = [options[j], options[k]];
       }
-      const q = esc(ex.q).replace('___', '<span class="gap-fill">___</span>');
+      const q = sayableHtml(esc(ex.q)).replace('___', '<span class="gap-fill">___</span>');
       box.innerHTML = `<div class="exercise"><div class="ex-top"><span class="muted">Задание ${i + 1} из ${lesson.exercises.length}</span></div>${ex.audio ? listenBtn() : ''}<p class="q">${q}</p>
-        ${ex.type === 'choice' ? `<div class="opts row-opts">${options.map((o, k) => `<button class="opt" data-v="${esc(o)}"><i>${k + 1}</i>${esc(o)}</button>`).join('')}</div>`
+        ${ex.type === 'choice' ? `<div class="opts row-opts">${options.map((o, k) => { const say = sayText(o); return `<button class="opt" data-v="${esc(o)}"${say ? ` data-say="${esc(say)}"` : ''}><i>${k + 1}</i>${esc(o)}</button>`; }).join('')}</div>`
           : `<form class="type-form"><input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Ответ"><button class="btn">Проверить</button></form>${keysBar()}`}
         <div id="fb"></div></div>`;
       box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       bindListen(box, ex);
+      const q1 = $('.q', box); if (q1) bindSay(q1);
       const check = val => {
         const answers = ex.a.split('/').map(norm);
         const exact = answers.includes(norm(val));
@@ -330,7 +352,8 @@ export function renderLesson(main, id) {
         const ok = exact || close;
         if (ok) right++;
         G.recordAnswer(ok);
-        $$('.opt', box).forEach(b => { b.disabled = true; if (norm(b.dataset.v) === norm(ex.a)) b.classList.add('right'); else if (b.dataset.v === val) b.classList.add('wrong'); });
+        // варианты с буквами и словами языка остаются нажимаемыми, чтобы послушать ещё раз
+        $$('.opt', box).forEach(b => { if (b.dataset.say) { b.classList.add('answered'); } else b.disabled = true; if (norm(b.dataset.v) === norm(ex.a)) b.classList.add('right'); else if (b.dataset.v === val) b.classList.add('wrong'); });
         $('#ans') && ($('#ans').disabled = true);
         const gap = $('.gap-fill', box); // в вопросе без пропуска «___» подставлять нечего
         if (gap) { gap.textContent = ex.a.split('/')[0]; gap.classList.add(ok ? 'ok' : 'bad'); }
@@ -338,7 +361,8 @@ export function renderLesson(main, id) {
         $('#next').focus();
         $('#next').onclick = () => { i++; step(); };
       };
-      if (ex.type === 'choice') $('.opts', box).onclick = e => { const b = e.target.closest('.opt'); if (b && !b.disabled) check(b.dataset.v); };
+      // нажали на вариант с буквой или словом — произносим его; после ответа такие варианты только звучат
+      if (ex.type === 'choice') $('.opts', box).onclick = e => { const b = e.target.closest('.opt'); if (!b || b.disabled) return; if (b.dataset.say) speak(b.dataset.say, store.state.rate); if (!b.classList.contains('answered')) check(b.dataset.v); };
       else { $('#ans').focus(); $('.type-form', box).onsubmit = e => { e.preventDefault(); if ($('#ans').value.trim() && !$('#ans').disabled) check($('#ans').value); }; }
     };
     const done = () => {
@@ -358,7 +382,7 @@ export function renderLesson(main, id) {
     const onKey = lessonKey = e => {
       if (!box.isConnected) return document.removeEventListener('keydown', onKey);
       if (e.target.matches('input')) return;
-      const n = Number(e.key); const opts = $$('.opt:not([disabled])', box);
+      const n = Number(e.key); const opts = $$('.opt:not([disabled]):not(.answered)', box);
       if (n >= 1 && n <= opts.length) opts[n - 1].click();
     };
     document.addEventListener('keydown', onKey);
