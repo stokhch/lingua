@@ -20,9 +20,8 @@ export const canInstall = () => !isStandalone() && (!!deferred || isIOS());
 export function initInstall() {
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => {
+      // Офлайн-режим: service worker сам докачивает изменившиеся файлы при каждом открытии сайта (см. sw.js)
       navigator.serviceWorker.register('sw.js').catch(() => {});
-      // Офлайн-режим: при каждом запуске с интернетом service worker докачивает новую версию сайта целиком
-      if (navigator.onLine !== false) navigator.serviceWorker.ready.then(r => r.active?.postMessage('precache')).catch(() => {});
     });
   }
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; listeners.forEach(f => f()); });

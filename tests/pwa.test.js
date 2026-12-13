@@ -50,3 +50,22 @@ test('офлайн: список для service worker содержит обол
     }
   }
 });
+
+test('трафик: в списке офлайн-режима есть ETag каждого файла — после деплоя докачиваются только изменённые', async () => {
+  const { buildPrecache, fileEtag } = await import('../precache.js');
+  const { files, etags } = await buildPrecache(new URL('../public', import.meta.url).pathname);
+  for (const f of files) assert.ok(etags[f], f);
+  assert.equal(etags['js/app.js'], fileEtag(fs.readFileSync(new URL('js/app.js', pub))));
+  assert.equal(etags['./'], etags['index.html']);
+  const sw = fs.readFileSync(new URL('sw.js', pub), 'utf8');
+  assert.match(sw, /headers\.get\('ETag'\) === etags\[f\]/);
+});
+
+test('трафик: сервер выбирает сжатие по Accept-Encoding', async () => {
+  const { pickEncoding } = await import('../precache.js');
+  assert.equal(pickEncoding('gzip, deflate, br'), 'br');
+  assert.equal(pickEncoding('gzip, deflate'), 'gzip');
+  assert.equal(pickEncoding('br;q=0, gzip'), 'gzip');
+  assert.equal(pickEncoding(''), null);
+  assert.equal(pickEncoding(undefined), null);
+});
