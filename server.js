@@ -24,6 +24,7 @@ import http from 'node:http';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { openStore } from './storage.js';
 import { StorageConflict } from './postgres-storage.js';
@@ -37,7 +38,7 @@ import { createPush } from './push.js';
 import { createTranslator } from './translator.js';
 import { scrubNotices } from './public/js/mt-notice.js';
 import { fixKrcState } from './public/js/krc-renames.js';
-import { buildPrecache } from './precache.js';
+import { buildPrecache, fileEtag, pickEncoding } from './precache.js';
 import { avatarView, avatarPhoto, sanitizeStateAvatar } from './avatar.js';
 import { clientIp, RateLimit, securityHeaders, hashToken, migrateSessions, cleanName, sanitizeState } from './security.js';
 
@@ -180,25 +181,50 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
   '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
 
 // Статика: браузер каждый раз сверяет ETag, поэтому после деплоя сразу видна новая версия CSS и JS
-// (без этого браузер мог часами показывать старый дизайн из кэша).
-function sendFile(req, res, data, type) {
-  const etag = '"' + crypto.createHash('sha1').update(data).digest('base64url') + '"';
-  const headers = { 'Content-Type': type, 'Cache-Control': 'no-cache', ETag: etag };
-  if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers); return res.end(); }
+// (без этого браузер мог часами показывать старый дизайн из кэша). Неизменившийся файл — ответ 304 без тела.
+// Текст (JS, CSS, HTML, JSON) отдаётся сжатым (brotli или gzip) — в 3–5 раз меньше трафика.
+// Файлы, их ETag и сжатые копии держим в памяти: до следующего деплоя они не меняются.
+const COMPRESSIBLE = /^(text\/|application\/(json|manifest\+json)|image\/svg)/;
+const staticCache = new Map();
+function staticEntry(key, data, type) {
+  let e = staticCache.get(key);
+  if (!e || e.data !== data && !e.data.equals(data)) staticCache.set(key, e = { data, type, etag: fileEtag(data) });
+  return e;
+}
+function encoded(e, enc) {
+  if (enc === 'br') return e.br ||= zlib.brotliCompressSync(e.data, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 6, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: e.data.length } });
+  return e.gz ||= zlib.gzipSync(e.data, { level: 9 });
+}
+function sendEntry(req, res, e) {
+  const headers = { 'Content-Type': e.type, 'Cache-Control': 'no-cache', ETag: e.etag };
+  const zip = COMPRESSIBLE.test(e.type) && e.data.length > 512;
+  if (zip) headers.Vary = 'Accept-Encoding';
+  const inm = String(req.headers['if-none-match'] || '');
+  if (inm && inm.split(',').some(t => t.trim().replace(/^W\//, '') === e.etag || t.trim() === '*')) { res.writeHead(304, headers); return res.end(); }
+  const enc = zip ? pickEncoding(req.headers['accept-encoding']) : null;
+  const body = enc ? encoded(e, enc) : e.data;
+  if (enc) headers['Content-Encoding'] = enc;
+  headers['Content-Length'] = body.length;
   res.writeHead(200, headers);
-  res.end(req.method === 'HEAD' ? undefined : data);
+  res.end(req.method === 'HEAD' ? undefined : body);
+}
+
+async function readStatic(file) {
+  const st = await fsp.stat(file);
+  if (st.isDirectory()) return readStatic(path.join(file, 'index.html'));
+  const c = staticCache.get(file);
+  if (c && c.mtime === st.mtimeMs && c.size === st.size) return c;
+  const e = staticEntry(file, await fsp.readFile(file), MIME[path.extname(file)] || 'application/octet-stream');
+  e.mtime = st.mtimeMs; e.size = st.size;
+  return e;
 }
 
 async function serveStatic(req, res, pathname) {
   let file = path.normalize(path.join(PUBLIC, decodeURIComponent(pathname)));
   if (file !== PUBLIC && !file.startsWith(PUBLIC + path.sep)) { res.writeHead(403); return res.end(); }
-  try {
-    const st = await fsp.stat(file);
-    if (st.isDirectory()) file = path.join(file, 'index.html');
-    sendFile(req, res, await fsp.readFile(file), MIME[path.extname(file)] || 'application/octet-stream');
-  } catch {
-    sendFile(req, res, await fsp.readFile(path.join(PUBLIC, 'index.html')), MIME['.html']);
-  }
+  let e;
+  try { e = await readStatic(file); } catch { e = await readStatic(path.join(PUBLIC, 'index.html')); }
+  sendEntry(req, res, e);
 }
 
 // ---------- статистика для рейтинга ----------
@@ -389,7 +415,10 @@ const server = http.createServer(async (req, res) => {
       return res.end(req.method === 'HEAD' ? undefined : 'ok');
     }
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);
-    if (url.pathname === '/precache.json') return sendJson(res, 200, await (precache ||= buildPrecache(PUBLIC).catch(e => { precache = null; throw e; })));
+    if (url.pathname === '/precache.json') {
+      const list = await (precache ||= buildPrecache(PUBLIC).catch(e => { precache = null; throw e; }));
+      return sendEntry(req, res, staticEntry('/precache.json', Buffer.from(JSON.stringify(list)), 'application/json; charset=utf-8'));
+    }
     if (url.pathname === '/lingva-extension.zip') return await ext.handlePublic('GET /lingva-extension.zip', req, res, url);
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
     return await serveStatic(req, res, url.pathname);

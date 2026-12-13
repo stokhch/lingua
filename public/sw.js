@@ -1,7 +1,10 @@
 // Service worker Лингвы: установка на экран телефона и офлайн-режим.
 //  • При установке и после каждого деплоя заранее скачивает файлы из списка /precache.json:
 //    оболочку, словари, наборы слов, тексты и уроки всех языков, — чтобы учиться можно было без интернета.
-//  • Обычные запросы — «сначала сеть»: свежий деплой виден сразу, а кэш выручает, когда сети нет
+//  • При открытии сайта сверяет список файлов с сервером: если версия та же, страница и модули берутся
+//    из кэша (это экономит трафик: раньше каждый запуск стоил ~200 запросов). После деплоя сначала
+//    докачиваются изменившиеся файлы — так новая версия видна сразу и старые модули не смешиваются с новыми.
+//  • Без сети или при долгой сверке — «сначала сеть», а кэш выручает, когда сети нет
 //    (или она так плоха, что ответа нет дольше нескольких секунд).
 //  • API (/api/…) не кэшируется: рейтинг, сообщения и синхронизация прогресса работают только онлайн,
 //    а прогресс, сделанный без сети, копится на устройстве и отправляется позже (см. js/store.js).
@@ -12,22 +15,38 @@ const VERSION_KEY = '/__lingva-precache-version';
 const SLOW_MS = 4000;
 
 let syncing = null;
-// Докачать всё по списку. Повторно файлы качаются только если после деплоя сменилась версия.
+// Файлы текущей версии, которые уже лежат в кэше целиком (известно после проверки при открытии сайта)
+let fresh = null;
+// Докачать всё по списку. Качаются только файлы, которых нет в кэше или чей ETag (отпечаток содержимого)
+// после деплоя изменился, — остальное не трогаем. Ответ: true, если в кэше теперь вся текущая версия.
 function precache(force = false) {
   return syncing ||= (async () => {
     const cache = await caches.open(CACHE);
-    const list = await (await fetch('precache.json', { cache: 'no-store' })).json();
+    const res = await fetch('precache.json', { cache: 'no-cache' });
+    if (!res.ok) return false;
+    const list = await res.json();
     const have = await cache.match(VERSION_KEY);
-    if (!force && have && (await have.text()) === list.version) return;
+    const files = new Set(list.files.map(f => new URL(f, self.registration.scope).href));
+    if (!force && have && (await have.text()) === list.version) return files;
+    const etags = list.etags || {};
     // По 6 файлов за раз, чтобы не забить слабый канал; ошибка одного файла не мешает остальным
     const queue = [...list.files];
+    let failed = false;
     await Promise.all(Array.from({ length: 6 }, async () => {
       for (let f; (f = queue.shift()) !== undefined;) {
-        try { const r = await fetch(f, { cache: 'no-cache' }); if (r.ok) await cache.put(f, r); } catch {}
+        try {
+          const old = await cache.match(f);
+          if (old && etags[f] && old.headers.get('ETag') === etags[f]) continue;
+          const r = await fetch(f, { cache: 'no-cache' });
+          if (r.ok) await cache.put(f, r); else failed = true;
+        } catch { failed = true; }
       }
     }));
+    // Если что-то не скачалось — версию не запоминаем, при следующем запуске докачаем недостающее
+    if (failed) return false;
     await cache.put(VERSION_KEY, new Response(list.version));
-  })().catch(() => {}).finally(() => { syncing = null; });
+    return files;
+  })().catch(() => false).finally(() => { syncing = null; });
 }
 
 self.addEventListener('install', e => {
@@ -39,7 +58,7 @@ self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== FONTS).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
-// Страница при каждом запуске с интернетом просит проверить, не вышла ли новая версия
+// Старые версии страницы сами просили проверить обновление; теперь это делается при открытии сайта
 self.addEventListener('message', e => { if (e.data === 'precache') e.waitUntil(precache()); });
 
 function fromNetwork(req, cacheKey) {
@@ -74,13 +93,35 @@ async function fonts(req) {
   return res;
 }
 
+// Открытие сайта: сначала одна короткая сверка списка файлов (обычно ответ 304 без тела).
+// Версия та же (или изменившиеся файлы успели докачаться) — страница и все её модули берутся из кэша,
+// без ~200 запросов к серверу при каждом запуске. Нет сети или сверка затянулась — как раньше, «сначала сеть».
+async function openSite(e) {
+  const req = e.request, sync = precache();
+  e.waitUntil(sync); // если сверка затянулась, докачка продолжится в фоне — пригодится при следующем запуске
+  fresh = await Promise.race([sync, new Promise(r => setTimeout(r, SLOW_MS, false))]) || null;
+  if (fresh) {
+    const page = await caches.match('index.html');
+    if (page) return page;
+  }
+  return networkFirst(req);
+}
+
+async function staticFile(req) {
+  if (fresh?.has(req.url)) {
+    const hit = await caches.match(req);
+    if (hit) return hit;
+  }
+  return networkFirst(req);
+}
+
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET') return;
   if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') return e.respondWith(fonts(req));
   // API, озвучку, архив расширения и чужие сайты не трогаем
   if (url.origin !== location.origin || url.pathname.startsWith('/api/') || url.pathname === '/precache.json' || url.pathname.endsWith('.zip')) return;
-  e.respondWith(networkFirst(req));
+  e.respondWith(req.mode === 'navigate' ? openSite(e) : staticFile(req));
 });
 
 // ---------- напоминания от Кирпи (Web Push, см. push.js на сервере) ----------
