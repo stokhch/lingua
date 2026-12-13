@@ -14,6 +14,7 @@
 //  • Тропа по уровню (track): у каждого уровня своя тропа — наборы, тексты и уроки только этого уровня.
 //    A0 и A1 идут одной тропой «A0–A1», B2 и C1 — тропой «B2–C1». Без track строится общая тропа на весь курс.
 //  • Уроки и тексты с start: true (буквы алфавита) — первая глава тропы, до любых слов (заголовок — lang.START_TITLE).
+//    Урок со start: 'intro' (обзор всего алфавита) стоит в ней первым.
 import { TRAININGS } from './stats.js';
 
 export const CHUNK = 12;
@@ -171,7 +172,10 @@ export function buildTrail(lang, data, opened = {}, track = null, { legacy = fal
   // Стартовая глава: уроки и тексты с отметкой start (например, буквы алфавита) идут первыми, до любых слов.
   // В старой раскладке её нет — иначе сдвинулись бы номера старых сундуков, которые переносит migrateChests.
   if (!legacy) {
-    const start = [...lessons.filter(l => l.start).map(lessonNode), ...texts.filter(t => t.start).map(textNode)];
+    // start: 'intro' — вводный урок (весь алфавит сразу) идёт самым первым
+    const first = x => x.start === 'intro' ? 0 : 1;
+    const start = [...lessons.filter(l => l.start).map(l => [l, lessonNode(l)]), ...texts.filter(t => t.start).map(t => [t, textNode(t)])]
+      .sort((a, b) => first(a[0]) - first(b[0])).map(([, node]) => node);
     if (start.length) {
       chapters.push({ key: '@start', n: 1, title: lang.START_TITLE || 'С чего начать', nodes: start });
       for (const list of [lessons, texts]) for (let i = list.length - 1; i >= 0; i--) if (list[i].start) list.splice(i, 1);
