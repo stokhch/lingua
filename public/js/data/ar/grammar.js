@@ -719,4 +719,17 @@ export const COURSES = [
   }
 ];
 
+// В каждом уроке про буквы — таблица форм: отдельно, в начале, в середине и в конце слова.
+// Буквы ا د ذ ر ز و не соединяются со следующей, поэтому в начале слова пишутся как отдельные, а в середине — как конечные.
+function formsTable(rows) {
+  const cells = ch => NO_LINK.has(ch) ? [ch, ch, `ـ${ch}`, `ـ${ch}`] : [ch, `${ch}ـ`, `ـ${ch}ـ`, `ـ${ch}`];
+  const body = rows.map(([ch]) => `<tr>${cells(ch).map(f => `<td class="lf"><b>${f}</b></td>`).join('')}</tr>`).join('');
+  return `<p><b>Как буква пишется в слове.</b> Арабские буквы соединяются, поэтому у большинства из них четыре формы. Нажмите на любую, чтобы услышать её название.</p>
+<table class="letter-forms"><thead><tr><th>Отдельно</th><th>В начале</th><th>В середине</th><th>В конце</th></tr></thead><tbody>${body}</tbody></table>${rows.some(([ch]) => NO_LINK.has(ch)) ? '<p>Буквы ا د ذ ر ز و не соединяются со следующей буквой, поэтому у них только две формы.</p>' : ''}`;
+}
+for (const l of COURSES.find(c => c.id === 'ar-letters').lessons) {
+  const n = Number(l.id.match(/^ar-letters-(\d)$/)?.[1]);
+  if (n) l.theory += '\n' + formsTable(LETTER_ROWS[n - 1]);
+}
+
 export const ALL_LESSONS = COURSES.flatMap(c => c.lessons.map(l => ({ ...l, course: c.id, level: l.level || c.level })));

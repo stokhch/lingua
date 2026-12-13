@@ -1567,3 +1567,8 @@ a.avatar.av-link{display:inline-grid;flex:none;padding:0;margin:0 2px;width:auto
 .theory .say-it:hover,.theory .say-it:focus-visible{background:var(--line);outline:none}
 .say-hint{display:flex;align-items:center;gap:6px}
 .opt .translit{margin-left:auto}
+/* Таблица форм арабских букв: крупно, по центру */
+.theory .letter-forms th,.theory .letter-forms td{text-align:center}
+.theory .letter-forms td.lf{font-size:30px;line-height:1.6;font-weight:400}
+.theory .letter-forms td.lf b{font-weight:400}
+@media (max-width:600px){.theory .letter-forms td.lf{font-size:26px}}
