@@ -2,6 +2,7 @@
 import { store } from '../store.js';
 import { esc, $, $$, icon, toast, plural } from '../ui.js';
 import * as G from '../game.js';
+import { practicedKinds } from '../word-practice.js';
 import { speak } from '../speech.js';
 import { L, lower, keysBar, translitHtml } from '../lang.js';
 import { translateWord } from '../translate.js';
@@ -43,7 +44,9 @@ export function renderDictionary(main) {
     }
     list.innerHTML = words.map(w => {
       const st = G.wordStatus(w);
-      const dots = G.TRAININGS.map(k => `<i class="${w.srs || w.trained?.[k] ? 'on' : ''}"></i>`).join('');
+      const kinds = practicedKinds(w);
+      const dots = [kinds.some(kind => kind !== 'recall'), kinds.includes('recall')]
+        .map(passed => `<i class="${w.srs || passed ? 'on' : ''}"></i>`).join('');
       return `<li class="word ${st}" data-w="${esc(w.w)}">
         <button class="icon-btn say" title="Произнести" aria-label="Произнести ${esc(w.w)}">${icon('sound')}</button>
         <div class="wt"><b>${esc(w.w)}</b>${translitHtml(w.w)}${w.t ? `<span>${esc(w.t)}</span>` : `<span class="no-tr muted">Перевод не найден — <button type="button" class="link set-tr">впишите свой</button></span>`}${w.ctx ? `<small>${esc(w.ctx)}</small>` : ''}</div>

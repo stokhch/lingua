@@ -1,13 +1,14 @@
 // Игровая логика: личный словарь, статусы слов, опыт (XP), уровни, ударный режим (стрик), достижения.
 import { store } from './store.js';
-import { newCard, review, isDue } from './srs.js';
+import { review, isDue } from './srs.js';
 import { toast } from './ui.js';
 import { isRareBadge } from './kudos.js';
 import { badgeArt } from './badge-art.js';
 import { lower, L } from './lang.js';
 import { isRetiredMedicalEntry } from './data/krc/retired-medical.js';
 import { TRAININGS, wordStatus, phraseMastered, asKnown, unKnown, dayKey, emptyDay, pruneDays, badgeTime } from './stats.js';
-import { chunkWords, isTrailPracticed } from './trail.js';
+import { chunkWords } from './trail.js';
+import { canPracticeWord, countPracticeAnswer } from './word-practice.js';
 import { textMastered } from './text-known.js';
 import { bump } from './dayplan.js';
 import { fanfare, kirpiSay } from './sfx.js';
@@ -118,8 +119,9 @@ export const studyWords = () => allWords().filter(w => !w.known && w.t); // бе
 export const dictPairs = () => [...L().DICT.entries()].filter(([w]) => !S().words[w]?.known);
 export const trainWords = () => { const f = focusInfo(); return f ? studyWords().filter(w => f.keys.has(w.w)) : studyWords(); };
 
-export function wordsFor(training) {
-  return trainWords().filter(w => !w.srs && !w.trained?.[training]).sort((a, b) => a.added - b.added);
+export function wordsFor(training, question = training) {
+  return trainWords().filter(w => canPracticeWord(w, training, question))
+    .sort((a, b) => Number(!!a.trained?.[question]) - Number(!!b.trained?.[question]) || a.added - b.added);
 }
 export const dueWords = () => trainWords().filter(w => w.srs && isDue(w.srs)).sort((a, b) => a.srs.due - b.srs.due);
 
@@ -131,27 +133,19 @@ export function bringReviewForward(word, now = Date.now()) {
   store.save();
 }
 
-// Отметить, что слово прошло тренировку. Когда пройдены все 4 — слово «изучено» и уходит на интервальные повторения.
-export function markTrained(word, training) {
-  const w = S().words[word]; if (!w || w.srs) return;
-  w.trained = { ...w.trained, [training]: true };
-  if (TRAININGS.every(k => w.trained[k])) { w.srs = newCard(); w.learnedAt = Date.now(); toast(`«${w.w}» — изучено! Повторим завтра`, 'learned'); }
+export function markTrained(word, training, question = training) {
+  const entry = getWord(word);
+  if (!countPracticeAnswer(entry, training, question)) return false;
+  if (entry.srs) toast(`«${entry.w}» — изучено! Повторим завтра`, 'learned');
   store.save();
+  return true;
 }
 
-export function gradeCard(word, grade) {
-  const w = S().words[word]; if (!w) return;
-  if (grade === 0) {
-    if (isTrailPracticed(w)) w.trailPracticed = true;
-    w.trained = {};
-    w.srs = null;
-  } else if (!w.srs) { // карточки для ещё не изученного слова засчитываем как тренировку
-    if (grade >= 2) { TRAININGS.forEach(k => (w.trained = { ...w.trained, [k]: true })); w.learnedAt = Date.now(); }
-    w.srs = review(newCard(), grade);
-  } else {
-    w.srs = review(w.srs, grade);
-  }
+export function gradeCard(word, grade, now = Date.now()) {
+  const w = getWord(word); if (!w || w.known) return;
   day().r++;
+  if (w.srs) w.srs = review(w.srs, grade, now);
+  else if (grade >= 2 && markTrained(word, 'cards', 'recall')) return;
   store.save();
 }
 

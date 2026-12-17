@@ -8,6 +8,7 @@ import { distractors, themeSets } from './train.js';
 import { buildCrossword } from '../crossword.js';
 import { resultBlock } from '../pimfx.js';
 import { fanfare } from '../sfx.js';
+import { canPracticeWord, MODE_LIMIT, practiceQuestions, practicedKinds } from '../word-practice.js';
 import { myLevel } from './placement.js';
 import { pickPhrases, pickDecoys, decoyCount, phraseTokens, tileCase } from '../phrase-pick.js';
 import { buildCorpus, buildAnswerCorpus, bilingualExamples, indexCorpus, findContext, pickExample, answerExample, answerExampleTranslation, gapParts, pickDistractors, letterHint, basicWords, wordParts } from '../ctx-pick.js';
@@ -49,34 +50,22 @@ export function trainingAnswerExample(word) {
 export function extraPlan(kind) {
   const all = G.trainWords();
   if (kind === 'storm') {
-    let words = all.filter(w => !w.srs).sort((a, b) => a.added - b.added).slice(0, 5), practice = false;
-    if (!words.length) {
-      if (!all.length) return null;
-      words = shuffle(all).slice(0, 5); practice = 'free';
-    }
-    const pending = words.map(word => {
-      if (practice === 'free') {
-        const last = lettersOnly(word.w).length <= 14 ? 'co' : 'au';
-        return { word, kinds: ['wt', 'tw', last] };
-      }
-      const missing = G.TRAININGS.filter(q => !word.trained?.[q]);
-      // Старый прогресс может содержать все отметки без карточки. Один верный ответ создаст её.
-      return { word, kinds: missing.length ? missing : ['wt'] };
-    });
+    const pending = all.map(word => ({ word, kinds: practiceQuestions(word, kind) }))
+      .filter(p => p.kinds.length).sort((a, b) => a.word.added - b.word.added).slice(0, 5);
+    if (!pending.length) return null;
     // пример употребления — под уровень ученика: новичкам короткие простые предложения
     const level = myLevel(), used = new Set();
-    const intro = pending.filter(p => practice === 'free' || p.kinds.length === G.TRAININGS.length).map(({ word: w }) => {
+    const intro = pending.filter(p => !practicedKinds(p.word).length).map(({ word: w }) => {
       const ex = pickExample(w, corpusIdx(), L(), level, { basic: basic(), used });
       if (ex) used.add(ex.sent);
       return { word: { ...w, ex: ex?.sent || '' }, q: 'intro' };
     });
-    const exercises = G.TRAININGS.flatMap(q => shuffle(pending.filter(p => p.kinds.includes(q))).map(({ word }) => ({ word, q })));
-    return { practice, steps: [...intro, ...exercises] };
+    const exercises = ['wt', 'recall'].flatMap(q => shuffle(pending.filter(p => p.kinds.includes(q))).map(({ word }) => ({ word, q })));
+    return { steps: [...intro, ...exercises] };
   }
   if (kind === 'ctx') {
-    if (all.length < 4) return null;
     const items = [], used = new Set();
-    for (const w of [...all.filter(x => !x.srs), ...shuffle(all.filter(x => x.srs))]) {
+    for (const w of G.wordsFor(kind)) {
       const f = ctxFor(w, { used });
       if (f) { items.push({ ...w, ...f }); used.add(f.sent); }
       if (items.length >= 10) break;
@@ -231,14 +220,30 @@ export const EXTRA_QUESTIONS = {
   }
 };
 
-// ---------- Водопад ----------
-function wordSource() {
-  const own = G.trainWords();
-  return own.length >= 8 ? own.map(w => ({ w: w.w, t: w.t })) : G.dictPairs().map(([w, t]) => ({ w, t }));
+// В играх слова без личной карточки тоже имеют лимит внутри одной партии.
+export function wordGame(mode) {
+  const personal = G.wordsFor(mode);
+  const fallback = personal.length >= 8 ? [] : G.dictPairs().filter(([w]) => !G.hasWord(w)).map(([w, t]) => ({ w, t }));
+  const src = [...personal, ...fallback];
+  const correct = new Map();
+  return {
+    src, personal: fallback.length === 0,
+    next() {
+      const candidates = src.filter(item => {
+        const saved = G.getWord(item.w);
+        return (correct.get(item.w) || 0) < MODE_LIMIT && (!saved || canPracticeWord(saved, mode, mode));
+      });
+      return candidates[Math.floor(Math.random() * candidates.length)];
+    },
+    right(item) {
+      correct.set(item.w, (correct.get(item.w) || 0) + 1);
+      G.markTrained(item.w, mode);
+    }
+  };
 }
 
 function fall(main) {
-  const src = wordSource();
+  const practice = wordGame('fall');
   let lives = 3, score = 0, n = 0, dur = 6500, raf, item, t0, locked = false, timer;
   main.innerHTML = `
   <section class="band narrow trainer">
@@ -252,7 +257,8 @@ function fall(main) {
   const nextWord = () => {
     if (lives <= 0 || n >= 30) return end();
     locked = false;
-    item = src[Math.floor(Math.random() * src.length)];
+    item = practice.next();
+    if (!item) return end();
     const hard = n % 5 === 4; // каждое пятое слово — посложнее: самые похожие варианты
     const opts = shuffle([item.t, ...distractors({ w: item.w, t: item.t }, 't', 3, { hard })]);
     fw.textContent = item.w; fw.className = 'fall-word' + (hard ? ' hard' : ''); fw.style.transform = 'translateY(0)';
@@ -273,7 +279,7 @@ function fall(main) {
     const ok = val === item.t; n++;
     G.recordAnswer(ok);
     $$('.opt', fo).forEach(b => { b.disabled = true; if (b.dataset.v === item.t) b.classList.add('right'); else if (b.dataset.v === val) b.classList.add('wrong'); });
-    if (ok) { score++; dur = Math.max(2600, dur * 0.94); fw.classList.add('ok'); fanfare('catch'); autoSpeak(item.w, store.state.rate); }
+    if (ok) { practice.right(item); score++; dur = Math.max(2600, dur * 0.94); fw.classList.add('ok'); fanfare('catch'); autoSpeak(item.w, store.state.rate); }
     else { lives--; fw.classList.add('bad'); hearts(); }
     $('#fs').textContent = score;
     timer = setTimeout(nextWord, ok ? 500 : 1300);
@@ -296,8 +302,10 @@ function cross(main) {
   const letterRe = new RegExp(`^[${L().letters}]{3,10}$`);
   const ok = w => letterRe.test(w) && w === lower(w);
   // в клетках — форма без ударений (для греческого), у остальных языков слово как есть
-  let cands = shuffle(G.trainWords().filter(w => ok(w.w))).map(w => ({ w: cellForm(w.w), t: w.t }));
-  if (cands.length < 6) cands = cands.concat(shuffle(G.dictPairs().filter(([w]) => ok(w))).slice(0, 30).map(([w, t]) => ({ w: cellForm(w), t })));
+  let cands = shuffle(G.wordsFor('cross').filter(w => ok(w.w))).map(w => ({ w: cellForm(w.w), key: w.w, t: w.t }));
+  if (cands.length < 6) cands = cands.concat(shuffle(G.dictPairs().filter(([w]) => ok(w) && !G.hasWord(w))).slice(0, 30).map(([w, t]) => ({ w: cellForm(w), key: w, t })));
+  const unique = new Set();
+  cands = cands.filter(({ w }) => !unique.has(w) && unique.add(w));
   let cw = null;
   for (let tries = 0; tries < 8; tries++) { const c = buildCrossword(shuffle(cands).slice(0, 16)); if (c && (!cw || c.words.length > cw.words.length)) cw = c; if (cw?.words.length >= 7) break; }
   const cells = {};
@@ -355,7 +363,7 @@ function cross(main) {
     for (const p of cw.words) {
       const id = p.n + p.dir;
       const good = [...p.w].every((ch, i) => inp(`${p.r + (p.dir === 'down' ? i : 0)}:${p.c + (p.dir === 'across' ? i : 0)}`).value === ch);
-      if (good && !solved.has(id)) { solved.add(id); fresh++; G.recordAnswer(true); $(`.clues li[data-id="${p.n}-${p.dir}"]`)?.classList.add('done'); for (let i = 0; i < p.w.length; i++) inp(`${p.r + (p.dir === 'down' ? i : 0)}:${p.c + (p.dir === 'across' ? i : 0)}`).parentElement.classList.add('ok'); }
+      if (good && !solved.has(id)) { solved.add(id); fresh++; G.recordAnswer(true); G.markTrained(p.key, 'cross'); $(`.clues li[data-id="${p.n}-${p.dir}"]`)?.classList.add('done'); for (let i = 0; i < p.w.length; i++) inp(`${p.r + (p.dir === 'down' ? i : 0)}:${p.c + (p.dir === 'across' ? i : 0)}`).parentElement.classList.add('ok'); }
     }
     if (fresh && !final) G.addXp(fresh * 2, `${fresh} ${plural(fresh, 'слово', 'слова', 'слов')} в кроссворде`, 'chime');
     $('#cc').textContent = `${solved.size} / ${cw.words.length}`;

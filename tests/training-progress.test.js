@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { sanitizeState } from '../security.js';
+import { canPracticeWord, countPracticeAnswer, restoreCompletedWords } from '../public/js/word-practice.js';
 
 const stub = new Proxy(function () {}, { get: (_, k) => k === Symbol.toPrimitive ? () => '' : stub, apply: () => stub, set: () => true });
 globalThis.window ||= stub;
@@ -42,7 +44,7 @@ test('Добавление набора пропускает знакомые и
   assert.equal(store.state.words.book.srs, mastered.srs);
   assert.equal(store.state.words.bird.ctx, 'A bird sings.');
   assert.equal(store.state.words.apple.src, 'Набор');
-  assert.deepEqual(wordsFor('tw').map(word => word.w), ['apple']);
+  assert.deepEqual(wordsFor('tw', 'recall').map(word => word.w).sort(), ['apple', 'bird', 'cat']);
 });
 
 test('Штурм даёт только недостающие упражнения и завершает изучение в группе из двух слов', () => {
@@ -51,10 +53,10 @@ test('Штурм даёт только недостающие упражнени
   setWords([cat, long]);
 
   const plan = extraPlan('storm');
-  assert.deepEqual(plan.steps.map(({ word, q }) => [word.w, q]), [[cat.w, 'au'], [long.w, 'co']]);
-  for (const { word, q } of plan.steps) markTrained(word.w, q);
+  assert.deepEqual(plan.steps.map(({ word, q }) => [word.w, q]), [[cat.w, 'recall'], [long.w, 'recall']]);
+  for (const { word, q } of plan.steps) markTrained(word.w, 'storm', q);
   assert.ok(cat.srs && long.srs);
-  assert.equal(extraPlan('storm').practice, 'free');
+  assert.equal(extraPlan('storm'), null);
 });
 
 test('Урок-микс задаёт новое упражнение для каждого слова, которое ещё изучается', () => {
@@ -66,7 +68,7 @@ test('Урок-микс задаёт новое упражнение для ка
   ];
   setWords(fresh);
   const questions = Object.fromEntries(mixPlan('mix').steps.filter(s => fresh.includes(s.word)).map(s => [s.word.w, s.q]));
-  assert.deepEqual(questions, { apple: 'tw', dog: 'au', bird: 'co', book: 'wt' });
+  assert.deepEqual(questions, { apple: 'recall', dog: 'recall', bird: 'recall', book: 'recall' });
 });
 
 test('Для каждого слова первого шага Тропы есть пример на языке упражнения', () => {
@@ -108,13 +110,79 @@ test('Ошибка возвращает изученное слово в оче�
   assert.deepEqual(store.state.words.dog.srs, srs);
 });
 
-test('«Не помню» возвращает слово на изучение и сохраняет зачёт для Тропы', () => {
-  const credited = { w: 'cat', t: 'кот', trained: { wt: true, tw: true } };
+test('«Не помню» сохраняет отметки и назначает изученному слову повтор через 10 минут', () => {
+  const now = Date.now();
+  const credited = { w: 'cat', t: 'кот', trained: { wt: true, recall: true }, srs: { due: now, lapses: 0, ef: 2.5 } };
   const incomplete = { w: 'dog', t: 'собака', trained: { wt: true } };
   setWords([credited, incomplete]);
-  gradeCard(credited.w, 0);
-  gradeCard(incomplete.w, 0);
-  assert.equal(wordStatus(credited), 'new');
+  gradeCard(credited.w, 0, now);
+  gradeCard(incomplete.w, 0, now);
+  assert.equal(credited.srs.due, now + 600000);
+  assert.deepEqual(credited.trained, { wt: true, recall: true });
+  assert.deepEqual(incomplete.trained, { wt: true });
+  assert.equal(wordStatus(credited, now), 'learned');
   assert.equal(isTrailPracticed(credited), true);
   assert.equal(isTrailPracticed(incomplete), false);
+});
+
+test('Два зачёта в одном режиме, только самостоятельный ответ на четвёртом задании', () => {
+  const word = { w: 'cat', t: 'кот', trained: {} };
+  const now = 1000000;
+  assert.equal(countPracticeAnswer(word, 'wt', 'wt', now), true);
+  assert.equal(countPracticeAnswer(word, 'wt', 'wt', now), true);
+  assert.equal(countPracticeAnswer(word, 'wt', 'wt', now), false);
+  assert.equal(countPracticeAnswer(word, 'mix', 'ctx', now), true);
+  assert.equal(canPracticeWord(word, 'mix', 'co'), false);
+  assert.equal(countPracticeAnswer(word, 'mix', 'recall', now), true);
+  assert.equal(word.srs.due, now + 86400000);
+  assert.equal(countPracticeAnswer(word, 'storm', 'wt', now), false);
+  assert.equal(Object.keys(word.trained).filter(key => key.startsWith('pass:')).length, 4);
+});
+
+test('Слово изучено после двух разных ответов, повтор самостоятельного ответа сам по себе недостаточен', () => {
+  const word = { w: 'cat', t: 'кот', trained: {} };
+  setWords([word]);
+  gradeCard(word.w, 1);
+  assert.deepEqual(word.trained, {});
+  gradeCard(word.w, 2);
+  assert.equal(word.srs, undefined);
+  assert.equal(markTrained(word.w, 'ctx'), true);
+  assert.ok(word.srs);
+
+  const solo = { w: 'dog', t: 'собака', trained: {} };
+  setWords([solo]);
+  assert.equal(markTrained(solo.w, 'tw', 'recall'), true);
+  assert.equal(markTrained(solo.w, 'tw', 'recall'), true);
+  assert.equal(markTrained(solo.w, 'tw', 'recall'), false);
+  assert.equal(solo.srs, undefined);
+  assert.equal(markTrained(solo.w, 'wt'), true);
+  assert.ok(solo.srs);
+});
+
+test('Синхронизация объединяет зачёты из разных режимов, старые четыре отметки восстанавливают карточку', () => {
+  const base = { w: 'cat', t: 'кот', trained: {} };
+  const previous = { lang: 'en', words: { cat: structuredClone(base) } };
+  const next = structuredClone(previous);
+  countPracticeAnswer(previous.words.cat, 'wt', 'wt');
+  countPracticeAnswer(next.words.cat, 'cards', 'recall');
+  sanitizeState(next, previous);
+  const legacy = { w: 'dog', t: 'собака', trained: { wt: true, tw: true, au: true, co: true } };
+  restoreCompletedWords({ ...next.words, dog: legacy }, 1000000);
+  assert.equal(next.words.cat.srs.due, 87400000);
+  assert.equal(legacy.srs.due, 87400000);
+});
+
+test('Синхронизация оставляет четвёртое задание для самостоятельного ответа', () => {
+  const first = { lang: 'en', words: { cat: { w: 'cat', t: 'кот', trained: {} } } };
+  const second = structuredClone(first);
+  for (let i = 0; i < 2; i++) {
+    countPracticeAnswer(first.words.cat, 'wt', 'wt');
+    countPracticeAnswer(second.words.cat, 'ctx', 'ctx');
+  }
+  sanitizeState(second, first);
+  const cat = second.words.cat;
+  assert.equal(countPracticeAnswer(cat, 'ctx', 'ctx'), false);
+  assert.equal(countPracticeAnswer(cat, 'ctx', 'recall'), true);
+  assert.equal(Object.keys(cat.trained).filter(key => key.startsWith('pass:')).length, 4);
+  assert.ok(cat.srs);
 });
