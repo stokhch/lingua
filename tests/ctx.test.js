@@ -22,18 +22,19 @@ test('«Слово в контексте»: корпус из фраз и пре
 });
 
 test('«Слово в контексте»: выбирает предложение средней длины и с одним вхождением', () => {
-  const f = findContext({ w: 'go', t: 'идти' }, idx, lang, { rnd: fixed });
+  const advanced = { ...lang, SETS: {} };
+  const f = findContext({ w: 'go', t: 'идти' }, idx, advanced, { rnd: fixed });
   assert.equal(f.sent, 'I go to school every day.');
-  const g = findContext({ w: 'go', t: 'идти' }, idx, lang, { rnd: fixed, exclude: f.sent });
+  const g = findContext({ w: 'go', t: 'идти' }, idx, advanced, { rnd: fixed, exclude: f.sent });
   assert.equal(g.sent, 'Yesterday I went to the old park with my friend Tom.', 'короткое «Go!» и предложение с тремя go хуже');
   assert.equal(g.form, 'went');
   assert.equal(g.src, 'Morning');
-  const used = findContext({ w: 'go', t: 'идти' }, idx, lang, { rnd: fixed, used: new Set([f.sent]) });
+  const used = findContext({ w: 'go', t: 'идти' }, idx, advanced, { rnd: fixed, used: new Set([f.sent]) });
   assert.notEqual(used.sent, f.sent, 'не повторяет предложение, которое уже было в тренировке');
 });
 
 test('«Слово в контексте»: своё предложение ученика — в приоритете', () => {
-  const f = findContext({ w: 'go', t: 'идти', ctx: 'We go there and go back.' }, idx, lang, { rnd: fixed });
+  const f = findContext({ w: 'go', t: 'идти', ctx: 'We go there and go back.' }, idx, { ...lang, SETS: {} }, { rnd: fixed });
   assert.equal(f.sent, 'We go there and go back.');
   assert.equal(f.spans.length, 2);
 });
@@ -92,9 +93,9 @@ test('«Слово в контексте»: перевод по клику — �
 import { pickExample, exampleWindow, answerExample, answerExampleTranslation, buildAnswerCorpus, bilingualExamples } from '../public/js/ctx-pick.js';
 
 const exLang = {
-  tokenRe: /[A-Za-z’'-]+/g, lemma: en.lemma, lookup: en.lookup, SETS: en.SETS,
+  tokenRe: /[A-Za-z’'-]+/g, lemma: en.lemma, lookup: en.lookup, SETS: en.SETS, SET_INFO: en.SET_INFO, DICT: en.DICT,
   PHRASES: [{ en: 'I like my dog.', ru: 'Я люблю свою собаку.' }],
-  TEXTS: [{ title: 'Park', body: 'Although the weather was unexpectedly miserable, my grandmother insisted on walking her elderly dog around the enormous park twice. The dog is big.' }]
+  TEXTS: [{ title: 'Park', body: 'Although the weather was unexpectedly miserable, the ecologist insisted on walking her elderly dog around the enormous park twice. The dog is big.' }]
 };
 const exIdx = indexCorpus(buildCorpus(exLang), exLang);
 const exBasic = basicWords(exLang);
@@ -110,15 +111,26 @@ test('«Мозговой штурм»: новичку — короткий пр�
 });
 
 test('«Мозговой штурм»: нет простого примера — новичку пример не показываем', () => {
-  const ex = pickExample({ w: 'grandmother', t: 'бабушка' }, exIdx, exLang, 'A1', { basic: exBasic, rnd: fixed });
+  const ex = pickExample({ w: 'ecologist', t: 'эколог' }, exIdx, exLang, 'A1', { basic: exBasic, rnd: fixed });
   assert.equal(ex, null);
 });
 
 test('«Мозговой штурм»: на высоком уровне годятся и длинные предложения, своё — в приоритете', () => {
-  const ex = pickExample({ w: 'grandmother', t: 'бабушка' }, exIdx, exLang, 'C1', { basic: exBasic, rnd: fixed });
+  const ex = pickExample({ w: 'ecologist', t: 'эколог' }, exIdx, exLang, 'C1', { basic: exBasic, rnd: fixed });
   assert.match(ex.sent, /^Although/);
-  const own = pickExample({ w: 'dog', t: 'собака', ctx: 'My old dog sleeps under the kitchen table all day.' }, exIdx, exLang, 'B2', { basic: exBasic, rnd: fixed });
-  assert.equal(own.sent, 'My old dog sleeps under the kitchen table all day.');
+  const ctx = 'My friend works as an ecologist in the national park.';
+  const own = pickExample({ w: 'ecologist', t: 'эколог', ctx }, exIdx, exLang, 'B2', { basic: exBasic, rnd: fixed });
+  assert.equal(own.sent, ctx);
+});
+
+test('Для базового слова даже на C1 у примера простая лексика и короткое предложение', () => {
+  const word = { w: 'dog', ctx: longCtx };
+  const simple = 'My dog likes milk.';
+  const index = indexCorpus([{ s: 'Her dog detests cacophony.' }, { s: simple }], exLang);
+  assert.equal(pickExample(word, index, exLang, 'C1', { rnd: fixed }).sent, simple);
+  assert.equal(findContext(word, index, exLang, { level: 'C1', rnd: fixed }).form, 'dog');
+  assert.equal(answerExample(word, index, exLang, 'C1'), simple);
+  assert.equal(answerExample({ w: 'apple' }, index, { ...exLang, id: 'en' }, 'C1'), 'I want an apple.');
 });
 
 test('«Мозговой штурм»: окно длины растёт с уровнем', () => {
@@ -129,8 +141,8 @@ test('«Мозговой штурм»: окно длины растёт с ур�
 
 test('Пример после ошибки до B1 остаётся коротким, на продвинутом уровне доступны длинные примеры', () => {
   assert.match(answerExample({ w: 'dog' }, exIdx, exLang, 'A1', exBasic), /\bdog\b/i);
-  for (const level of ['A0', 'A1', 'A2', 'B1']) assert.equal(answerExample({ w: 'grandmother' }, exIdx, exLang, level, exBasic), '');
-  assert.match(answerExample({ w: 'grandmother' }, exIdx, exLang, 'C1', exBasic), /^Although/);
+  for (const level of ['A0', 'A1', 'A2', 'B1']) assert.equal(answerExample({ w: 'ecologist' }, exIdx, exLang, level, exBasic), '');
+  assert.match(answerExample({ w: 'ecologist' }, exIdx, exLang, 'C1', exBasic), /^Although/);
   assert.equal(answerExample({ w: 'zeppelin' }, exIdx, exLang, 'A1', exBasic), '');
   assert.equal(answerExample({ w: 'zeppelin', ctx: 'The zeppelin is here.' }, exIdx, exLang, 'A1', exBasic), 'The zeppelin is here.');
 });
@@ -142,7 +154,7 @@ test('Задание на контекст до B1 выбирает коротк
     assert.equal(example.form, 'dog');
     assert.equal(example.sent.slice(example.spans[0].at, example.spans[0].at + 3), 'dog');
   }
-  assert.equal(findContext({ w: 'grandmother' }, exIdx, exLang, { level: 'B1' }), null);
+  assert.equal(findContext({ w: 'ecologist' }, exIdx, exLang, { level: 'B1' }), null);
 });
 
 test('После ошибки на приветствии показывается реплика с контекстом', () => {

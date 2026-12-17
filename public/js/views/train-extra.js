@@ -11,7 +11,7 @@ import { fanfare } from '../sfx.js';
 import { ACTIVE_WORD_LIMIT, canPracticeWord, MODE_LIMIT, practiceQuestions, practicedKinds, TRAINING_WORD_TARGET } from '../word-practice.js';
 import { myLevel } from './placement.js';
 import { pickPhrases, pickDecoys, decoyCount, phraseTokens, tileCase } from '../phrase-pick.js';
-import { buildCorpus, buildAnswerCorpus, bilingualExamples, indexCorpus, findContext, pickExample, exampleWindow, answerExample, answerExampleTranslation, gapParts, pickDistractors, letterHint, basicWords, wordParts } from '../ctx-pick.js';
+import { buildCorpus, buildAnswerCorpus, bilingualExamples, indexCorpus, findContext, pickExample, exampleWindow, exampleLevelFor, answerExample, answerExampleTranslation, gapParts, pickDistractors, letterHint, basicWords, wordParts } from '../ctx-pick.js';
 
 export const EXTRA_INFO = {
   storm: { title: 'Мозговой штурм', desc: 'До десяти слов за раз. Только оставшиеся упражнения для новых слов.', ic: 'brain' },
@@ -49,7 +49,7 @@ export function trainingAnswerExample(word) {
 }
 
 export function trainingCardContext(word) {
-  if (!word.ctx || exampleWindow(exampleLevel()).r > 3) return word.ctx;
+  if (!word.ctx || exampleWindow(exampleLevelFor(word, L(), exampleLevel())).r > 3) return word.ctx;
   return trainingAnswerExample(word)?.sentence || '';
 }
 
@@ -59,7 +59,7 @@ export function extraPlan(kind) {
     const pending = all.map(word => ({ word, kinds: practiceQuestions(word, kind) }))
       .filter(p => p.kinds.length).slice(0, TRAINING_WORD_TARGET);
     if (!pending.length) return null;
-    // пример употребления — под уровень ученика: новичкам короткие простые предложения
+    // Уровень примера учитывает и уровень ученика, и сложность слова.
     const level = exampleLevel(), used = new Set();
     const intro = pending.filter(p => !practicedKinds(p.word).length).map(({ word: w }) => {
       const ex = pickExample(w, corpusIdx(), L(), level, { basic: basic(), used });

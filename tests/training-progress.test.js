@@ -10,7 +10,7 @@ globalThis.document ||= stub;
 
 const { store, emptyState } = await import('../public/js/store.js');
 await import('../public/js/views/train.js');
-const { extraPlan } = await import('../public/js/views/train-extra.js');
+const { extraPlan, trainingCardContext } = await import('../public/js/views/train-extra.js');
 const { mixPlan } = await import('../public/js/views/train-mix.js');
 const { markTrained, bringReviewForward, dueWords, gradeCard, wordStatus, addSetWords, setWordsToAdd, trainWords, wordsFor } = await import('../public/js/game.js');
 const { LANGS } = await import('../public/js/lang.js');
@@ -80,8 +80,21 @@ test('Для каждого слова первого шага Тропы ест
     // первый шаг со словами (у арабского тропа начинается с уроков про буквы)
     const first = trail.chapters.flatMap(c => c.items).find(i => i.type === 'words');
     for (const w of chunkWords(lang, first.key)) {
-      assert.ok(answerExample({ w: lang.lower(w) }, corpus, lang, 'A1', basic), `${lang.id}: ${w}`);
+      const example = answerExample({ w: lang.lower(w) }, corpus, lang, 'C1', basic);
+      assert.ok(example, `${lang.id}: ${w}`);
+      assert.ok([...example.matchAll(corpus.re)].length <= exampleWindow('A1').hi, example);
     }
+  }
+});
+
+test('Пример для «яблока» во всех языках короткий и с локальным переводом', () => {
+  for (const lang of Object.values(LANGS)) {
+    const w = lang.lower(lang.sampleTr.split(';')[0]);
+    const translations = bilingualExamples(lang);
+    const corpus = indexCorpus([...translations.keys()].map(s => ({ s })), lang);
+    const example = answerExample({ w }, corpus, lang, 'C1');
+    assert.ok(example && answerExampleTranslation({ w }, example, lang, translations), lang.id);
+    assert.ok([...example.matchAll(corpus.re)].length <= exampleWindow('A1').hi, example);
   }
 });
 
@@ -91,11 +104,19 @@ test('Для каждого слова английской Тропы нача�
   const corpus = indexCorpus([...translations.keys()].map(s => ({ s })), lang);
   const basic = basicWords(lang);
   const words = new Set(trackContent(lang).A1.sets.flatMap(set => lang.SETS[set]));
-  for (const level of ['A0', 'A1', 'B1']) for (const w of words) {
+  for (const level of ['A0', 'A1', 'B1', 'C1']) for (const w of words) {
     const example = answerExample({ w }, corpus, lang, level, basic);
     assert.ok(example && answerExampleTranslation({ w }, example, lang, translations), `${level}: ${w}`);
-    assert.ok([...example.matchAll(corpus.re)].length <= exampleWindow(level).hi, example);
+    assert.ok([...example.matchAll(corpus.re)].length <= exampleWindow('A1').hi, example);
   }
+});
+
+test('У карточки базового слова на C1 виден простой пример даже при длинном контексте из текста', () => {
+  const word = { w: 'apple', t: 'яблоко', ctx: 'Everyone had an apple at the end of our long and exhausting walk.' };
+  setWords([word]);
+  store.state.placement = { en: { level: 'C1', manual: true } };
+  assert.equal(trainingCardContext(word), 'I want an apple.');
+  assert.equal(word.ctx, 'Everyone had an apple at the end of our long and exhausting walk.');
 });
 
 test('Ошибка возвращает изученное слово в очередь карточек с прежним интервалом и отметками', () => {
