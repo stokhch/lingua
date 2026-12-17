@@ -229,7 +229,7 @@ export const EXTRA_QUESTIONS = {
 // В играх слова без личной карточки тоже имеют лимит внутри одной партии.
 export function wordGame(mode) {
   const personal = G.wordsFor(mode);
-  const fallback = personal.length ? [] : shuffle(G.dictPairs().filter(([w]) => !G.hasWord(w))).slice(0, ACTIVE_WORD_LIMIT).map(([w, t]) => ({ w, t }));
+  const fallback = personal.length || G.focusInfo() ? [] : shuffle(G.dictPairs().filter(([w]) => !G.hasWord(w))).slice(0, ACTIVE_WORD_LIMIT).map(([w, t]) => ({ w, t }));
   const src = [...personal, ...fallback];
   const correct = new Map();
   return {
@@ -248,8 +248,15 @@ export function wordGame(mode) {
   };
 }
 
+export function renderNoGameWords(main, title) {
+  main.innerHTML = `<section class="band narrow"><h1>${title}</h1>
+    <p>Для этой тренировки сейчас нет подходящих слов. Выберите другой вид тренировки или добавьте слова.</p>
+    <a class="btn" href="#train">Другие тренировки</a></section>`;
+}
+
 function fall(main, replay) {
   const practice = wordGame('fall');
+  if (!practice.src.length) return renderNoGameWords(main, EXTRA_INFO.fall.title);
   let lives = 3, score = 0, n = 0, dur = 6500, raf, item, t0, locked = false, timer;
   main.innerHTML = `
   <section class="band narrow trainer">
@@ -309,11 +316,12 @@ function cross(main) {
   const ok = w => letterRe.test(w) && w === lower(w);
   // в клетках — форма без ударений (для греческого), у остальных языков слово как есть
   let cands = shuffle(G.wordsFor('cross').filter(w => ok(w.w))).map(w => ({ w: cellForm(w.w), key: w.w, t: w.t }));
-  if (!cands.length) cands = shuffle(G.dictPairs().filter(([w]) => ok(w) && !G.hasWord(w))).slice(0, ACTIVE_WORD_LIMIT).map(([w, t]) => ({ w: cellForm(w), key: w, t }));
+  if (!cands.length && !G.focusInfo()) cands = shuffle(G.dictPairs().filter(([w]) => ok(w) && !G.hasWord(w))).slice(0, ACTIVE_WORD_LIMIT).map(([w, t]) => ({ w: cellForm(w), key: w, t }));
   const unique = new Set();
   cands = cands.filter(({ w }) => !unique.has(w) && unique.add(w));
   let cw = null;
   for (let tries = 0; tries < 8; tries++) { const c = buildCrossword(shuffle(cands).slice(0, 16)); if (c && (!cw || c.words.length > cw.words.length)) cw = c; if (cw?.words.length >= 7) break; }
+  if (!cw) return renderNoGameWords(main, EXTRA_INFO.cross.title);
   const cells = {};
   for (const p of cw.words) for (let i = 0; i < p.w.length; i++) {
     const r = p.r + (p.dir === 'down' ? i : 0), c = p.c + (p.dir === 'across' ? i : 0);

@@ -2,7 +2,7 @@
 import { store } from '../store.js';
 import { esc, $, $$, icon, toast, plural } from '../ui.js';
 import * as G from '../game.js';
-import { practicedKinds } from '../word-practice.js';
+import { completedPracticeModes, MODES_TO_MASTER } from '../word-practice.js';
 import { speak } from '../speech.js';
 import { L, lower, keysBar, translitHtml } from '../lang.js';
 import { translateWord } from '../translate.js';
@@ -44,13 +44,13 @@ export function renderDictionary(main) {
     }
     list.innerHTML = words.map(w => {
       const st = G.wordStatus(w);
-      const kinds = practicedKinds(w);
-      const dots = [kinds.some(kind => kind !== 'recall'), kinds.includes('recall')]
-        .map(passed => `<i class="${w.srs || passed ? 'on' : ''}"></i>`).join('');
+      const modes = w.srs ? MODES_TO_MASTER : Math.min(MODES_TO_MASTER, completedPracticeModes(w));
+      const dots = Array.from({ length: MODES_TO_MASTER }, (_, i) => `<i class="${i < modes ? 'on' : ''}"></i>`).join('');
+      const progress = st === 'learning' ? `${modes} из ${MODES_TO_MASTER} тренировок с двумя верными ответами` : G.STATUS_LABEL[st];
       return `<li class="word ${st}" data-w="${esc(w.w)}">
         <button class="icon-btn say" title="Произнести" aria-label="Произнести ${esc(w.w)}">${icon('sound')}</button>
         <div class="wt"><b>${esc(w.w)}</b>${translitHtml(w.w)}${w.t ? `<span>${esc(w.t)}</span>` : `<span class="no-tr muted">Перевод не найден — <button type="button" class="link set-tr">впишите свой</button></span>`}${w.ctx ? `<small>${esc(w.ctx)}</small>` : ''}</div>
-        <div class="prog" title="${G.STATUS_LABEL[st]}"><span class="dots">${dots}</span><em>${G.STATUS_LABEL[st]}</em></div>
+        <div class="prog" title="${progress}"><span class="dots" role="img" aria-label="${progress}">${dots}</span><em>${G.STATUS_LABEL[st]}</em></div>
         ${w.known ? `<button class="icon-btn unknow" title="Вернуть в изучение" aria-label="Вернуть в изучение ${esc(w.w)}">${icon('x')}</button>` : `<button class="icon-btn know" title="Уже знаю — убрать из тренировок" aria-label="Уже знаю ${esc(w.w)}">${icon('check')}</button>`}
         <button class="icon-btn del" title="Удалить" aria-label="Удалить ${esc(w.w)}">${icon('trash')}</button>
       </li>`;
@@ -107,7 +107,7 @@ export function renderSets(main) {
   main.innerHTML = `
   <section class="band">
     <h1>Наборы слов</h1>
-    <p class="lead">${L().name}: тематические подборки из встроенного словаря и ваши собственные наборы. Слова из набора сразу появляются в тренировках, а тренировки можно запускать только по одному набору.</p>
+    <p class="lead">${L().name}: готовые подборки слов и ваши наборы. После добавления слов можно сразу начать тренировки по выбранному набору.</p>
     ${mySetsHtml()}
     <div class="sets">${Object.entries(L().SET_INFO).map(([id, s]) => {
       const words = L().SETS[id] || []; const have = words.filter(w => G.hasWord(w)).length;
@@ -129,7 +129,7 @@ export function renderSet(main, id) {
     main.innerHTML = `
     <section class="band">
       <a class="back" href="#sets">${icon('back')} Все наборы</a>
-      <div class="head-row"><h1>${info.title}</h1><div class="row gap">${canTrain ? focusButton('set:' + id) : ''}${unknown ? `<button class="btn ghost" id="know-all" title="Отметить все слова набора как известные и убрать их из тренировок">${icon('check')} Знаю все (${unknown})</button>` : ''}${knownN ? `<button class="btn ghost" id="unknow-all" title="Снять отметку «знаю» и вернуть слова набора в тренировки">${icon('x')} Снять «знаю» (${knownN})</button>` : ''}</div></div>
+      <div class="head-row"><h1>${info.title}</h1><div class="row gap">${unknown ? `<button class="btn ghost" id="know-all" title="Отметить все слова набора как известные и убрать их из тренировок">${icon('check')} Знаю все (${unknown})</button>` : ''}${knownN ? `<button class="btn ghost" id="unknow-all" title="Снять отметку «знаю» и вернуть слова набора в тренировки">${icon('x')} Снять «знаю» (${knownN})</button>` : ''}</div></div>
       <p class="muted small">Знакомые слова отмечайте кнопкой «Знаю»: они уйдут из тренировок и повторений. Нажмите на «знаю ×», чтобы снять отметку и вернуть слово в изучение.</p>
       <ul class="set-words">${words.map(w => `<li data-w="${esc(w)}" class="${G.hasWord(w) ? 'have' : ''}">
         <button class="icon-btn say" aria-label="Произнести">${icon('sound')}</button>
@@ -138,6 +138,7 @@ export function renderSet(main, id) {
         <button class="icon-btn add" aria-label="${G.hasWord(w) || known(w) ? 'Уже в словаре' : 'Добавить'}" ${known(w) ? 'disabled' : ''}>${icon(G.hasWord(w) || known(w) ? 'check' : 'plus')}</button></li>`).join('')}</ul>
       <div class="set-footer">
         <button class="btn" id="add-all" type="button" ${toAdd ? '' : 'disabled'}>${icon('plus')} ${toAdd ? `Добавить все в тренировки (${toAdd})` : 'Новых слов для добавления нет'}</button>
+        ${canTrain ? focusButton('set:' + id) : ''}
       </div>
     </section>`;
     bindFocusButton(main);
@@ -145,8 +146,10 @@ export function renderSet(main, id) {
     $('#unknow-all') && ($('#unknow-all').onclick = () => { let n = 0; for (const w of words) if (G.unmarkKnown(w)) n++; toast(`Снова в тренировках: ${n} ${plural(n, 'слово', 'слова', 'слов')}`); draw(); });
     $('#add-all').onclick = () => {
       const n = G.addSetWords(words, DICT, info.title);
-      if (n) toast(`В тренировки добавлено ${n} ${plural(n, 'слово', 'слова', 'слов')}`);
-      draw();
+      if (!n) return draw();
+      G.setFocus('set:' + id);
+      toast(`В тренировки добавлено ${n} ${plural(n, 'слово', 'слова', 'слов')}`);
+      location.hash = 'train';
     };
     $('.set-words').onclick = e => {
       const li = e.target.closest('[data-w]'); if (!li) return;

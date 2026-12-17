@@ -128,9 +128,13 @@ export function dictPairs() {
   const known = knownForTraining();
   return [...L().DICT].filter(([w]) => !S().words[w]?.known && !known(w));
 }
-export function trainWords() {
+export function focusedStudyWords() {
   const focus = focusInfo();
-  const words = studyWords().filter(word => !focus || focus.keys.has(word.w));
+  return studyWords().filter(word => !focus || focus.keys.has(word.w));
+}
+
+export function trainWords() {
+  const words = focusedStudyWords();
   return [...activeWordBatch(words), ...words.filter(word => word.srs)];
 }
 
