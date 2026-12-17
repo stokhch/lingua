@@ -9,7 +9,7 @@ import { L, lower, fold, same, lettersOnly, keysBar, translitHtml, dirAttr } fro
 import { EXTRA, EXTRA_INFO, extraPlan, EXTRA_QUESTIONS, trainingAnswerExample, trainingCardContext, wordGame } from './train-extra.js';
 import { focusBar, bindFocusBar } from './mysets.js';
 import { pleaBlock, resultBlock, say } from '../pimfx.js';
-import { grammarCards } from './grammar-train.js';
+import { grammarCardEntries } from './grammar-train.js';
 import { blip, fanfare, kirpiSay } from '../sfx.js';
 import { rightAnswer, praise, floatText } from '../fx.js';
 import { cheer } from '../cheer.js';
@@ -67,6 +67,17 @@ export function renderTrainings(main) {
   const wordHint = trainingWordHint();
   const hasWaitingWords = G.studyWords().filter(word => !word.srs).length > ACTIVE_WORD_LIMIT;
   const n = k => k === 'cards' ? G.dueWords().length || G.wordsFor(k, 'recall').length : G.TRAININGS.includes(k) ? G.wordsFor(k, questionFor(k)).length : k === 'storm' ? G.trainWords().filter(w => practiceQuestions(w, k).length).length : null;
+  const countFor = kind => Number(store.state.stats.byType?.[kind]) || 0;
+  const cards = Object.entries(TRAIN_INFO).filter(([k]) => k !== 'trail').map(([k, t]) => {
+    const cnt = n(k), paused = quiet && SOUND_KINDS.includes(k);
+    const label = paused ? `<em>со звуком · пауза ${quietMinutes()} мин</em>`
+      : cnt === null ? '<em>в любое время</em>'
+        : `<em class="${cnt ? 'ready' : ''}">${cnt ? `${cnt} ${plural(cnt, 'слово', 'слова', 'слов')} готово` : 'нет слов'}</em>`;
+    return [k, `<a class="train-card ${k}${paused ? ' paused' : ''}" href="#train-${k}">${icon(t.ic)}<b>${t.title}</b><span>${t.desc}</span>${label}</a>`];
+  });
+  if (L().id === 'en') cards.push(['irr', `<a class="train-card irr" href="#verbs">${icon('grammar')}<b>Неправильные глаголы</b><span>Напишите Past Simple и Past Participle</span><em>112 глаголов</em></a>`]);
+  cards.push(...grammarCardEntries(countFor('g-mix') > 0));
+  cards.sort(([a], [b]) => countFor(b) - countFor(a));
   main.innerHTML = `
   <section class="band">
     <h1>Тренировки <span class="muted small-h">· ${L().name}</span></h1>
@@ -76,14 +87,8 @@ export function renderTrainings(main) {
     ${hasWaitingWords ? `<p class="note">Одновременно изучаем до ${ACTIVE_WORD_LIMIT} слов. Остальные подключатся по мере изучения.</p>` : ''}
     ${c.total ? focusBar() : ''}
     ${quiet ? quietNote() : ''}
-    <div class="trainings">${Object.entries(TRAIN_INFO).filter(([k]) => k !== 'trail').map(([k, t]) => {
-      const cnt = n(k);
-      if (quiet && SOUND_KINDS.includes(k)) return `<a class="train-card ${k} paused" href="#train-${k}">${icon(t.ic)}<b>${t.title}</b><span>${t.desc}</span><em>со звуком · пауза ${quietMinutes()} мин</em></a>`;
-      return `<a class="train-card ${k}" href="#train-${k}">${icon(t.ic)}<b>${t.title}</b><span>${t.desc}</span>${cnt === null ? '<em>в любое время</em>' : `<em class="${cnt ? 'ready' : ''}">${cnt ? `${cnt} ${plural(cnt, 'слово', 'слова', 'слов')} готово` : 'нет слов'}</em>`}</a>`;
-    }).join('')}${L().id === 'en' ? `<a class="train-card irr" href="#verbs">${icon('grammar')}<b>Неправильные глаголы</b><span>Напишите Past Simple и Past Participle</span><em>112 глаголов</em></a>` : ''}</div>
-    <div class="sec-head g-head"><h2>Грамматика</h2><a class="link" href="#grammar">Все уроки</a></div>
-    <p class="muted">Задания из уроков грамматики: правила, которые вы прошли, возвращаются сюда на повторение.</p>
-    ${grammarCards()}
+    <div class="trainings">${cards.map(([, card]) => card).join('')}</div>
+    <p><a class="link" href="#grammar">Все уроки грамматики</a></p>
   </section>`;
   if (c.total) bindFocusBar(() => renderTrainings(main));
   bindQuietNote(main, () => renderTrainings(main));
