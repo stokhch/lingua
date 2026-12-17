@@ -15,7 +15,7 @@
 //    A0 и A1 идут одной тропой «A0–A1», B2 и C1 — тропой «B2–C1». Без track строится общая тропа на весь курс.
 //  • Уроки и тексты с start: true (буквы алфавита) — первая глава тропы, до любых слов (заголовок — lang.START_TITLE).
 //    Урок со start: 'intro' (обзор всего алфавита) стоит в ней первым.
-import { TRAININGS } from './stats.js';
+import { practiceQuestions, practicedKinds } from './word-practice.js';
 
 export const CHUNK = 12;
 export const CHEST_EVERY = 3;
@@ -25,7 +25,6 @@ const LEGACY_EVERY = 6; // раньше сундук стоял через 6 ш�
 const DONE_SHARE = 0.8;
 export const TRAIL_DRILLS = 2;
 export const TRAIL_STEP_EARNED = 2;
-const TRAIL_CHOICES = ['wt', 'tw'];
 
 // Тропы по уровням: ключ — уровень тропы, cover — какие уровни ученика и материалов она охватывает
 export const TRACKS = [
@@ -116,7 +115,7 @@ export function pickTrack(lang, level, chosen) {
   return null;
 }
 
-const drillsDone = w => TRAININGS.filter(q => w?.trained?.[q]).length;
+const drillsDone = w => practicedKinds(w).length;
 export const isTrailPracticed = w => !!w && !w.known && (!!(w.trailPracticed || w.learnedAt || w.srs) || drillsDone(w) >= TRAIL_DRILLS);
 
 export function wordStepProgress(keys, words, lower) {
@@ -145,9 +144,9 @@ export function trailPracticeSteps(words, remaining) {
   if (!remaining) return [];
   const pending = words.filter(w => !w.known && w.t && !isTrailPracticed(w)).map(word => ({
     word,
-    missing: TRAIL_CHOICES.filter(q => !word.trained?.[q]).slice(0, TRAIL_DRILLS - drillsDone(word))
-  })).sort((a, b) => a.missing.length - b.missing.length).slice(0, remaining);
-  return TRAIL_CHOICES.flatMap(q => pending.filter(p => p.missing.includes(q)).map(({ word }) => ({ word, q })));
+    missing: practiceQuestions(word, 'trail').slice(0, TRAIL_DRILLS - drillsDone(word))
+  })).filter(p => p.missing.length).sort((a, b) => a.missing.length - b.missing.length).slice(0, remaining);
+  return ['wt', 'recall'].flatMap(q => pending.filter(p => p.missing.includes(q)).map(({ word }) => ({ word, q })));
 }
 
 export function chunkKey(setId, part) { return `${setId}.${part}`; }

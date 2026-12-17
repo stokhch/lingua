@@ -1,10 +1,11 @@
 // Тренировки-задания: найди пары, послушай и выбери, собери перевод, скажи вслух и урок-микс,
 // где задания всех видов идут вперемешку, а ошибки отнимают сердечки.
 import { store } from '../store.js';
+import { practiceQuestions } from '../word-practice.js';
 import { esc, $, $$, icon, shuffle } from '../ui.js';
 import * as G from '../game.js';
 import { speak, autoSpeak, canSpeak } from '../speech.js';
-import { L, lower, lettersOnly, translitHtml, dirAttr } from '../lang.js';
+import { L, lower, translitHtml, dirAttr } from '../lang.js';
 import { distractors } from './train.js';
 import { spokenMatch, cleanRu, ruTokens, sameTokens, similarTiles } from '../drill-check.js';
 import { fanfare } from '../sfx.js';
@@ -34,52 +35,39 @@ function pairsStep(words) {
 
 export function mixPlan(kind) {
   if (!MIX_INFO[kind]) return undefined;
-  const all = G.trainWords();
   const phrases = phrasesFor();
   if (kind === 'trans') return phrases.length ? { practice: false, steps: shuffle(phrases).slice(0, 8).map(p => ({ word: phraseWord(p), q: 'trans' })) } : null;
   if (kind === 'speak') {
-    const words = shuffle(all).slice(0, 4).map(w => ({ word: w, q: 'speak' }));
+    const words = shuffle(G.wordsFor(kind)).slice(0, 4).map(w => ({ word: w, q: 'speak' }));
     const ph = shuffle(phrasesFor(5)).slice(0, 8 - words.length).map(p => ({ word: phraseWord(p), q: 'speak' }));
     const steps = shuffle([...words, ...ph]);
     return steps.length ? { practice: false, steps } : null;
   }
-  if (all.length < 4) return null;
   if (kind === 'pairs') {
-    const src = shuffle(all);
+    const src = shuffle(G.wordsFor(kind));
     const steps = [];
-    for (let k = 0; k < 3; k++) {
-      let g = src.slice(k * PAIRS, k * PAIRS + PAIRS);
-      if (g.length < PAIRS) g = [...g, ...shuffle(all.filter(w => !g.includes(w)))].slice(0, PAIRS);
-      if (g.length >= 4) steps.push(pairsStep(g));
-      if (src.length <= (k + 1) * PAIRS) break;
+    for (let i = 0; i < Math.min(src.length, 3 * PAIRS); i += PAIRS) {
+      const group = src.slice(i, i + PAIRS);
+      if (group.length >= 2) steps.push(pairsStep(group));
     }
-    return { practice: false, steps };
+    return steps.length ? { steps } : null;
   }
   if (kind === 'lsel') {
-    const pool = [...all.filter(w => !w.srs), ...shuffle(all.filter(w => w.srs))].slice(0, 10);
-    return { practice: false, steps: shuffle(pool).map(word => ({ word, q: 'lsel' })) };
+    const pool = G.wordsFor(kind).slice(0, 10);
+    return pool.length ? { steps: shuffle(pool).map(word => ({ word, q: 'lsel' })) } : null;
   }
-  // Урок-микс: 12 заданий разных видов, сначала новые слова
-  const fresh = all.filter(w => !w.srs).sort((a, b) => a.added - b.added);
-  const words = [...fresh, ...shuffle(all.filter(w => w.srs))].slice(0, 8);
-  const forWord = w => {
-    const missing = w.srs ? [] : G.TRAININGS.filter(k => !w.trained?.[k]);
-    if (missing.length) return missing[Math.floor(Math.random() * missing.length)];
-    const kinds = ['wt', 'tw', 'au'];
-    if (lettersOnly(w.w).length <= 14) kinds.push('co');
-    if (canSpeak()) kinds.push('lsel', 'lsel');
-    if (canListen()) kinds.push('speak');
-    return kinds[Math.floor(Math.random() * kinds.length)];
-  };
-  const steps = words.map(word => ({ word, q: forWord(word) }));
-  steps.splice(Math.min(3, steps.length), 0, pairsStep(shuffle(all)));
+  const steps = G.trainWords().sort((a, b) => a.added - b.added)
+    .map(word => ({ word, q: practiceQuestions(word, kind)[0] })).filter(step => step.q).slice(0, 8);
+  const selected = new Set(steps.map(step => step.word.w));
+  const group = shuffle(G.wordsFor(kind, 'pairs').filter(word => !selected.has(word.w))).slice(0, PAIRS);
+  if (group.length >= 2) steps.splice(Math.min(3, steps.length), 0, pairsStep(group));
   for (const p of shuffle(phrases).slice(0, 3)) steps.push({ word: phraseWord(p), q: Math.random() < 0.5 && canListen() ? 'speak' : 'trans' });
-  return { practice: false, lives: 3, steps: [...steps.slice(0, 4), ...shuffle(steps.slice(4))] };
+  return steps.length ? { lives: 3, steps: [...steps.slice(0, 4), ...shuffle(steps.slice(4))] } : null;
 }
 
 export const MIX_QUESTIONS = {
   // Найди пары: слева слова, справа переводы; верная пара исчезает
-  pairs(stage, word, answer) {
+  pairs(stage, word, answer, next, onPair) {
     const group = word.group;
     // посложнее: справа один лишний перевод — похожий, но без пары
     const decoy = word.hard ? distractors(group[0], 't', 1, { hard: true }).filter(t => !group.some(w => w.t === t)) : [];
@@ -98,6 +86,7 @@ export const MIX_QUESTIONS = {
       const a = sel; sel = null; a.classList.remove('sel');
       if (a.dataset.k === b.dataset.k) {
         [a, b].forEach(x => { x.disabled = true; x.classList.add('matched'); });
+        onPair(group[a.dataset.k]);
         done++; fanfare('catch');
         if (done === group.length) setTimeout(() => answer(word, mistakes <= 1, mistakes ? `<br><small>Ошибок: ${mistakes}</small>` : ''), 300);
       } else {

@@ -133,7 +133,7 @@ test('Тренировка шага задаёт по два вопроса на
 
   const remaining = wordStepProgress(fresh.map(w => w.w), Object.fromEntries(fresh.map(w => [w.w, w]))).remaining;
   assert.equal(remaining, 7);
-  assert.deepEqual(trailPracticeSteps([unstarted, partial, marked, done, reviewed], 1), [{ word: partial, q: 'wt' }]);
+  assert.deepEqual(trailPracticeSteps([unstarted, partial, marked, done, reviewed], 1), [{ word: partial, q: 'recall' }]);
   assert.deepEqual(trailPracticeSteps([partial], 0), []);
 });
 

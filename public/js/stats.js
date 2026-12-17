@@ -5,8 +5,9 @@
 //              опыт по языкам, тренировки, ответы, верные ответы, повторения карточек;
 //  • words   — у каждого слова есть added и learnedAt, из них строим историю слов.
 import { isDue } from './srs.js';
+import { practicedKinds } from './word-practice.js';
 
-export const TRAININGS = ['wt', 'tw', 'au', 'co']; // слово-перевод, перевод-слово, аудирование, конструктор
+export { TRAININGS } from './word-practice.js';
 const DAY = 86400000;
 
 export const dayKey = (d = new Date()) => {
@@ -21,8 +22,7 @@ const addDays = (d, n) => { const x = noon(d); x.setDate(x.getDate() + n); retur
 export function wordStatus(w, now = Date.now()) {
   if (w.known) return 'known';
   if (w.srs) return isDue(w.srs, now) ? 'due' : 'learned';
-  const n = TRAININGS.filter(k => w.trained?.[k]).length;
-  return n === 0 ? 'new' : 'learning';
+  return practicedKinds(w).length ? 'learning' : 'new';
 }
 
 // «Уже знаю»: слово получает статус known и совсем уходит из тренировок и повторений.
