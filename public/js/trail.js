@@ -15,7 +15,7 @@
 //    A0 и A1 идут одной тропой «A0–A1», B2 и C1 — тропой «B2–C1». Без track строится общая тропа на весь курс.
 //  • Уроки и тексты с start: true (буквы алфавита) — первая глава тропы, до любых слов (заголовок — lang.START_TITLE).
 //    Урок со start: 'intro' (обзор всего алфавита) стоит в ней первым.
-import { practiceQuestions, practicedKinds } from './word-practice.js';
+import { knownWordMatcher, practiceQuestions, practicedKinds } from './word-practice.js';
 
 export const CHUNK = 12;
 export const CHEST_EVERY = 3;
@@ -118,16 +118,17 @@ export function pickTrack(lang, level, chosen) {
 const drillsDone = w => practicedKinds(w).length;
 export const isTrailPracticed = w => !!w && !w.known && (!!(w.trailPracticed || w.learnedAt || w.srs) || drillsDone(w) >= TRAIL_DRILLS);
 
-export function wordStepProgress(keys, words, lower) {
+export function wordStepProgress(keys, words, lower, knownWord = () => false) {
   const unique = new Set(Array.from(keys, lower));
   let practiced = 0, known = 0, have = 0;
   const size = unique.size;
   const need = Math.ceil(size * DONE_SHARE);
   for (const key of unique) {
     const w = words[key];
-    if (!w) continue;
+    const marked = w?.known || knownWord(key);
+    if (!w && !marked) continue;
     have++;
-    if (w.known) known++;
+    if (marked) known++;
     else if (isTrailPracticed(w)) practiced++;
   }
   const credited = practiced + known;
@@ -161,6 +162,7 @@ export function chunkWords(lang, key) {
 // track: id тропы уровня (TRACKS) — тогда в тропу попадают только материалы этого уровня
 export function buildTrail(lang, data, opened = {}, track = null, { legacy = false } = {}) {
   const words = data.words || {}, read = data.readTexts || {}, grammar = data.grammar || {};
+  const knownWord = knownWordMatcher(lang, Object.values(words));
   const part = track ? trackContent(lang)[track] : null;
   const texts = [...(part ? part.texts : lang.TEXTS || [])], lessons = [...(part ? part.lessons : lang.ALL_LESSONS || [])];
   const chapters = [];
@@ -190,7 +192,7 @@ export function buildTrail(lang, data, opened = {}, track = null, { legacy = fal
       nodes.push({
         type: 'words', id: `w:${chunkKey(setId, p)}`, key: chunkKey(setId, p), set: setId,
         title: parts > 1 ? `${title} · ${p + 1}` : title,
-        ...wordStepProgress(ws, words, lang.lower),
+        ...wordStepProgress(ws, words, lang.lower, knownWord),
         brk: (p + 1) % LEGACY_EVERY === 0 && p + 1 < parts
       });
     }

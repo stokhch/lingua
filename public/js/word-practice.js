@@ -5,6 +5,20 @@ const WORD_EXERCISES = [...TRAININGS, 'recall', 'ctx', 'lsel', 'speak', 'pairs',
 export const MODE_LIMIT = 2;
 export const WORD_LIMIT = 4;
 
+export function knownWordMatcher(lang, entries) {
+  const keyFor = word => {
+    const text = String(word ?? '').normalize('NFC');
+    const form = (lang.lower?.(text) ?? text.toLowerCase()).replace(/[’‘]/g, "'").replace(/\s+/g, ' ')
+      .replace(/^[^\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}]+$/gu, '');
+    if (lang.DICT?.has(form)) return form;
+    const lemma = lang.lemma?.(form);
+    // A phrase and one of its constituent words are distinct entries.
+    return lang.DICT?.has(lemma) && form.includes(' ') === lemma.includes(' ') ? lemma : form;
+  };
+  const known = new Set(entries.filter(entry => entry?.known && entry.w).map(entry => keyFor(entry.w)).filter(Boolean));
+  return word => known.size > 0 && known.has(keyFor(word));
+}
+
 export const practicedKinds = word => WORD_EXERCISES.filter(question => word?.trained?.[question] === true);
 
 const isPass = key => key.startsWith('pass:');

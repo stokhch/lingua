@@ -4,7 +4,7 @@ import { store } from '../store.js';
 import { esc, $, $$, icon, shuffle, plural, mascot } from '../ui.js';
 import * as G from '../game.js';
 import { speak, autoSpeak, canSpeak } from '../speech.js';
-import { GRADES, intervalLabel } from '../srs.js';
+import { GRADES, intervalLabel, isDue } from '../srs.js';
 import { L, lower, fold, same, lettersOnly, keysBar, translitHtml, dirAttr } from '../lang.js';
 import { EXTRA, EXTRA_INFO, extraPlan, EXTRA_QUESTIONS, trainingAnswerExample, wordGame } from './train-extra.js';
 import { focusBar, bindFocusBar } from './mysets.js';
@@ -21,6 +21,7 @@ import { translateSentence } from '../translate.js';
 import { canPracticeWord, practiceQuestions } from '../word-practice.js';
 
 const SESSION = 10;
+const TRAINING_WORD_TARGET = 10;
 const questionFor = kind => kind === 'tw' ? 'recall' : kind;
 export const TRAIN_INFO = {
   mix: MIX_INFO.mix,
@@ -52,14 +53,25 @@ function buildPlan(kind) {
   return pool.length ? { steps: shuffle(pool).map(word => ({ word, q: questionFor(kind) })), practice } : null;
 }
 
+function trainingWordHint() {
+  const now = Date.now();
+  const ready = G.studyWords().filter(word => !word.srs || isDue(word.srs, now)).length;
+  if (ready >= TRAINING_WORD_TARGET) return '';
+  if (!ready) return `Добавьте хотя бы ${TRAINING_WORD_TARGET} слов для тренировок.`;
+  const missing = TRAINING_WORD_TARGET - ready;
+  return `Доступно для тренировок ${ready} ${plural(ready, 'слово', 'слова', 'слов')}. Добавьте ещё ${missing}, чтобы набрать хотя бы ${TRAINING_WORD_TARGET}.`;
+}
+
 export function renderTrainings(main) {
   const c = G.counts(), quiet = isQuiet();
+  const wordHint = trainingWordHint();
   const n = k => k === 'cards' ? G.dueWords().length || G.wordsFor(k, 'recall').length : G.TRAININGS.includes(k) ? G.wordsFor(k, questionFor(k)).length : k === 'storm' ? G.trainWords().filter(w => practiceQuestions(w, k).length).length : null;
   main.innerHTML = `
   <section class="band">
     <h1>Тренировки <span class="muted small-h">· ${L().name}</span></h1>
     ${c.total >= 4 ? pleaBlock('train', { noButton: true, cls: 'wide' }) : ''}
     <p class="lead">Слово переходит в «Изучено» после верных ответов в двух разных заданиях, включая самостоятельный ответ по переводу. В одном режиме засчитывается до двух ответов. Первый повтор в «Карточках» — на следующий день.</p>
+    ${wordHint ? `<p class="note training-word-hint">${wordHint} <a class="link" href="#sets">Выбрать набор слов</a></p>` : ''}
     ${c.total ? focusBar() : ''}
     ${quiet ? quietNote() : ''}
     <div class="trainings">${Object.entries(TRAIN_INFO).filter(([k]) => k !== 'trail').map(([k, t]) => {
@@ -67,7 +79,6 @@ export function renderTrainings(main) {
       if (quiet && SOUND_KINDS.includes(k)) return `<a class="train-card ${k} paused" href="#train-${k}">${icon(t.ic)}<b>${t.title}</b><span>${t.desc}</span><em>со звуком · пауза ${quietMinutes()} мин</em></a>`;
       return `<a class="train-card ${k}" href="#train-${k}">${icon(t.ic)}<b>${t.title}</b><span>${t.desc}</span>${cnt === null ? '<em>в любое время</em>' : `<em class="${cnt ? 'ready' : ''}">${cnt ? `${cnt} ${plural(cnt, 'слово', 'слова', 'слов')} готово` : 'нет слов'}</em>`}</a>`;
     }).join('')}${L().id === 'en' ? `<a class="train-card irr" href="#verbs">${icon('grammar')}<b>Неправильные глаголы</b><span>Напишите Past Simple и Past Participle</span><em>112 глаголов</em></a>` : ''}</div>
-    ${!c.total ? `<div class="empty">${say('Добавь слова из набора, и начнём тренировку!', { mood: 'hungry', size: 80, cls: 'center' })}<a class="btn" href="#sets">Выбрать набор слов</a></div>` : ''}
     <div class="sec-head g-head"><h2>Грамматика</h2><a class="link" href="#grammar">Все уроки</a></div>
     <p class="muted">Задания из уроков грамматики: правила, которые вы прошли, возвращаются сюда на повторение.</p>
     ${grammarCards()}
@@ -158,11 +169,16 @@ export function renderTraining(main, kind) {
   }
   const focus = trail ? G.focusInfo() : null;
   const trailKeys = focus?.id.startsWith('trail:') ? focus.keys : [];
-  const trailProgress = () => wordStepProgress(trailKeys, store.state.words);
+  const known = G.knownForTraining();
+  const trailProgress = () => wordStepProgress(trailKeys, store.state.words, undefined, known);
   const plan = trail ? { steps: trailPracticeSteps(G.trainWords(), trailProgress().remaining) } : buildPlan(kind);
   if (trail && !plan.steps.length) { location.hash = 'path'; return; }
   if (!plan) {
-    main.innerHTML = `<section class="band narrow"><a class="back" href="#train">${icon('back')} Тренировки</a><h1>${info.title}</h1><div class="empty">${say('На сегодня здесь всё. Загляни и в другие тренировки!', { mood: 'calm', size: 80, cls: 'center' })}<p>${kind === 'cards' ? 'Изученные слова появятся здесь, когда придёт время повторить их.' : ['phrase', 'dict', 'trans'].includes(kind) ? 'Новых фраз для этой тренировки пока нет.' : 'Попробуйте другой вид задания или добавьте новые слова.'}</p><div class="row gap center"><a class="btn" href="#train">Другие тренировки</a><a class="btn ghost" href="#sets">Выбрать набор слов</a></div></div></section>`;
+    const phraseTraining = ['phrase', 'dict', 'trans'].includes(kind);
+    const wordHint = phraseTraining ? '' : trainingWordHint();
+    const description = kind === 'cards' ? 'Изученные слова появятся здесь, когда придёт время повторить их.'
+      : phraseTraining ? 'Новых фраз для этой тренировки пока нет.' : 'Попробуйте другой вид задания или добавьте новые слова.';
+    main.innerHTML = `<section class="band narrow"><a class="back" href="#train">${icon('back')} Тренировки</a><h1>${info.title}</h1><div class="empty">${say('На сегодня здесь всё. Загляни и в другие тренировки!', { mood: 'calm', size: 80, cls: 'center' })}<p>${description}</p>${wordHint ? `<p class="training-word-hint">${wordHint}</p>` : ''}<div class="row gap center"><a class="btn" href="#train">Другие тренировки</a><a class="btn ghost" href="#sets">Выбрать набор слов</a></div></div></section>`;
     return;
   }
   const { steps, practice } = plan;
@@ -252,7 +268,9 @@ export function renderTraining(main, kind) {
   };
 
   const stepAvailable = ({ word, q }) => {
-    if (word.phrase || word.group || q === 'cards' && practice !== 'learn') return true;
+    if (word.group) return true;
+    if (known(word.w)) return false;
+    if (word.phrase || q === 'cards' && practice !== 'learn') return true;
     const entry = G.getWord(word.w);
     return q === 'intro' ? !!entry && !entry.srs && !entry.known : canPracticeWord(entry, kind, q === 'cards' ? 'recall' : q);
   };

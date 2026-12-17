@@ -123,7 +123,8 @@ export function renderSet(main, id) {
   const words = SETS[id];
   const draw = () => {
     const toAdd = G.setWordsToAdd(words, DICT).size;
-    const canTrain = words.some(w => store.state.words[lower(w)]?.t?.trim() && !G.isKnown(w));
+    const known = G.knownForTraining();
+    const canTrain = words.some(w => G.getWord(w)?.t?.trim() && !known(w));
     const unknown = words.filter(w => !G.isKnown(w)).length, knownN = words.length - unknown;
     main.innerHTML = `
     <section class="band">
@@ -134,7 +135,7 @@ export function renderSet(main, id) {
         <button class="icon-btn say" aria-label="Произнести">${icon('sound')}</button>
         <div><b>${esc(w)}</b>${translitHtml(w)}<span>${esc(DICT.get(w))}</span></div>
         ${G.isKnown(w) ? '<button class="btn small ghost known-mark unknow" title="Снять отметку и вернуть в тренировки">знаю ×</button>' : '<button class="btn small ghost know" title="Уже знаю это слово — убрать из тренировок">Знаю</button>'}
-        <button class="icon-btn add" aria-label="${G.hasWord(w) ? 'Уже в словаре' : 'Добавить'}">${icon(G.hasWord(w) ? 'check' : 'plus')}</button></li>`).join('')}</ul>
+        <button class="icon-btn add" aria-label="${G.hasWord(w) || known(w) ? 'Уже в словаре' : 'Добавить'}" ${known(w) ? 'disabled' : ''}>${icon(G.hasWord(w) || known(w) ? 'check' : 'plus')}</button></li>`).join('')}</ul>
       <div class="set-footer">
         <button class="btn" id="add-all" type="button" ${toAdd ? '' : 'disabled'}>${icon('plus')} ${toAdd ? `Добавить все в тренировки (${toAdd})` : 'Новых слов для добавления нет'}</button>
       </div>
@@ -153,7 +154,7 @@ export function renderSet(main, id) {
       if (e.target.closest('.say')) speak(w, store.state.rate);
       if (e.target.closest('.know') && G.markKnown(w, DICT.get(w), '', info.title)) { draw(); return; }
       if (e.target.closest('.unknow') && G.unmarkKnown(w)) { draw(); return; }
-      if (e.target.closest('.add') && !G.hasWord(w) && G.addWord(w, DICT.get(w), '', info.title)) draw();
+      if (e.target.closest('.add') && G.addSetWords([w], DICT, info.title)) draw();
     };
   };
   draw();

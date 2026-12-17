@@ -48,9 +48,15 @@ export function renderVerbs(main) {
 // Тренировка: 10 глаголов, сначала частые и ещё не выученные
 function train(main) {
   const p = progress();
-  const pool = IRREGULAR.map((v, i) => ({ v, i, ok: p[v.base]?.ok || 0 }))
+  const known = G.knownForTraining();
+  const candidates = IRREGULAR.map((v, i) => ({ v, i, ok: p[v.base]?.ok || 0 })).filter(({ v }) => !known(v.base));
+  if (!candidates.length) {
+    main.innerHTML = `<section class="band narrow"><h1>Неправильные глаголы</h1><p>Все глаголы из этого раздела отмечены «Я знаю».</p><a class="btn" href="#verbs">К таблице</a></section>`;
+    return;
+  }
+  const pool = candidates
     .filter(x => x.ok < KNOWN).sort((a, b) => (a.i < COMMON ? 0 : 1) - (b.i < COMMON ? 0 : 1) || a.ok - b.ok || Math.random() - 0.5);
-  const list = (pool.length >= 5 ? shuffle(pool.slice(0, 15)).slice(0, 10) : shuffle(IRREGULAR.map(v => ({ v }))).slice(0, 10)).map(x => x.v);
+  const list = shuffle(pool.length ? pool.slice(0, 15) : candidates).slice(0, 10).map(x => x.v);
   let i = 0, right = 0, streak = 0;
   const results = [];
   main.innerHTML = `

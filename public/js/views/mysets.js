@@ -53,13 +53,14 @@ export function bindFocusButton(root = document) {
 // Переключатель на странице «Тренировки»
 export function focusBar() {
   const f = G.focusInfo();
-  const study = w => G.hasWord(w) && !G.isKnown(w); // слова «знаю» в тренировки не входят
+  const available = new Set(G.studyWords().map(word => word.w));
+  const study = w => available.has(lower(w));
   const own = Object.values(sets()).filter(s => s.words.some(study));
   const builtin = Object.entries(L().SET_INFO).map(([id, s]) => [id, s, (L().SETS[id] || []).filter(study).length]).filter(x => x[2]);
   return `<div class="focus-bar ${f ? 'on' : ''}">
     <label>${icon('sets')}<span>Тренировать:</span>
     <select id="focus" aria-label="Какие слова тренировать">
-      <option value="">все слова словаря (${G.studyWords().length})</option>
+      <option value="">все слова словаря (${available.size})</option>
       ${f?.id.startsWith('trail:') ? `<option value="${esc(f.id)}" selected>${esc(f.title)} (${f.keys.size})</option>` : ''}
       ${own.length ? `<optgroup label="Мои наборы">${own.map(s => `<option value="my:${s.id}" ${f?.id === 'my:' + s.id ? 'selected' : ''}>${esc(s.title)} (${s.words.filter(study).length})</option>`).join('')}</optgroup>` : ''}
       ${builtin.length ? `<optgroup label="Готовые наборы">${builtin.map(([id, s, n]) => `<option value="set:${id}" ${f?.id === 'set:' + id ? 'selected' : ''}>${esc(s.title)} (${n})</option>`).join('')}</optgroup>` : ''}

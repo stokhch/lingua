@@ -8,7 +8,7 @@ import { lower, L } from './lang.js';
 import { isRetiredMedicalEntry } from './data/krc/retired-medical.js';
 import { TRAININGS, wordStatus, phraseMastered, asKnown, unKnown, dayKey, emptyDay, pruneDays, badgeTime } from './stats.js';
 import { chunkWords } from './trail.js';
-import { canPracticeWord, countPracticeAnswer } from './word-practice.js';
+import { canPracticeWord, countPracticeAnswer, knownWordMatcher } from './word-practice.js';
 import { textMastered } from './text-known.js';
 import { bump } from './dayplan.js';
 import { fanfare, kirpiSay } from './sfx.js';
@@ -50,11 +50,12 @@ export function addWord(word, translation, ctx = '', src = '') {
 
 export function setWordsToAdd(words, dictionary) {
   const pending = new Map();
+  const known = knownForTraining();
   for (const word of words) {
     const key = lower(word.trim());
     const saved = S().words[key];
     const translation = dictionary.get(word)?.trim();
-    if (key && translation && !saved?.known && !saved?.t?.trim()) pending.set(key, translation);
+    if (key && translation && !saved?.known && !known(key) && !saved?.t?.trim()) pending.set(key, translation);
   }
   return pending;
 }
@@ -91,7 +92,10 @@ export function unmarkKnown(word) {
   return true;
 }
 // Фразы текущего языка без тех, где все слова уже выучены
-export const freshPhrases = (list = L().PHRASES) => list.filter(p => !phraseMastered(p.en, L(), S().words));
+export function freshPhrases(list = L().PHRASES) {
+  const known = knownForTraining(), lang = L(), now = Date.now();
+  return list.filter(p => !known(p.en) && !phraseMastered(p.en, lang, S().words, now, known));
+}
 // Тексты текущего языка без тех, где ученик заведомо знает все слова (свои материалы ученика не прячем)
 export const knowsWholeText = t => !t.own && textMastered(t.body, L(), S().words);
 export const freshTexts = (list = L().TEXTS) => list.filter(t => !knowsWholeText(t));
@@ -99,6 +103,7 @@ export const isKnown = word => !!getWord(String(word).trim())?.known;
 export function removeWord(word) { delete S().words[word]; store.save(); }
 export function updateWord(word, patch) { Object.assign(S().words[word], patch); store.save(); }
 export const allWords = () => Object.values(S().words).filter(entry => !isRetiredMedicalEntry(S().lang, entry));
+export const knownForTraining = () => knownWordMatcher(L(), allWords());
 
 // Фокус тренировок: все слова словаря или только один набор (встроенный «set:id» или свой «my:id»).
 export function focusInfo() {
@@ -114,9 +119,15 @@ export function setFocus(f) {
   const s = S(); s.focus = { ...(s.focus || {}), [s.lang || 'en']: f || null }; store.save();
 }
 // Слова для тренировок и повторений: без отмеченных «знаю»
-export const studyWords = () => allWords().filter(w => !w.known && w.t); // без перевода тренировать нечего
+export function studyWords() {
+  const words = allWords(), known = knownWordMatcher(L(), words);
+  return words.filter(w => !w.known && w.t && !known(w.w));
+}
 // Встроенный словарь без слов, отмеченных «Знаю», — запас для спринта, водопада, кроссворда и вариантов ответа
-export const dictPairs = () => [...L().DICT.entries()].filter(([w]) => !S().words[w]?.known);
+export function dictPairs() {
+  const known = knownForTraining();
+  return [...L().DICT].filter(([w]) => !S().words[w]?.known && !known(w));
+}
 export const trainWords = () => { const f = focusInfo(); return f ? studyWords().filter(w => f.keys.has(w.w)) : studyWords(); };
 
 export function wordsFor(training, question = training) {
@@ -128,21 +139,21 @@ export const dueWords = () => trainWords().filter(w => w.srs && isDue(w.srs)).so
 // Ошибка в упражнении возвращает изученное слово в очередь карточек на сегодня.
 export function bringReviewForward(word, now = Date.now()) {
   const w = S().words[word];
-  if (!w?.srs || w.known || isDue(w.srs, now)) return;
+  if (!w?.srs || w.known || isDue(w.srs, now) || knownForTraining()(word)) return;
   w.srs = { ...w.srs, due: now };
   store.save();
 }
 
 export function markTrained(word, training, question = training) {
   const entry = getWord(word);
-  if (!countPracticeAnswer(entry, training, question)) return false;
+  if (!entry || knownForTraining()(word) || !countPracticeAnswer(entry, training, question)) return false;
   if (entry.srs) toast(`«${entry.w}» — изучено! Повторим завтра`, 'learned');
   store.save();
   return true;
 }
 
 export function gradeCard(word, grade, now = Date.now()) {
-  const w = getWord(word); if (!w || w.known) return;
+  const w = getWord(word); if (!w || w.known || knownForTraining()(word)) return;
   day().r++;
   if (w.srs) w.srs = review(w.srs, grade, now);
   else if (grade >= 2 && markTrained(word, 'cards', 'recall')) return;
