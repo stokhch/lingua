@@ -4,6 +4,8 @@ import { ruKind, lookAlike } from './look-alike.js';
 import { ANSWER_EXAMPLES } from './data/answer-examples.js';
 import { SHORT_ANSWER_EXAMPLES } from './data/short-answer-examples.js';
 import { fill, parseGap } from './grammar-drill.js';
+import { setLevel, trackOf } from './trail.js';
+import { knownWordMatcher } from './word-practice.js';
 
 const cleanSentence = s => String(s).replace(/\s+/g, ' ').trim();
 const tokenMatcher = lang => new RegExp(lang.tokenRe.source, lang.tokenRe.flags.replace('g', '') + 'g');
@@ -122,14 +124,17 @@ function candidates(word, idx, exclude = '', lang) {
   if (word.ctx && word.ctx !== exclude) cands.unshift({ s: word.ctx.trim(), n: [...word.ctx.matchAll(idx.re)].length, src: word.src, own: true });
   for (const examples of [SHORT_ANSWER_EXAMPLES, ANSWER_EXAMPLES]) {
     const starter = examples.get(lang?.id)?.get(word.w)?.sentence;
-    if (starter && starter !== exclude) cands.push({ s: starter, n: [...starter.matchAll(idx.re)].length, curated: true });
+    if (starter && starter !== exclude) {
+      cands.push({ s: starter, n: [...starter.matchAll(idx.re)].length, curated: true, short: examples === SHORT_ANSWER_EXAMPLES });
+    }
   }
   return cands;
 }
 
 // Лучшее предложение для слова (или null). exclude — предложение, которое уже было у этого слова.
 export function findContext(word, idx, lang, { used = new Set(), exclude = '', rnd = Math.random, level, basic } = {}) {
-  if (level && exampleWindow(level).r <= 3) return pickExample(word, idx, lang, level, { used, exclude, rnd, basic });
+  const effective = exampleLevelFor(word, lang, level);
+  if (effective && exampleWindow(effective).r <= 3) return pickExample(word, idx, lang, effective, { used, exclude, rnd, basic });
   const cands = candidates(word, idx, exclude);
   let best = null, bestSc = -Infinity;
   for (const c of cands) {
@@ -144,7 +149,7 @@ export function findContext(word, idx, lang, { used = new Set(), exclude = '', r
   return { sent: c.s, spans, form: spans[0].form, src: c.src || '' };
 }
 
-// «Мозговой штурм»: пример употребления слова под уровень ученика.
+// Пример употребления под уровень ученика и изучаемого слова.
 // Окно длины (в словах) — как у «Конструктора фраз»; без теста на уровень — как A2.
 // На уровнях A0–B1 ограничиваем длину и предпочитаем простую лексику и одну часть предложения.
 const EX_WINDOW = { 0: [2, 6], 1: [2, 6], 2: [3, 7], 3: [3, 8], 4: [5, 16], 5: [5, 20], 6: [5, 20] };
@@ -154,10 +159,28 @@ export function exampleWindow(level) {
   return { r, lo: EX_WINDOW[r][0], hi: EX_WINDOW[r][1] };
 }
 
+const beginnerByLanguage = new WeakMap();
+function beginnerVocabulary(lang) {
+  if (!beginnerByLanguage.has(lang)) {
+    const low = lang.lower || (x => x.toLowerCase());
+    const words = new Set(Object.entries(lang.SETS || {})
+      .filter(([id]) => trackOf(setLevel(lang, id)) === 'A1')
+      .flatMap(([, entries]) => entries.map(low)));
+    const has = knownWordMatcher(lang, [...words].map(w => ({ w, known: true })));
+    beginnerByLanguage.set(lang, { words, has });
+  }
+  return beginnerByLanguage.get(lang);
+}
+
+export function exampleLevelFor(word, lang, level) {
+  return exampleWindow(level).r > 1 && beginnerVocabulary(lang).has(word.w) ? 'A1' : level;
+}
+
 export function pickExample(word, idx, lang, level, { basic = new Set(), used = new Set(), rnd = Math.random, exclude = '', minWords = Math.max(2, [...word.w.matchAll(idx.re)].length + 1) } = {}) {
-  const { r, lo, hi } = exampleWindow(level);
+  const { r, lo, hi } = exampleWindow(exampleLevelFor(word, lang, level));
   const low = lang.lower || (x => x.toLowerCase());
   const easy = r <= 3;
+  const beginner = easy ? beginnerVocabulary(lang).words : null;
   let best = null, bestSc = -Infinity;
   for (const c of candidates(word, idx, exclude, lang)) {
     if (c.s === exclude) continue;
@@ -175,11 +198,12 @@ export function pickExample(word, idx, lang, level, { basic = new Set(), used = 
       const toks = [...c.s.matchAll(idx.re)].map(m => m[0]);
       const hard = toks.filter(t => {
         const lt = low(t), lem = idx.lemma(t);
-        return [...t].length > 3 && !basic.has(lt) && !basic.has(lem) && lem !== word.w && lt !== low(word.w);
+        return [...t].length > 3 && !basic.has(lt) && !basic.has(lem) && !beginner.has(lt) && !beginner.has(lem)
+          && lem !== word.w && lt !== low(word.w);
       }).length;
       sc -= hard * (r === 0 ? 5 : r === 1 ? 4 : 3);
       if (low(spans[0].form) === low(word.w)) sc += 1.5;
-      if (c.curated) sc += 1;
+      if (c.curated) sc += c.short && r <= 1 ? 4 : 1;
       sc -= c.n * (r === 0 ? 1.8 : 1.4);
     } else if (c.n > hi) sc -= (c.n - hi) * 1.5;
     sc += rnd() * (easy ? 0.4 : 2);
@@ -189,13 +213,14 @@ export function pickExample(word, idx, lang, level, { basic = new Set(), used = 
   return { sent: best.c.s, spans: best.spans, form: best.spans[0].form, src: best.c.src || '' };
 }
 
-// До B1 подсказка остаётся короткой и при подборе из дополнительных источников.
+// В пределах A0–B1 и для слов начальной тропы подсказка остаётся короткой во всех источниках.
 export function answerExample(word, idx, lang, level, basic) {
   const starter = ANSWER_EXAMPLES.get(lang.id)?.get(word.w);
-  const { r, hi } = exampleWindow(level);
+  const effective = exampleLevelFor(word, lang, level);
+  const { r, hi } = exampleWindow(effective);
   if (r > 3 && starter) return starter.sentence;
   const options = { basic };
-  const picked = pickExample(word, idx, lang, level, options);
+  const picked = pickExample(word, idx, lang, effective, options);
   if (picked) return picked.sent;
   if (r > 3) return pickExample(word, idx, lang, 'C1', options)?.sent || '';
   const short = SHORT_ANSWER_EXAMPLES.get(lang.id)?.get(word.w) || starter;
