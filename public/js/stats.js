@@ -176,11 +176,11 @@ export function badgeTime(at, now = new Date()) {
 const MASTERED = new Set(['learned', 'due', 'known']);
 // Слово выучено или отмечено «знаю» (повторение по расписанию тоже считается выученным)
 export const isMastered = (w, now = Date.now()) => !!w && MASTERED.has(wordStatus(w, now));
-export function phraseMastered(text, { tokenRe, lemma, lower }, words, now = Date.now()) {
+export function phraseMastered(text, { tokenRe, lemma, lower }, words, now = Date.now(), known = () => false) {
   const toks = String(text).match(new RegExp(tokenRe.source, 'g')) || [];
   if (!toks.length) return false;
   return toks.every(tok => {
     const w = words[lower(tok)] || words[lemma(tok)];
-    return !!w && MASTERED.has(wordStatus(w, now));
+    return known(tok) || isMastered(w, now);
   });
 }

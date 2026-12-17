@@ -127,11 +127,22 @@ test('«Мозговой штурм»: окно длины растёт с ур�
   assert.deepEqual(exampleWindow(null), exampleWindow('A2'));
 });
 
-test('Пример после ошибки даёт контекст слова, даже если нужен более длинный пример', () => {
+test('Пример после ошибки до B1 остаётся коротким, на продвинутом уровне доступны длинные примеры', () => {
   assert.match(answerExample({ w: 'dog' }, exIdx, exLang, 'A1', exBasic), /\bdog\b/i);
-  assert.match(answerExample({ w: 'grandmother' }, exIdx, exLang, 'A1', exBasic), /^Although/);
+  for (const level of ['A0', 'A1', 'A2', 'B1']) assert.equal(answerExample({ w: 'grandmother' }, exIdx, exLang, level, exBasic), '');
+  assert.match(answerExample({ w: 'grandmother' }, exIdx, exLang, 'C1', exBasic), /^Although/);
   assert.equal(answerExample({ w: 'zeppelin' }, exIdx, exLang, 'A1', exBasic), '');
-  assert.equal(answerExample({ w: 'zeppelin', ctx: 'The zeppelin flew over the city.' }, exIdx, exLang, 'A1', exBasic), 'The zeppelin flew over the city.');
+  assert.equal(answerExample({ w: 'zeppelin', ctx: 'The zeppelin is here.' }, exIdx, exLang, 'A1', exBasic), 'The zeppelin is here.');
+});
+
+test('Задание на контекст до B1 выбирает короткое предложение и сохраняет места пропусков', () => {
+  for (const level of ['A0', 'A1', 'A2', 'B1']) {
+    const example = findContext({ w: 'dog', ctx: longCtx }, exIdx, exLang, { level, basic: exBasic, rnd: fixed });
+    assert.ok(example.sent.split(' ').length <= exampleWindow(level).hi, level);
+    assert.equal(example.form, 'dog');
+    assert.equal(example.sent.slice(example.spans[0].at, example.spans[0].at + 3), 'dog');
+  }
+  assert.equal(findContext({ w: 'grandmother' }, exIdx, exLang, { level: 'B1' }), null);
 });
 
 test('После ошибки на приветствии показывается реплика с контекстом', () => {
@@ -165,8 +176,8 @@ test('Добавленный пример на обычное слово име�
   const en = { ...exLang, id: 'en' };
   const word = { w: 'banana' };
   const example = answerExample(word, exIdx, en, 'A1', exBasic);
-  assert.equal(example, 'I usually eat a banana for breakfast.');
-  assert.equal(answerExampleTranslation(word, example, en), 'На завтрак я обычно ем банан.');
+  assert.equal(example, 'I eat a banana.');
+  assert.equal(answerExampleTranslation(word, example, en), 'Я ем банан.');
 });
 
 test('Локальные переводы предложений берутся из параллельных абзацев с совпадающей разметкой', () => {

@@ -1,7 +1,7 @@
 // Тренировки-задания: найди пары, послушай и выбери, собери перевод, скажи вслух и урок-микс,
 // где задания всех видов идут вперемешку, а ошибки отнимают сердечки.
 import { store } from '../store.js';
-import { practiceQuestions } from '../word-practice.js';
+import { practiceQuestions, TRAINING_WORD_TARGET } from '../word-practice.js';
 import { esc, $, $$, icon, shuffle } from '../ui.js';
 import * as G from '../game.js';
 import { speak, autoSpeak, canSpeak } from '../speech.js';
@@ -53,11 +53,11 @@ export function mixPlan(kind) {
     return steps.length ? { steps } : null;
   }
   if (kind === 'lsel') {
-    const pool = G.wordsFor(kind).slice(0, 10);
+    const pool = G.wordsFor(kind).slice(0, TRAINING_WORD_TARGET);
     return pool.length ? { steps: shuffle(pool).map(word => ({ word, q: 'lsel' })) } : null;
   }
-  const steps = G.trainWords().sort((a, b) => a.added - b.added)
-    .map(word => ({ word, q: practiceQuestions(word, kind)[0] })).filter(step => step.q).slice(0, 8);
+  const steps = G.trainWords().map(word => ({ word, q: practiceQuestions(word, kind)[0] }))
+    .filter(step => step.q).slice(0, TRAINING_WORD_TARGET);
   const selected = new Set(steps.map(step => step.word.w));
   const group = shuffle(G.wordsFor(kind, 'pairs').filter(word => !selected.has(word.w))).slice(0, PAIRS);
   if (group.length >= 2) steps.splice(Math.min(3, steps.length), 0, pairsStep(group));

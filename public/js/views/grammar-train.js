@@ -12,6 +12,7 @@ import { resultBlock, markStart, say } from '../pimfx.js';
 import { rightAnswer } from '../fx.js';
 import { markHard } from '../look-alike.js';
 import { hardTag } from './train.js';
+import { withTrainingReplay } from './training-replay.js';
 
 export const GRAMMAR_TRAIN = {
   review: { title: 'Повторение правил', desc: 'Правила, которые пора освежить: задания из пройденных уроков', ic: 'cards' },
@@ -76,6 +77,10 @@ function plan(param) {
 }
 
 export function renderGrammarTraining(main, param = '') {
+  return withTrainingReplay(main, replay => renderGrammarRound(main, param, replay));
+}
+
+function renderGrammarRound(main, param, replay) {
   const p = plan(param);
   const info = GRAMMAR_TRAIN[p.kind] || GRAMMAR_TRAIN.mix;
   if (p.empty || !p.items?.length) {
@@ -148,9 +153,9 @@ export function renderGrammarTraining(main, param = '') {
       ${resultBlock()}
       ${reviewHtml}
       ${wrong.length ? `<h2>Над чем поработать</h2><ul class="results">${wrong.map(r => `<li class="bad">${icon('x')}<b>${esc(r.right)}</b><span><a href="#lesson-${r.it.lesson}">${esc(r.it.title)}</a></span></li>`).join('')}</ul>` : ''}
-      <div class="row gap"><button class="btn" id="again">${p.kind === 'review' ? 'Потренировать ещё' : 'Ещё раз'}</button><a class="btn ghost" href="#grammar">К урокам</a><a class="btn ghost" href="#train">Другие тренировки</a></div>
+      <div class="row gap">${p.kind === 'review' ? '<a class="btn" href="#gtrain-mix">Потренировать ещё</a>' : replay.button()}<a class="btn ghost" href="#grammar">К урокам</a><a class="btn ghost" href="#train">Другие тренировки</a></div>
     </section>`;
-    $('#again').onclick = () => { if (p.kind === 'review') location.hash = 'gtrain-mix'; else renderGrammarTraining(main, param); };
+    if (p.kind !== 'review') replay.bind();
   };
   show();
 

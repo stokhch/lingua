@@ -4,9 +4,9 @@ import { store } from '../store.js';
 import { esc, $, $$, icon, shuffle, plural, mascot } from '../ui.js';
 import * as G from '../game.js';
 import { speak, autoSpeak, canSpeak } from '../speech.js';
-import { GRADES, intervalLabel } from '../srs.js';
+import { GRADES, intervalLabel, isDue } from '../srs.js';
 import { L, lower, fold, same, lettersOnly, keysBar, translitHtml, dirAttr } from '../lang.js';
-import { EXTRA, EXTRA_INFO, extraPlan, EXTRA_QUESTIONS, trainingAnswerExample, wordGame } from './train-extra.js';
+import { EXTRA, EXTRA_INFO, extraPlan, EXTRA_QUESTIONS, trainingAnswerExample, trainingCardContext, wordGame } from './train-extra.js';
 import { focusBar, bindFocusBar } from './mysets.js';
 import { pleaBlock, resultBlock, say } from '../pimfx.js';
 import { grammarCards } from './grammar-train.js';
@@ -18,9 +18,10 @@ import { lookAlike, setIndex, markHard, decoyLetters } from '../look-alike.js';
 import { SOUND_KINDS, isQuiet, quietMinutes, quietStep, stopQuiet } from '../quiet.js';
 import { trailPracticeSteps, wordStepProgress } from '../trail.js';
 import { translateSentence } from '../translate.js';
-import { canPracticeWord, practiceQuestions } from '../word-practice.js';
+import { ACTIVE_WORD_LIMIT, canPracticeWord, practiceQuestions, TRAINING_WORD_TARGET } from '../word-practice.js';
+import { withTrainingReplay } from './training-replay.js';
 
-const SESSION = 10;
+const SESSION = TRAINING_WORD_TARGET;
 const questionFor = kind => kind === 'tw' ? 'recall' : kind;
 export const TRAIN_INFO = {
   mix: MIX_INFO.mix,
@@ -52,14 +53,27 @@ function buildPlan(kind) {
   return pool.length ? { steps: shuffle(pool).map(word => ({ word, q: questionFor(kind) })), practice } : null;
 }
 
+function trainingWordHint() {
+  const now = Date.now();
+  const ready = G.studyWords().filter(word => !word.srs || isDue(word.srs, now)).length;
+  if (ready >= TRAINING_WORD_TARGET) return '';
+  if (!ready) return `Добавьте хотя бы ${TRAINING_WORD_TARGET} слов для тренировок.`;
+  const missing = TRAINING_WORD_TARGET - ready;
+  return `Доступно для тренировок ${ready} ${plural(ready, 'слово', 'слова', 'слов')}. Добавьте ещё ${missing}, чтобы набрать хотя бы ${TRAINING_WORD_TARGET}.`;
+}
+
 export function renderTrainings(main) {
   const c = G.counts(), quiet = isQuiet();
+  const wordHint = trainingWordHint();
+  const hasWaitingWords = G.studyWords().filter(word => !word.srs).length > ACTIVE_WORD_LIMIT;
   const n = k => k === 'cards' ? G.dueWords().length || G.wordsFor(k, 'recall').length : G.TRAININGS.includes(k) ? G.wordsFor(k, questionFor(k)).length : k === 'storm' ? G.trainWords().filter(w => practiceQuestions(w, k).length).length : null;
   main.innerHTML = `
   <section class="band">
     <h1>Тренировки <span class="muted small-h">· ${L().name}</span></h1>
     ${c.total >= 4 ? pleaBlock('train', { noButton: true, cls: 'wide' }) : ''}
     <p class="lead">Слово переходит в «Изучено» после верных ответов в двух разных заданиях, включая самостоятельный ответ по переводу. В одном режиме засчитывается до двух ответов. Первый повтор в «Карточках» — на следующий день.</p>
+    ${wordHint ? `<p class="note training-word-hint">${wordHint} <a class="link" href="#sets">Выбрать набор слов</a></p>` : ''}
+    ${hasWaitingWords ? `<p class="note">Одновременно изучаем до ${ACTIVE_WORD_LIMIT} слов. Остальные подключатся по мере изучения.</p>` : ''}
     ${c.total ? focusBar() : ''}
     ${quiet ? quietNote() : ''}
     <div class="trainings">${Object.entries(TRAIN_INFO).filter(([k]) => k !== 'trail').map(([k, t]) => {
@@ -67,7 +81,6 @@ export function renderTrainings(main) {
       if (quiet && SOUND_KINDS.includes(k)) return `<a class="train-card ${k} paused" href="#train-${k}">${icon(t.ic)}<b>${t.title}</b><span>${t.desc}</span><em>со звуком · пауза ${quietMinutes()} мин</em></a>`;
       return `<a class="train-card ${k}" href="#train-${k}">${icon(t.ic)}<b>${t.title}</b><span>${t.desc}</span>${cnt === null ? '<em>в любое время</em>' : `<em class="${cnt ? 'ready' : ''}">${cnt ? `${cnt} ${plural(cnt, 'слово', 'слова', 'слов')} готово` : 'нет слов'}</em>`}</a>`;
     }).join('')}${L().id === 'en' ? `<a class="train-card irr" href="#verbs">${icon('grammar')}<b>Неправильные глаголы</b><span>Напишите Past Simple и Past Participle</span><em>112 глаголов</em></a>` : ''}</div>
-    ${!c.total ? `<div class="empty">${say('Добавь слова из набора, и начнём тренировку!', { mood: 'hungry', size: 80, cls: 'center' })}<a class="btn" href="#sets">Выбрать набор слов</a></div>` : ''}
     <div class="sec-head g-head"><h2>Грамматика</h2><a class="link" href="#grammar">Все уроки</a></div>
     <p class="muted">Задания из уроков грамматики: правила, которые вы прошли, возвращаются сюда на повторение.</p>
     ${grammarCards()}
@@ -145,24 +158,33 @@ function bindExampleTranslation(feedback, example) {
 }
 
 export function renderTraining(main, kind) {
+  return withTrainingReplay(main, replay => renderTrainingRound(main, kind, replay));
+}
+
+function renderTrainingRound(main, kind, replay) {
   const trail = kind === 'trail', back = trail ? '#path' : '#train';
   const info = TRAIN_INFO[kind];
   if (!info) { location.hash = 'train'; return; }
-  if (kind === 'sprint') return sprint(main);
+  if (kind === 'sprint') return sprint(main, replay);
 
-  if (EXTRA[kind]) return EXTRA[kind](main);
+  if (EXTRA[kind]) return EXTRA[kind](main, replay);
   if (SOUND_KINDS.includes(kind) && isQuiet()) {
     main.innerHTML = `<section class="band narrow"><a class="back" href="#train">${icon('back')} Тренировки</a><h1>${info.title}</h1>${quietNote()}<div class="row gap"><a class="btn" href="#train-mix">Урок-микс без звука</a><a class="btn ghost" href="#train">Другие тренировки</a></div></section>`;
-    bindQuietNote(main, () => renderTraining(main, kind));
+    bindQuietNote(main, replay.restart);
     return;
   }
   const focus = trail ? G.focusInfo() : null;
   const trailKeys = focus?.id.startsWith('trail:') ? focus.keys : [];
-  const trailProgress = () => wordStepProgress(trailKeys, store.state.words);
+  const known = G.knownForTraining();
+  const trailProgress = () => wordStepProgress(trailKeys, store.state.words, undefined, known);
   const plan = trail ? { steps: trailPracticeSteps(G.trainWords(), trailProgress().remaining) } : buildPlan(kind);
   if (trail && !plan.steps.length) { location.hash = 'path'; return; }
   if (!plan) {
-    main.innerHTML = `<section class="band narrow"><a class="back" href="#train">${icon('back')} Тренировки</a><h1>${info.title}</h1><div class="empty">${say('На сегодня здесь всё. Загляни и в другие тренировки!', { mood: 'calm', size: 80, cls: 'center' })}<p>${kind === 'cards' ? 'Изученные слова появятся здесь, когда придёт время повторить их.' : ['phrase', 'dict', 'trans'].includes(kind) ? 'Новых фраз для этой тренировки пока нет.' : 'Попробуйте другой вид задания или добавьте новые слова.'}</p><div class="row gap center"><a class="btn" href="#train">Другие тренировки</a><a class="btn ghost" href="#sets">Выбрать набор слов</a></div></div></section>`;
+    const phraseTraining = ['phrase', 'dict', 'trans'].includes(kind);
+    const wordHint = phraseTraining ? '' : trainingWordHint();
+    const description = kind === 'cards' ? 'Изученные слова появятся здесь, когда придёт время повторить их.'
+      : phraseTraining ? 'Новых фраз для этой тренировки пока нет.' : 'Попробуйте другой вид задания или добавьте новые слова.';
+    main.innerHTML = `<section class="band narrow"><a class="back" href="#train">${icon('back')} Тренировки</a><h1>${info.title}</h1><div class="empty">${say('На сегодня здесь всё. Загляни и в другие тренировки!', { mood: 'calm', size: 80, cls: 'center' })}<p>${description}</p>${wordHint ? `<p class="training-word-hint">${wordHint}</p>` : ''}<div class="row gap center"><a class="btn" href="#train">Другие тренировки</a><a class="btn ghost" href="#sets">Выбрать набор слов</a></div></div></section>`;
     return;
   }
   const { steps, practice } = plan;
@@ -252,7 +274,9 @@ export function renderTraining(main, kind) {
   };
 
   const stepAvailable = ({ word, q }) => {
-    if (word.phrase || word.group || q === 'cards' && practice !== 'learn') return true;
+    if (word.group) return true;
+    if (known(word.w)) return false;
+    if (word.phrase || q === 'cards' && practice !== 'learn') return true;
     const entry = G.getWord(word.w);
     return q === 'intro' ? !!entry && !entry.srs && !entry.known : canPracticeWord(entry, kind, q === 'cards' ? 'recall' : q);
   };
@@ -267,9 +291,9 @@ export function renderTraining(main, kind) {
       ${progress && !progress.done ? `<p class="muted">Засчитано ${progress.credited} из ${progress.need} слов.</p>` : ''}
       ${resultBlock()}
       <ul class="results">${results.map(r => `<li class="${r.ok ? 'ok' : 'bad'}">${icon(r.ok ? 'check' : 'x')}<b>${esc(r.word.w)}</b><span>${esc(r.word.t)}</span></li>`).join('')}</ul>
-      <div class="row gap">${trail ? '<a class="btn" href="#path">На Тропу</a>' : '<button class="btn" id="again">Ещё раз</button><a class="btn ghost" href="#train">Другие тренировки</a>'}</div>
+      <div class="row gap">${trail ? '<a class="btn" href="#path">На Тропу</a>' : `${replay.button()}<a class="btn ghost" href="#train">Другие тренировки</a>`}</div>
     </section>`;
-    if (!trail) $('#again').onclick = () => renderTraining(main, kind);
+    if (!trail) replay.bind();
   };
 
   const show = () => {
@@ -357,11 +381,12 @@ export const QUESTIONS = {
   cards(stage, word, answer) {
     // посложнее — карточка наоборот: по переводу вспомнить иностранное слово
     const fresh = !word.srs, reverse = fresh || word.hard;
+    const context = trainingCardContext(word);
     const say = `<button class="big-word say">${esc(word.w)}${translitHtml(word.w)} ${icon('sound')}</button>`, tr = `<div class="tr">${esc(word.t)}</div>`;
     stage.innerHTML = `
       <div class="flash" tabindex="0">
         <div class="front">${reverse ? `<div class="big-word">${esc(word.t)}</div><p class="muted center">Вспомните слово на ${L().acc}</p>` : say}</div>
-        <div class="back" hidden>${reverse ? say : tr}${word.ctx ? `<p class="ctx">${esc(word.ctx)}</p>` : ''}</div>
+        <div class="back" hidden>${reverse ? say : tr}${context ? `<p class="ctx"${dirAttr()}>${esc(context)}</p>` : ''}</div>
       </div>
       <button class="btn big" id="flip">${reverse ? 'Показать слово' : 'Показать перевод'}</button>
       <div class="grades" hidden>${GRADES.map(g => `<button class="opt grade g${g.id}" data-g="${g.id}"><b>${g.label}</b>${fresh ? '' : `<span>${intervalLabel(word.srs, g.id)}</span>`}</button>`).join('')}</div>`;
@@ -418,14 +443,14 @@ function typedCheck(stage, word, answer) {
 }
 
 // ---------- Спринт ----------
-function sprint(main) {
+function sprint(main, replay) {
   const practice = wordGame('sprint'), { src } = practice;
   let score = 0, combo = 0, time = 60, total = 0, wrong = 0, item, truth, tick;
   main.innerHTML = `
   <section class="band narrow trainer">
     <div class="train-top"><a class="back" href="#train">${icon('x')} <span>Закончить</span></a><b>Спринт</b><span class="count" id="time">60</span></div>
     <div class="sprint">
-      <p class="muted center">${practice.personal ? 'Слова из вашего словаря' : 'Слова из личного и встроенного словарей'} · стрелки ← → на клавиатуре</p>
+      <p class="muted center">${practice.personal ? 'Слова из вашего словаря' : 'Слова из встроенного словаря'} · стрелки ← → на клавиатуре</p>
       <div class="score"><b id="score">0</b><span id="combo"></span></div>
       <div class="big-word" id="sw"></div><div class="sprint-tr" id="st"></div>
       <div class="row gap center"><button class="btn bad big" id="no">← Неверно</button><button class="btn good big" id="yes">Верно →</button></div>
@@ -469,8 +494,8 @@ function sprint(main) {
     if (!xp) blip('timeup'); // с опытом играют фанфары addXp
     else if (total >= 5 && !wrong) fanfare('bravo');
     G.addXp(xp, 'спринт'); G.countTraining('sprint');
-    main.innerHTML = `<section class="band narrow"><h1>${time > 0 ? 'Слова закончились' : 'Время вышло'}</h1><p class="lead">${score} очков · ${total} ${plural(total, 'ответ', 'ответа', 'ответов')} · +${xp} XP</p>${resultBlock()}<div class="row gap"><button class="btn" id="again">Ещё раз</button><a class="btn ghost" href="#train">Другие тренировки</a></div></section>`;
-    $('#again').onclick = () => sprint(main);
+    main.innerHTML = `<section class="band narrow"><h1>${time > 0 ? 'Слова закончились' : 'Время вышло'}</h1><p class="lead">${score} очков · ${total} ${plural(total, 'ответ', 'ответа', 'ответов')} · +${xp} XP</p>${resultBlock()}<div class="row gap">${replay.button()}<a class="btn ghost" href="#train">Другие тренировки</a></div></section>`;
+    replay.bind();
   };
   blip('go');
   tick = setInterval(() => {

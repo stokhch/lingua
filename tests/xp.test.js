@@ -34,3 +34,40 @@ test('Слова «Знаю» не попадают в тренировки и �
   assert.ok(!G.dictPairs().some(([w]) => w === 'dog' || w === 'house'), 'спринт, водопад, кроссворд и варианты ответа');
   assert.ok(G.dictPairs().some(([w]) => w === 'apple'));
 });
+
+test('Отметка «Я знаю» убирает словарную форму из карточек, игр, вариантов ответа и добавления набора', async () => {
+  const G = await import('../public/js/game.js');
+  const { LANGS } = await import('../public/js/lang.js');
+  for (const [id, variant, canonical] of [
+    ['ar', 'كتاب', 'كِتَاب'], ['el', 'μηλο', 'μήλο'], ['en', 'cats', 'cat'], ['krc', 'юйле', 'юй']
+  ]) {
+    store.state = { ...emptyState(), lang: id, words: {
+      [variant]: { w: variant, t: 'известно', known: 1 },
+      [canonical]: { w: canonical, t: 'перевод', srs: { due: 0 } }
+    } };
+    assert.ok(LANGS[id].DICT.has(canonical));
+    assert.ok(!G.dictPairs().some(([w]) => w === canonical), id);
+    assert.deepEqual(G.studyWords(), [], id);
+    assert.deepEqual(G.dueWords(), [], id);
+    delete store.state.words[canonical];
+    assert.equal(G.setWordsToAdd([canonical], LANGS[id].DICT).size, 0, id);
+    G.unmarkKnown(variant);
+    assert.ok(G.dictPairs().some(([w]) => w === canonical), id);
+  }
+});
+
+test('Фраза, отмеченная «Я знаю», исключается целиком, не скрывая новые слова из других фраз', async () => {
+  const G = await import('../public/js/game.js');
+  store.state = { ...emptyState(), words: { 'good morning': { w: 'good morning', t: 'доброе утро', known: 1 } } };
+  const fresh = { en: 'Good morning, friend.' };
+  assert.deepEqual(G.freshPhrases([{ en: 'Good morning!' }, fresh]), [fresh]);
+});
+
+test('Отметка «Я знаю» не объединяет разные названия с цифрами', async () => {
+  const G = await import('../public/js/game.js');
+  store.state = { ...emptyState(), words: {
+    word1: { w: 'word1', t: 'первая версия', known: 1 },
+    word2: { w: 'word2', t: 'вторая версия' }
+  } };
+  assert.deepEqual(G.studyWords().map(w => w.w), ['word2']);
+});

@@ -246,7 +246,9 @@ export function renderPath(main) {
     const lang = L();
     if (it.type === 'words') {
       const ws = chunkWords(lang, it.key);
+      const known = G.knownForTraining();
       const st = w => {
+        if (known(w)) return 'learned';
         const x = s.words[lang.lower(w)];
         return !x ? '' : x.known || isTrailPracticed(x) ? 'learned' : G.wordStatus(x) === 'learning' ? 'learning' : 'new';
       };
@@ -256,7 +258,7 @@ export function renderPath(main) {
         <ul class="chunk-words">${ws.map(w => `<li class="${st(w)}"><b>${esc(w)}</b><span>${esc(lang.DICT.get(w) || '')}</span></li>`).join('')}</ul>
         <div class="row gap"><button class="btn" id="learn">${icon('train')} ${it.done ? 'Повторить' : it.have < it.size ? 'Учить эти слова' : 'Тренировать'}</button><a class="btn ghost" href="#set-${esc(it.set)}" data-close>Весь набор</a></div></div>`,
       (el, close) => { $('#learn', el).onclick = () => {
-        let n = 0; for (const w of ws) if (G.addWord(w, lang.DICT.get(w) || '', '', lang.SET_INFO[it.set]?.title || 'тропа')) n++;
+        const n = G.addSetWords(ws, lang.DICT, lang.SET_INFO[it.set]?.title || 'тропа');
         G.setFocus('trail:' + it.key);
         if (n) toast(`Добавлено ${n} ${plural(n, 'слово', 'слова', 'слов')} — тренируем только этот шаг`);
         close();
