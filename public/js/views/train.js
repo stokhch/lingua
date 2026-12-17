@@ -6,7 +6,7 @@ import * as G from '../game.js';
 import { speak, autoSpeak, canSpeak } from '../speech.js';
 import { GRADES, intervalLabel, isDue } from '../srs.js';
 import { L, lower, fold, same, lettersOnly, keysBar, translitHtml, dirAttr } from '../lang.js';
-import { EXTRA, EXTRA_INFO, extraPlan, EXTRA_QUESTIONS, trainingAnswerExample, trainingCardContext, wordGame } from './train-extra.js';
+import { EXTRA, EXTRA_INFO, extraPlan, EXTRA_QUESTIONS, renderNoGameWords, trainingAnswerExample, trainingCardContext, wordGame } from './train-extra.js';
 import { focusBar, bindFocusBar } from './mysets.js';
 import { pleaBlock, resultBlock, say } from '../pimfx.js';
 import { grammarCardEntries } from './grammar-train.js';
@@ -55,7 +55,7 @@ function buildPlan(kind) {
 
 function trainingWordHint() {
   const now = Date.now();
-  const ready = G.studyWords().filter(word => !word.srs || isDue(word.srs, now)).length;
+  const ready = G.focusedStudyWords().filter(word => !word.srs || isDue(word.srs, now)).length;
   if (ready >= TRAINING_WORD_TARGET) return '';
   if (!ready) return `Добавьте хотя бы ${TRAINING_WORD_TARGET} слов для тренировок.`;
   const missing = TRAINING_WORD_TARGET - ready;
@@ -65,7 +65,7 @@ function trainingWordHint() {
 export function renderTrainings(main) {
   const c = G.counts(), quiet = isQuiet();
   const wordHint = trainingWordHint();
-  const hasWaitingWords = G.studyWords().filter(word => !word.srs).length > ACTIVE_WORD_LIMIT;
+  const hasWaitingWords = G.focusedStudyWords().filter(word => !word.srs).length > ACTIVE_WORD_LIMIT;
   const n = k => k === 'cards' ? G.dueWords().length || G.wordsFor(k, 'recall').length : G.TRAININGS.includes(k) ? G.wordsFor(k, questionFor(k)).length : k === 'storm' ? G.trainWords().filter(w => practiceQuestions(w, k).length).length : null;
   const countFor = kind => Number(store.state.stats.byType?.[kind]) || 0;
   const cards = Object.entries(TRAIN_INFO).filter(([k]) => k !== 'trail').map(([k, t]) => {
@@ -82,7 +82,7 @@ export function renderTrainings(main) {
   <section class="band">
     <h1>Тренировки <span class="muted small-h">· ${L().name}</span></h1>
     ${c.total >= 4 ? pleaBlock('train', { noButton: true, cls: 'wide' }) : ''}
-    <p class="lead">Слово переходит в «Изучено» после верных ответов в двух разных заданиях, включая самостоятельный ответ по переводу. В одном режиме засчитывается до двух ответов. Первый повтор в «Карточках» — на следующий день.</p>
+    <p class="lead">Чтобы слово перешло в «Изучено», ответьте правильно по два раза в каждой из трёх разных тренировок. Первый повтор в «Карточках» — на следующий день.</p>
     ${wordHint ? `<p class="note training-word-hint">${wordHint} <a class="link" href="#sets">Выбрать набор слов</a></p>` : ''}
     ${hasWaitingWords ? `<p class="note">Одновременно изучаем до ${ACTIVE_WORD_LIMIT} слов. Остальные подключатся по мере изучения.</p>` : ''}
     ${c.total ? focusBar() : ''}
@@ -450,6 +450,7 @@ function typedCheck(stage, word, answer) {
 // ---------- Спринт ----------
 function sprint(main, replay) {
   const practice = wordGame('sprint'), { src } = practice;
+  if (!src.length) return renderNoGameWords(main, TRAIN_INFO.sprint.title);
   let score = 0, combo = 0, time = 60, total = 0, wrong = 0, item, truth, tick;
   main.innerHTML = `
   <section class="band narrow trainer">

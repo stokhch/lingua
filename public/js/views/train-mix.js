@@ -35,11 +35,12 @@ function pairsStep(words) {
 
 export function mixPlan(kind) {
   if (!MIX_INFO[kind]) return undefined;
-  const phrases = phrasesFor();
+  const focused = G.focusInfo();
+  const phrases = focused && kind !== 'trans' ? [] : phrasesFor();
   if (kind === 'trans') return phrases.length ? { practice: false, steps: shuffle(phrases).slice(0, 8).map(p => ({ word: phraseWord(p), q: 'trans' })) } : null;
   if (kind === 'speak') {
     const words = shuffle(G.wordsFor(kind)).slice(0, 4).map(w => ({ word: w, q: 'speak' }));
-    const ph = shuffle(phrasesFor(5)).slice(0, 8 - words.length).map(p => ({ word: phraseWord(p), q: 'speak' }));
+    const ph = focused ? [] : shuffle(phrasesFor(5)).slice(0, 8 - words.length).map(p => ({ word: phraseWord(p), q: 'speak' }));
     const steps = shuffle([...words, ...ph]);
     return steps.length ? { practice: false, steps } : null;
   }
