@@ -8,7 +8,7 @@ import { lower, L } from './lang.js';
 import { isRetiredMedicalEntry } from './data/krc/retired-medical.js';
 import { TRAININGS, wordStatus, phraseMastered, asKnown, unKnown, dayKey, emptyDay, pruneDays, badgeTime } from './stats.js';
 import { chunkWords } from './trail.js';
-import { canPracticeWord, countPracticeAnswer, knownWordMatcher } from './word-practice.js';
+import { activeWordBatch, canPracticeWord, countPracticeAnswer, knownWordMatcher } from './word-practice.js';
 import { textMastered } from './text-known.js';
 import { bump } from './dayplan.js';
 import { fanfare, kirpiSay } from './sfx.js';
@@ -128,11 +128,15 @@ export function dictPairs() {
   const known = knownForTraining();
   return [...L().DICT].filter(([w]) => !S().words[w]?.known && !known(w));
 }
-export const trainWords = () => { const f = focusInfo(); return f ? studyWords().filter(w => f.keys.has(w.w)) : studyWords(); };
+export function trainWords() {
+  const focus = focusInfo();
+  const words = studyWords().filter(word => !focus || focus.keys.has(word.w));
+  return [...activeWordBatch(words), ...words.filter(word => word.srs)];
+}
 
 export function wordsFor(training, question = training) {
   return trainWords().filter(w => canPracticeWord(w, training, question))
-    .sort((a, b) => Number(!!a.trained?.[question]) - Number(!!b.trained?.[question]) || a.added - b.added);
+    .sort((a, b) => Number(!!a.trained?.[question]) - Number(!!b.trained?.[question]));
 }
 export const dueWords = () => trainWords().filter(w => w.srs && isDue(w.srs)).sort((a, b) => a.srs.due - b.srs.due);
 

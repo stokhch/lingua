@@ -4,13 +4,15 @@ export const TRAININGS = ['wt', 'tw', 'au', 'co'];
 const WORD_EXERCISES = [...TRAININGS, 'recall', 'ctx', 'lsel', 'speak', 'pairs', 'sprint', 'fall', 'cross'];
 export const MODE_LIMIT = 2;
 export const WORD_LIMIT = 4;
+export const TRAINING_WORD_TARGET = 10;
+export const ACTIVE_WORD_LIMIT = 20;
 
 export function knownWordMatcher(lang, entries) {
   const keyFor = word => {
     const text = String(word ?? '').normalize('NFC');
     const form = (lang.lower?.(text) ?? text.toLowerCase()).replace(/[’‘]/g, "'").replace(/\s+/g, ' ')
       .replace(/^[^\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}]+$/gu, '');
-    if (lang.DICT?.has(form)) return form;
+    if (lang.DICT?.has(form) || /\p{N}/u.test(form)) return form;
     const lemma = lang.lemma?.(form);
     // A phrase and one of its constituent words are distinct entries.
     return lang.DICT?.has(lemma) && form.includes(' ') === lemma.includes(' ') ? lemma : form;
@@ -20,6 +22,16 @@ export function knownWordMatcher(lang, entries) {
 }
 
 export const practicedKinds = word => WORD_EXERCISES.filter(question => word?.trained?.[question] === true);
+
+export function activeWordBatch(words) {
+  const started = [], fresh = [];
+  for (const word of words) {
+    if (word.srs) continue;
+    (practicedKinds(word).length ? started : fresh).push(word);
+  }
+  const byAdded = (a, b) => (a.added || 0) - (b.added || 0);
+  return [...started.sort(byAdded), ...fresh.sort(byAdded)].slice(0, ACTIVE_WORD_LIMIT);
+}
 
 const isPass = key => key.startsWith('pass:');
 

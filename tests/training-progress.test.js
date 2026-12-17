@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sanitizeState } from '../security.js';
 import { canPracticeWord, countPracticeAnswer, restoreCompletedWords } from '../public/js/word-practice.js';
+import { withTrainingReplay } from '../public/js/views/training-replay.js';
 
 const stub = new Proxy(function () {}, { get: (_, k) => k === Symbol.toPrimitive ? () => '' : stub, apply: () => stub, set: () => true });
 globalThis.window ||= stub;
@@ -11,9 +12,9 @@ const { store, emptyState } = await import('../public/js/store.js');
 await import('../public/js/views/train.js');
 const { extraPlan } = await import('../public/js/views/train-extra.js');
 const { mixPlan } = await import('../public/js/views/train-mix.js');
-const { markTrained, bringReviewForward, dueWords, gradeCard, wordStatus, addSetWords, setWordsToAdd, wordsFor } = await import('../public/js/game.js');
+const { markTrained, bringReviewForward, dueWords, gradeCard, wordStatus, addSetWords, setWordsToAdd, trainWords, wordsFor } = await import('../public/js/game.js');
 const { LANGS } = await import('../public/js/lang.js');
-const { answerExample, answerExampleTranslation, basicWords, bilingualExamples, buildCorpus, indexCorpus } = await import('../public/js/ctx-pick.js');
+const { answerExample, answerExampleTranslation, basicWords, bilingualExamples, buildCorpus, exampleWindow, indexCorpus } = await import('../public/js/ctx-pick.js');
 const { buildTrail, chunkWords, isTrailPracticed, pickTrack, trackContent } = await import('../public/js/trail.js');
 
 function setWords(words) {
@@ -90,9 +91,10 @@ test('Для каждого слова английской Тропы нача�
   const corpus = indexCorpus([...translations.keys()].map(s => ({ s })), lang);
   const basic = basicWords(lang);
   const words = new Set(trackContent(lang).A1.sets.flatMap(set => lang.SETS[set]));
-  for (const w of words) {
-    const example = answerExample({ w }, corpus, lang, 'A1', basic);
-    assert.ok(example && answerExampleTranslation({ w }, example, lang, translations), w);
+  for (const level of ['A0', 'A1', 'B1']) for (const w of words) {
+    const example = answerExample({ w }, corpus, lang, level, basic);
+    assert.ok(example && answerExampleTranslation({ w }, example, lang, translations), `${level}: ${w}`);
+    assert.ok([...example.matchAll(corpus.re)].length <= exampleWindow(level).hi, example);
   }
 });
 
@@ -185,4 +187,43 @@ test('Синхронизация оставляет четвёртое зада�
   assert.equal(countPracticeAnswer(cat, 'ctx', 'recall'), true);
   assert.equal(Object.keys(cat.trained).filter(key => key.startsWith('pass:')).length, 4);
   assert.ok(cat.srs);
+});
+
+test('Кнопка «Ещё раз» даёт два перезапуска и освобождает обработчики каждого раунда', () => {
+  let rounds = 0, cleanups = 0, button, markup;
+  const main = { querySelector: () => button };
+  const stop = withTrainingReplay(main, replay => {
+    rounds++;
+    markup = replay.button();
+    button = markup.includes('id="again"') ? { isConnected: true } : null;
+    replay.bind();
+    const activeButton = button;
+    return () => { if (activeButton) activeButton.isConnected = false; cleanups++; };
+  });
+  const first = button;
+  first.onclick();
+  first.onclick();
+  assert.equal(rounds, 2);
+  button.onclick();
+  assert.equal(rounds, 3);
+  assert.equal(cleanups, 2);
+  assert.equal(button, null);
+  assert.match(markup, /Оба повтора использованы/);
+  stop();
+  assert.equal(cleanups, 3);
+});
+
+test('Разные режимы берут слова из очереди до двадцати, начатые слова получают приоритет', () => {
+  const words = Array.from({ length: 25 }, (_, i) => ({ w: `word${i}`, t: `слово ${i}`, added: i + 1, trained: {} }));
+  words[24].trained.wt = true;
+  setWords([...words, { w: 'due', t: 'повтор', srs: { due: 0 } }]);
+  assert.equal(trainWords().filter(word => !word.srs).length, 20);
+  assert.equal(wordsFor('co')[0].w, 'word24');
+  assert.ok(!wordsFor('wt').some(word => word.w === 'word19'));
+  const storm = extraPlan('storm').steps.filter(step => step.q !== 'intro');
+  assert.equal(new Set(storm.map(({ word }) => word.w)).size, 10);
+  assert.deepEqual(dueWords().map(word => word.w), ['due']);
+  markTrained('word24', 'tw', 'recall');
+  assert.ok(wordsFor('wt').some(word => word.w === 'word19'));
+  assert.ok(!wordsFor('wt').some(word => word.w === 'word24'));
 });

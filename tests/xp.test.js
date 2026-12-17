@@ -62,3 +62,12 @@ test('Фраза, отмеченная «Я знаю», исключается �
   const fresh = { en: 'Good morning, friend.' };
   assert.deepEqual(G.freshPhrases([{ en: 'Good morning!' }, fresh]), [fresh]);
 });
+
+test('Отметка «Я знаю» не объединяет разные названия с цифрами', async () => {
+  const G = await import('../public/js/game.js');
+  store.state = { ...emptyState(), words: {
+    word1: { w: 'word1', t: 'первая версия', known: 1 },
+    word2: { w: 'word2', t: 'вторая версия' }
+  } };
+  assert.deepEqual(G.studyWords().map(w => w.w), ['word2']);
+});

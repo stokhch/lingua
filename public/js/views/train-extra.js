@@ -8,13 +8,13 @@ import { distractors, themeSets } from './train.js';
 import { buildCrossword } from '../crossword.js';
 import { resultBlock } from '../pimfx.js';
 import { fanfare } from '../sfx.js';
-import { canPracticeWord, MODE_LIMIT, practiceQuestions, practicedKinds } from '../word-practice.js';
+import { ACTIVE_WORD_LIMIT, canPracticeWord, MODE_LIMIT, practiceQuestions, practicedKinds, TRAINING_WORD_TARGET } from '../word-practice.js';
 import { myLevel } from './placement.js';
 import { pickPhrases, pickDecoys, decoyCount, phraseTokens, tileCase } from '../phrase-pick.js';
-import { buildCorpus, buildAnswerCorpus, bilingualExamples, indexCorpus, findContext, pickExample, answerExample, answerExampleTranslation, gapParts, pickDistractors, letterHint, basicWords, wordParts } from '../ctx-pick.js';
+import { buildCorpus, buildAnswerCorpus, bilingualExamples, indexCorpus, findContext, pickExample, exampleWindow, answerExample, answerExampleTranslation, gapParts, pickDistractors, letterHint, basicWords, wordParts } from '../ctx-pick.js';
 
 export const EXTRA_INFO = {
-  storm: { title: 'Мозговой штурм', desc: 'До пяти слов за раз. Только оставшиеся упражнения для новых слов.', ic: 'brain' },
+  storm: { title: 'Мозговой штурм', desc: 'До десяти слов за раз. Только оставшиеся упражнения для новых слов.', ic: 'brain' },
   ctx: { title: 'Слово в контексте', desc: 'Вставьте пропущенное слово в предложение', ic: 'quote' },
   phrase: { title: 'Конструктор фраз', desc: 'Соберите фразу по переводу', ic: 'puzzle' },
   dict: { title: 'Диктант', desc: 'Прослушайте фразу и запишите её', ic: 'pen' },
@@ -25,13 +25,14 @@ export const EXTRA_INFO = {
 // ---------- планы для пошаговых тренировок ----------
 const ctxIndex = {};
 const corpusIdx = () => (ctxIndex[L().id] ||= indexCorpus(buildCorpus(L()), L()));
-const ctxFor = (w, opts) => findContext(w, corpusIdx(), L(), opts);
+const exampleLevel = () => myLevel() || 'A1';
+const ctxFor = (w, opts) => findContext(w, corpusIdx(), L(), { ...opts, level: exampleLevel(), basic: basic() });
 const basicIdx = {};
 const basic = () => (basicIdx[L().id] ||= basicWords(L()));
 const answerIdx = {};
 const bilingualIdx = {};
 export function trainingAnswerExample(word) {
-  const lang = L(), level = myLevel(), easyWords = basic();
+  const lang = L(), level = exampleLevel(), easyWords = basic();
   let local = bilingualIdx[lang.id];
   if (!local) {
     const translations = bilingualExamples(lang);
@@ -47,14 +48,19 @@ export function trainingAnswerExample(word) {
   return sentence ? { sentence, translation: answerExampleTranslation(word, sentence, lang, local.translations) } : null;
 }
 
+export function trainingCardContext(word) {
+  if (!word.ctx || exampleWindow(exampleLevel()).r > 3) return word.ctx;
+  return trainingAnswerExample(word)?.sentence || '';
+}
+
 export function extraPlan(kind) {
   const all = G.trainWords();
   if (kind === 'storm') {
     const pending = all.map(word => ({ word, kinds: practiceQuestions(word, kind) }))
-      .filter(p => p.kinds.length).sort((a, b) => a.word.added - b.word.added).slice(0, 5);
+      .filter(p => p.kinds.length).slice(0, TRAINING_WORD_TARGET);
     if (!pending.length) return null;
     // пример употребления — под уровень ученика: новичкам короткие простые предложения
-    const level = myLevel(), used = new Set();
+    const level = exampleLevel(), used = new Set();
     const intro = pending.filter(p => !practicedKinds(p.word).length).map(({ word: w }) => {
       const ex = pickExample(w, corpusIdx(), L(), level, { basic: basic(), used });
       if (ex) used.add(ex.sent);
@@ -68,7 +74,7 @@ export function extraPlan(kind) {
     for (const w of G.wordsFor(kind)) {
       const f = ctxFor(w, { used });
       if (f) { items.push({ ...w, ...f }); used.add(f.sent); }
-      if (items.length >= 10) break;
+      if (items.length >= TRAINING_WORD_TARGET) break;
     }
     // ошибка — слово вернётся в конце тренировки, по возможности в другом предложении
     const retry = step => {
@@ -223,7 +229,7 @@ export const EXTRA_QUESTIONS = {
 // В играх слова без личной карточки тоже имеют лимит внутри одной партии.
 export function wordGame(mode) {
   const personal = G.wordsFor(mode);
-  const fallback = personal.length >= 8 ? [] : G.dictPairs().filter(([w]) => !G.hasWord(w)).map(([w, t]) => ({ w, t }));
+  const fallback = personal.length ? [] : shuffle(G.dictPairs().filter(([w]) => !G.hasWord(w))).slice(0, ACTIVE_WORD_LIMIT).map(([w, t]) => ({ w, t }));
   const src = [...personal, ...fallback];
   const correct = new Map();
   return {
@@ -242,7 +248,7 @@ export function wordGame(mode) {
   };
 }
 
-function fall(main) {
+function fall(main, replay) {
   const practice = wordGame('fall');
   let lives = 3, score = 0, n = 0, dur = 6500, raf, item, t0, locked = false, timer;
   main.innerHTML = `
@@ -290,8 +296,8 @@ function fall(main) {
   const end = () => {
     document.removeEventListener('keydown', onKey);
     G.addXp(score, 'водопад'); G.countTraining('fall');
-    main.innerHTML = `<section class="band narrow"><h1>${lives > 0 ? 'Все слова пойманы!' : 'Жизни закончились'}</h1><p class="lead">Поймано ${score} из ${n} ${plural(n, 'слова', 'слов', 'слов')} · +${score} XP</p>${resultBlock()}<div class="row gap"><button class="btn" id="again">Ещё раз</button><a class="btn ghost" href="#train">Другие тренировки</a></div></section>`;
-    $('#again').onclick = () => fall(main);
+    main.innerHTML = `<section class="band narrow"><h1>${lives > 0 ? 'Все слова пойманы!' : 'Жизни закончились'}</h1><p class="lead">Поймано ${score} из ${n} ${plural(n, 'слова', 'слов', 'слов')} · +${score} XP</p>${resultBlock()}<div class="row gap">${replay.button()}<a class="btn ghost" href="#train">Другие тренировки</a></div></section>`;
+    replay.bind();
   };
   hearts(); nextWord();
   return () => { cancelAnimationFrame(raf); clearTimeout(timer); document.removeEventListener('keydown', onKey); };
@@ -303,7 +309,7 @@ function cross(main) {
   const ok = w => letterRe.test(w) && w === lower(w);
   // в клетках — форма без ударений (для греческого), у остальных языков слово как есть
   let cands = shuffle(G.wordsFor('cross').filter(w => ok(w.w))).map(w => ({ w: cellForm(w.w), key: w.w, t: w.t }));
-  if (cands.length < 6) cands = cands.concat(shuffle(G.dictPairs().filter(([w]) => ok(w) && !G.hasWord(w))).slice(0, 30).map(([w, t]) => ({ w: cellForm(w), key: w, t })));
+  if (!cands.length) cands = shuffle(G.dictPairs().filter(([w]) => ok(w) && !G.hasWord(w))).slice(0, ACTIVE_WORD_LIMIT).map(([w, t]) => ({ w: cellForm(w), key: w, t }));
   const unique = new Set();
   cands = cands.filter(({ w }) => !unique.has(w) && unique.add(w));
   let cw = null;
