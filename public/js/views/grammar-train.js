@@ -33,15 +33,23 @@ export function grammarState(now = Date.now()) {
   return { lessons: ALL_LESSONS, g, track };
 }
 
-// Карточки грамматических тренировок для страниц «Тренировки» и «Грамматика»
-export function grammarCards() {
+export function grammarCardEntries(includeMix = false) {
   const { lessons, g } = grammarState();
   const due = D.dueLessons(lessons, g).length;
   const started = lessons.filter(l => g[l.id]).length;
   const label = k => k === 'review'
     ? (due ? `<em class="ready">${due} ${plural(due, 'правило', 'правила', 'правил')} пора повторить</em>` : `<em>${Object.values(g).some(x => x?.srs) ? 'повторять пока нечего' : 'после первого пройденного урока'}</em>`)
     : `<em class="${started ? 'ready' : ''}">${started ? `${started} ${plural(started, 'урок', 'урока', 'уроков')} в практике` : 'начнём с первого урока'}</em>`;
-  return `<div class="trainings g-trainings">${['review', 'form', 'build', 'spot'].map(k => `<a class="train-card g-${k}" href="#gtrain-${k}">${icon(GRAMMAR_TRAIN[k].ic)}<b>${GRAMMAR_TRAIN[k].title}</b><span>${GRAMMAR_TRAIN[k].desc}</span>${label(k)}</a>`).join('')}</div>`;
+  const kinds = ['review', 'form', 'build', 'spot'];
+  if (includeMix) kinds.push('mix');
+  return kinds.map(k => {
+    const info = GRAMMAR_TRAIN[k];
+    return [`g-${k}`, `<a class="train-card g-${k}" href="#gtrain-${k}">${icon(info.ic)}<b>${info.title}</b><span>${info.desc}</span>${label(k)}</a>`];
+  });
+}
+
+export function grammarCards() {
+  return `<div class="trainings g-trainings">${grammarCardEntries().map(([, card]) => card).join('')}</div>`;
 }
 
 const norm = s => lower(s).replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
