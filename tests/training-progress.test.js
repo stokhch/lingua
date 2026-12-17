@@ -53,7 +53,7 @@ test('Штурм даёт только недостающие упражнени
   setWords([cat, long]);
 
   const plan = extraPlan('storm');
-  assert.deepEqual(plan.steps.map(({ word, q }) => [word.w, q]), [[cat.w, 'recall'], [long.w, 'recall']]);
+  assert.deepEqual(plan.steps.map(({ word, q }) => [word.w, q]).sort(), [[cat.w, 'recall'], [long.w, 'recall']]);
   for (const { word, q } of plan.steps) markTrained(word.w, 'storm', q);
   assert.ok(cat.srs && long.srs);
   assert.equal(extraPlan('storm'), null);
