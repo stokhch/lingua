@@ -100,7 +100,7 @@ export function mascot(mood = 'calm', size = 160, { outfit = wear, showProp = tr
   ${spikes}
   <ellipse cx="90" cy="112" rx="56" ry="50" fill="#8f5a35"/>
   <g class="kirpi-face">
-    <ellipse class="kirpi-face-shape" cx="90" cy="96" rx="34" ry="32" fill="#fbe4c0"/>
+    <ellipse class="kirpi-face-shape" cx="90" cy="108" rx="40" ry="42" fill="#fbe4c0"/>
     ${eyes}
     <ellipse cx="66" cy="104" rx="7" ry="4" fill="#ffb3a1" opacity=".7"/><ellipse cx="114" cy="104" rx="7" ry="4" fill="#ffb3a1" opacity=".7"/>
     <ellipse cx="90" cy="100" rx="6" ry="4.5" fill="${INK}"/>
