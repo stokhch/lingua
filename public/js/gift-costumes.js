@@ -1,4 +1,9 @@
 // Наряды рисуются поверх Кирпи в его координатах 0–180.
+const snowflake = (x, y, scale = 1) =>
+  `<g transform="translate(${x} ${y}) scale(${scale})" fill="none" stroke="#e8f7ff" stroke-width="1.15">
+    ${[0, 60, 120].map(angle => `<path transform="rotate(${angle})" d="M0-10V10M-2.4-7L0-4.6L2.4-7M-2.4 7L0 4.6L2.4 7"/>`).join('')}
+  </g>`;
+
 export const NEW_YEAR_GIFTS = [
   {
     id: 'santa-hat', name: 'Шапка Деда Мороза', slot: 'head', wearOffsetY: 6, price: 50, newYear: true, box: '43 6 115 69',
@@ -20,23 +25,38 @@ export const NEW_YEAR_GIFTS = [
     id: 'snow-maiden', name: 'Костюм Снегурочки', slot: 'body', price: 60, newYear: true, box: '29 9 122 161',
     svg: `<g stroke-linecap="round" stroke-linejoin="round">
       <defs>
-        <linearGradient id="winter-paint-ice" x1="0%" y1="0%" x2="95%" y2="100%"><stop offset="0" stop-color="#9ff3ff"/><stop offset=".52" stop-color="#3799eb"/><stop offset="1" stop-color="#314c9f"/></linearGradient>
-        <linearGradient id="winter-paint-frost" x1="0%" y1="0%" x2="95%" y2="100%"><stop offset="0" stop-color="#fcffff"/><stop offset=".52" stop-color="#e9f9ff"/><stop offset="1" stop-color="#b9def3"/></linearGradient>
+        <linearGradient id="winter-paint-ice" x1="8%" y1="0%" x2="90%" y2="100%"><stop offset="0" stop-color="#76d4ff"/><stop offset=".38" stop-color="#3880dc"/><stop offset=".72" stop-color="#2457b0"/><stop offset="1" stop-color="#203776"/></linearGradient>
+        <linearGradient id="winter-paint-brocade" x1="15%" y1="0%" x2="80%" y2="100%"><stop offset="0" stop-color="#3d86db"/><stop offset=".46" stop-color="#2153a7"/><stop offset="1" stop-color="#182e70"/></linearGradient>
+        <linearGradient id="winter-paint-frost" x1="0%" y1="0%" x2="25%" y2="100%"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#eff8ff"/><stop offset="1" stop-color="#bfdaef"/></linearGradient>
+        <linearGradient id="winter-paint-braid"><stop offset="0" stop-color="#b76d35"/><stop offset=".25" stop-color="#e8a34d"/><stop offset=".54" stop-color="#ffdc8a"/><stop offset=".77" stop-color="#f6bf66"/><stop offset="1" stop-color="#be763c"/></linearGradient>
       </defs>
-      <path d="M66 120C51 124 46 132 33 151C46 156 56 158 66 158C81 168 104 168 118 159C129 158 139 156 147 151C137 135 128 124 114 120C96 133 84 133 66 120Z" fill="url(#winter-paint-ice)" stroke="#213d85" stroke-width="2.4"/>
-      <path d="M56 128C53 140 48 149 44 153L57 156C61 146 66 135 73 125C67 124 61 125 56 128Z" fill="#5dbeee"/>
-      <path d="M108 126C116 135 121 148 123 157L133 155C128 145 121 134 116 127Z" fill="#3260bc"/>
-      <path d="M39 150C59 161 78 163 89 161C107 163 132 155 141 149L147 153C131 164 108 168 90 167C71 167 49 162 33 153Z" fill="url(#winter-paint-frost)" stroke="#213d85" stroke-width="1.7"/>
-      <path d="M63 122L70 118C81 126 94 129 110 118L117 122C112 134 102 136 94 136L94 160H86V136C76 135 68 132 63 122Z" fill="url(#winter-paint-frost)" stroke="#213d85" stroke-width="1.7"/>
-      <path d="M53 76C49 82 53 89 48 97C46 103 48 109 51 115C57 118 61 114 58 109C55 101 59 98 59 91C56 85 61 80 60 74ZM127 76C131 82 127 89 132 97C134 103 132 109 129 115C123 118 119 114 122 109C125 101 121 98 121 91C124 85 119 80 120 74Z" fill="#faca71" stroke="#9b5b34" stroke-width="1.6"/>
-      <path d="M52 85L57 89M50 97L56 101M123 89L128 85M124 101L130 97" stroke="#ffe5a7" stroke-width="2"/>
-      <path d="M50 113L58 111M122 111L130 113" stroke="#246ec8" stroke-width="3"/>
+      <path d="M66 120C51 124 46 132 33 151C46 156 56 158 66 158C81 168 104 168 118 159C129 158 139 156 147 151C137 135 128 124 114 120C96 133 84 133 66 120Z" fill="url(#winter-paint-brocade)" stroke="#172c67" stroke-width="2.4"/>
+      <path d="M56 128C53 140 48 149 44 153L55 155C59 145 65 134 72 125C67 124 61 125 56 128Z" fill="#4a8fdb" opacity=".8"/>
+      <path d="M108 126C116 135 121 148 123 157L133 155C128 145 121 134 116 127Z" fill="#153d8b" opacity=".8"/>
+      <path d="M55 150C61 155 73 154 80 149M100 149C107 154 119 155 125 150M59 139Q64 131 70 132M110 132Q116 131 121 139" fill="none" stroke="#bce4fc" stroke-width="1.1"/>
+      ${snowflake(68, 142, .88)}${snowflake(112, 142, .88)}
+      ${snowflake(53, 146, .42)}${snowflake(127, 146, .42)}
+      <path d="M74 151l3 2-3 2-3-2ZM106 151l3 2-3 2-3-2ZM61 133l2 1.4-2 1.4-2-1.4ZM119 133l2 1.4-2 1.4-2-1.4Z" fill="#cfefff"/>
+      <path d="M39 149C59 160 78 162 89 160C107 162 132 154 141 148L147 153C131 164 108 168 90 167C71 167 49 162 33 153Z" fill="url(#winter-paint-frost)" stroke="#6b95c1" stroke-width="1.5"/>
+      <path d="M40 151C60 161 77 163 90 162C104 162 126 158 140 151" fill="none" stroke="#fff" stroke-width="2.2" stroke-dasharray="1 2.4"/>
+      <path d="M63 122L70 118C81 126 94 129 110 118L117 122C112 134 102 136 94 136L94 162H86V136C76 135 68 132 63 122Z" fill="url(#winter-paint-frost)" stroke="#6b95c1" stroke-width="1.4"/>
+      <path d="M68 122Q90 137 112 122M89 137V160" fill="none" stroke="#fff" stroke-width="2.2" stroke-dasharray="1 2.4"/>
+      <path d="M53 76C49 82 53 89 48 97C46 103 48 109 51 115C57 118 61 114 58 109C55 101 59 98 59 91C56 85 61 80 60 74ZM127 76C131 82 127 89 132 97C134 103 132 109 129 115C123 118 119 114 122 109C125 101 121 98 121 91C124 85 119 80 120 74Z" fill="url(#winter-paint-braid)" stroke="#995832" stroke-width="1.55"/>
+      <path d="M52 82q3 1 6 6M52 89q3 1 5 5M49 96q3 1 7 6M49 104q3 1 7 5M128 82q-3 1-6 6M128 89q-3 1-5 5M131 96q-3 1-7 6M131 104q-3 1-7 5" fill="none" stroke="#fff0b5" stroke-width="1.65"/>
+      <path d="M50 111L58 109M122 109L130 111" stroke="#2253ad" stroke-width="3.3"/>
+      <path d="M51 111L57 109.4M123 109.4L129 111" stroke="#a9e3ff" stroke-width="1.2"/>
       <g transform="translate(0 11)">
-        <path d="M45 67C51 48 66 24 90 13C114 24 129 48 135 67C106 58 74 58 45 67Z" fill="url(#winter-paint-ice)" stroke="#213d85" stroke-width="2.4"/>
-        <path d="M53 60C60 43 73 28 90 20C105 28 121 45 127 60C102 53 77 53 53 60Z" fill="#246ec8"/>
-        <path d="M53 60Q90 50 127 60M65 47Q90 50 115 47" fill="none" stroke="#c5f6ff" stroke-width="1.5"/>
-        <path d="M90 29V51M82 34L98 46M82 46L98 34M90 28L93 32M90 28L87 32" fill="none" stroke="#eff9fb" stroke-width="1.8"/>
-        <circle cx="73" cy="44" r="2" fill="url(#winter-paint-frost)"/><circle cx="107" cy="44" r="2" fill="url(#winter-paint-frost)"/>
+        <path d="M45 67C51 48 66 24 90 13C114 24 129 48 135 67C106 58 74 58 45 67Z" fill="url(#winter-paint-ice)" stroke="#172c67" stroke-width="2.4"/>
+        <path d="M52 62C59 43 74 27 90 19C106 27 121 43 128 62Q90 50 52 62Z" fill="url(#winter-paint-brocade)" stroke="#9dd8fa" stroke-width="1"/>
+        <path d="M46 64C53 46 69 24 90 13C111 24 127 46 134 64" fill="none" stroke="#e4f8ff" stroke-width="1.8" stroke-dasharray=".2 3.8"/>
+        <path d="M59 55Q65 45 73 47Q78 48 74 51M121 55Q115 45 107 47Q102 48 106 51M76 30Q77 36 83 39M104 30Q103 36 97 39" fill="none" stroke="#bce7fe" stroke-width="1.3"/>
+        ${snowflake(90, 37, 1.12)}
+        <circle cx="74" cy="40" r="1.65" fill="#f5fcff"/><circle cx="106" cy="40" r="1.65" fill="#f5fcff"/>
+        <path d="M48 64Q90 51 132 64" fill="none" stroke="#abd3f0" stroke-width="3.8"/>
+        <path d="M48 63.5Q90 50.5 132 63.5" fill="none" stroke="#f8ffff" stroke-width="2.2" stroke-dasharray=".2 4.1"/>
+        <circle cx="90" cy="13" r="3.3" fill="url(#winter-paint-frost)" stroke="#497eb2" stroke-width="1.1"/>
+        <path d="M90 53l4.8 4.5-4.8 4.5-4.8-4.5Z" fill="url(#winter-paint-frost)" stroke="#699ac6" stroke-width="1"/>
+        <circle cx="89" cy="56.4" r="1.35" fill="#fff"/>
       </g>
     </g>`,
   },
