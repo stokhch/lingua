@@ -59,26 +59,68 @@ export const icon = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 
 
 // Маскот проекта — ёжик Кирпи (оригинальный рисунок).
 // mood: happy | calm | sing (поёт: глаза зажмурены, рот открыт) | sleepy | hungry (умоляющие глаза и пустая миска) | sad (давно не кормили) | eating (жуёт яблоко)
-const INK = '#2a1d14';
+const INK = '#45271f';
+let faceId = 0;
+
+function kirpiFace(mood) {
+  const paint = `kirpi-face-${++faceId}`;
+  const eye = (x, y, scale = 1) => `<g transform="translate(${x} ${y}) scale(${scale})">
+    <ellipse rx="6.1" ry="6.6" fill="url(#${paint}-eye)"/>
+    <ellipse cx="-1.7" cy="-2.2" rx="1.85" ry="1.7" fill="#fffdf3"/>
+    <circle cx="2.1" cy="2.6" r=".85" fill="#ffd7a0" opacity=".8"/>
+  </g>`;
+  const lids = (d, width = 2.7) => `<path d="${d}" stroke="${INK}" stroke-width="${width}" fill="none" stroke-linecap="round"/>`;
+  const closed = lids('M70 91q6 4 12 0M98 91q6 4 12 0');
+  const delighted = lids('M69 92q7-7 14 0M97 92q7-7 14 0');
+  const eyes = {
+    sleepy: closed,
+    sing: delighted,
+    eating: delighted,
+    hungry: `${lids('M69 81q3.5-3 9-3M111 81q-3.5-3-9-3', 1.8)}${eye(76, 91, 1.16)}${eye(104, 91, 1.16)}`,
+    sad: `${lids('M69 83q4-3 9-3M111 83q-4-3-9-3', 1.8)}${closed}<path class="tear" d="M70 98q-3 5 0 8q3-3 0-8z" fill="#7cc4ff"/>`
+  };
+  const mouth = {
+    happy: `<path d="M81 106Q90 112 99 106C97 113 94 118 90 118S83 113 81 106Z" fill="${INK}"/>
+      <path d="M85.2 114.2Q90 111 94.8 114.2Q90 119.5 85.2 114.2Z" fill="#e78d80"/>`,
+    sleepy: `<ellipse cx="90" cy="110" rx="3.8" ry="2.7" fill="${INK}"/>`,
+    hungry: `<ellipse cx="90" cy="110.5" rx="4.3" ry="5.1" fill="${INK}"/><ellipse cx="90" cy="113" rx="2.6" ry="1.6" fill="#e78d80"/>`,
+    sad: lids('M84 113q6-5 12 0', 2.2),
+    sing: `<g class="sing-mouth"><ellipse cx="90" cy="111" rx="6" ry="7" fill="${INK}"/><ellipse cx="90" cy="115" rx="3.6" ry="2.4" fill="#e78d80"/></g>`,
+    eating: `<ellipse class="chew" cx="90" cy="110" rx="7" ry="4" fill="${INK}"/>`
+  };
+  return `<g class="kirpi-face">
+    <defs>
+      <radialGradient id="${paint}-skin" cx="45%" cy="36%" r="67%">
+        <stop offset="0" stop-color="#fff0d3"/><stop offset=".76" stop-color="#f8d8ae"/><stop offset="1" stop-color="#eab484"/>
+      </radialGradient>
+      <radialGradient id="${paint}-blush">
+        <stop offset="0" stop-color="#e77e68" stop-opacity=".82"/><stop offset=".64" stop-color="#f09b83" stop-opacity=".57"/><stop offset="1" stop-color="#f1a181" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="${paint}-eye" cx="58%" cy="77%" r="76%">
+        <stop offset="0" stop-color="#754737"/><stop offset=".75" stop-color="#332018"/><stop offset="1" stop-color="#291812"/>
+      </radialGradient>
+      <radialGradient id="${paint}-nose" cx="40%" cy="26%" r="80%">
+        <stop offset="0" stop-color="#a46446"/><stop offset=".64" stop-color="#603427"/><stop offset="1" stop-color="#3e221a"/>
+      </radialGradient>
+    </defs>
+    <ellipse cx="57" cy="85.5" rx="6.6" ry="7.5" fill="#e7b384"/>
+    <ellipse cx="123" cy="85.5" rx="6.6" ry="7.5" fill="#e7b384"/>
+    <ellipse cx="56" cy="86" rx="3.6" ry="4.5" fill="#d69670"/>
+    <ellipse cx="124" cy="86" rx="3.6" ry="4.5" fill="#d69670"/>
+    <ellipse class="kirpi-face-shape" cx="90" cy="96" rx="34" ry="32" fill="url(#${paint}-skin)"/>
+    <ellipse cx="65" cy="102" rx="10" ry="7" fill="url(#${paint}-blush)"/>
+    <ellipse cx="115" cy="102" rx="10" ry="7" fill="url(#${paint}-blush)"/>
+    ${eyes[mood] || eye(76, 90) + eye(104, 90)}
+    <ellipse cx="90" cy="100" rx="5.5" ry="3.8" fill="url(#${paint}-nose)"/>
+    <ellipse cx="88.5" cy="98.6" rx="1.9" ry=".75" fill="#ffd6a9" opacity=".7"/>
+    ${mouth[mood] || lids('M83.5 107.5q6.5 7 13 0', 2.2)}
+  </g>`;
+}
+
 // Подарок, который Кирпи сейчас носит (SVG-фрагмент из gifts.js wearSvg).
 let wear = '';
 export const setMascotWear = svg => { wear = svg || ''; };
 export function mascot(mood = 'calm', size = 160, { outfit = wear, showProp = true } = {}) {
-  const EYES = {
-    sleepy: `<path d="M70 92q6 4 12 0M98 92q6 4 12 0" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/>`,
-    sing: `<path d="M70 92q6-6 12 0M98 92q6-6 12 0" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/>`,
-    eating: `<path d="M70 92q6-6 12 0M98 92q6-6 12 0" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/>`,
-    hungry: `<path d="M67 83l13-6M113 83l-13-6" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/><circle cx="76" cy="91" r="8.5" fill="${INK}"/><circle cx="104" cy="91" r="8.5" fill="${INK}"/><circle cx="79" cy="87.5" r="3.4" fill="#fff"/><circle cx="107" cy="87.5" r="3.4" fill="#fff"/><circle cx="73.5" cy="94.5" r="1.5" fill="#fff"/><circle cx="101.5" cy="94.5" r="1.5" fill="#fff"/>`,
-    sad: `<path d="M67 85l13-6M113 85l-13-6" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/><path d="M70 92q6 4 12 0M98 92q6 4 12 0" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/><path class="tear" d="M70 98q-3 5 0 8q3-3 0-8z" fill="#7cc4ff"/>`
-  };
-  const eyes = EYES[mood] || `<circle cx="76" cy="90" r="5" fill="${INK}"/><circle cx="104" cy="90" r="5" fill="${INK}"/><circle cx="78" cy="88" r="1.6" fill="#fff"/><circle cx="106" cy="88" r="1.6" fill="#fff"/>`;
-  const mouth = mood === 'happy' ? `<path d="M82 108q8 9 16 0" stroke="${INK}" stroke-width="3" fill="#ff8a7a" stroke-linecap="round"/>`
-    : mood === 'sleepy' ? `<ellipse cx="90" cy="110" rx="4" ry="3" fill="${INK}"/>`
-    : mood === 'hungry' ? `<ellipse cx="90" cy="111" rx="5" ry="6" fill="${INK}"/><ellipse cx="90" cy="114" rx="3" ry="2.2" fill="#ff8a7a"/>`
-    : mood === 'sad' ? `<path d="M83 113q7-6 14 0" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/>`
-    : mood === 'sing' ? `<ellipse class="sing-mouth" cx="90" cy="111" rx="6" ry="7" fill="${INK}"/><ellipse cx="90" cy="115" rx="3.6" ry="2.4" fill="#ff8a7a"/><ellipse cx="64" cy="104" rx="10" ry="7" fill="#ffb3a1" opacity=".85"/><ellipse cx="116" cy="104" rx="10" ry="7" fill="#ffb3a1" opacity=".85"/>`
-    : mood === 'eating' ? `<ellipse class="chew" cx="90" cy="110" rx="7" ry="4" fill="${INK}"/><ellipse cx="64" cy="104" rx="10" ry="7" fill="#ffb3a1" opacity=".85"/><ellipse cx="116" cy="104" rx="10" ry="7" fill="#ffb3a1" opacity=".85"/>`
-    : `<path d="M84 108q6 4 12 0" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
   // что Кирпи держит в лапках: книгу, пустую миску или яблоко
   const prop = mood === 'hungry' || mood === 'sad'
     ? `<g class="bowl"><path d="M112 124h44q-2 18-22 18t-22-18z" fill="#c98a4b" stroke="#7a4a2a" stroke-width="2.5" stroke-linejoin="round"/><path d="M114 124h40" stroke="#7a4a2a" stroke-width="2.5" stroke-linecap="round"/><path d="M120 131q14 6 28 0" stroke="#e3ad73" stroke-width="2" fill="none" stroke-linecap="round"/></g>`
@@ -100,13 +142,7 @@ export function mascot(mood = 'calm', size = 160, { outfit = wear, showProp = tr
   ${spikes}
   <ellipse cx="90" cy="112" rx="56" ry="50" fill="#8f5a35"/>
   <ellipse cx="90" cy="108" rx="40" ry="42" fill="#f6d7a9"/>
-  <g class="kirpi-face">
-    <ellipse class="kirpi-face-shape" cx="90" cy="96" rx="34" ry="32" fill="#fbe4c0"/>
-    ${eyes}
-    <ellipse cx="66" cy="104" rx="7" ry="4" fill="#ffb3a1" opacity=".7"/><ellipse cx="114" cy="104" rx="7" ry="4" fill="#ffb3a1" opacity=".7"/>
-    <ellipse cx="90" cy="100" rx="6" ry="4.5" fill="${INK}"/>
-    ${mouth}
-  </g>
+  ${kirpiFace(mood)}
   <ellipse cx="66" cy="152" rx="12" ry="7" fill="#6b3f22"/><ellipse cx="114" cy="152" rx="12" ry="7" fill="#6b3f22"/>
   ${showProp ? prop : ''}
   ${scopeGiftPaint(outfit)}

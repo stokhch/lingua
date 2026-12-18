@@ -19,12 +19,12 @@ test('Подарки Кирпи: id уникальны, есть обычные 
   assert.equal(giftById('nope'), null);
 });
 
-test('Градиенты наряда работают в нескольких изображениях Кирпи на одной странице', () => {
+test('Градиенты лица и наряда работают в нескольких изображениях Кирпи на одной странице', () => {
   const outfit = wearSvg('holiday-tree');
   const images = [giftIcon('holiday-tree'), mascot('happy', 108, { outfit }), mascot('calm', 92, { outfit })];
   const ids = [];
   for (const svg of images) {
-    const localIds = Array.from(svg.matchAll(/<linearGradient id="([^"]+)"/g), match => match[1]);
+    const localIds = Array.from(svg.matchAll(/<(?:linear|radial)Gradient id="([^"]+)"/g), match => match[1]);
     const fills = Array.from(svg.matchAll(/fill="url\(#([^"]+)\)"/g), match => match[1]);
     assert.ok(localIds.length > 0);
     assert.ok(fills.length > 0 && fills.every(id => localIds.includes(id)));
