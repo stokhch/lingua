@@ -57,6 +57,7 @@ test('Задания посложнее: около 20%, без знакомст
   const hard = steps.filter(s => s.hard);
   assert.equal(hard.length, 4);
   assert.ok(hard.every(s => s.q === 'wt' && s.word.hard));
+  assert.ok(!canBeHard({ q: 'cards', word: {} }));
   assert.ok(!canBeHard({ q: 'phrase', word: {} }));
   assert.ok(!canBeHard({ q: 'wt', word: {}, again: true }));
   assert.ok(!canBeHard({ q: 'speak', word: { phrase: true } }));
