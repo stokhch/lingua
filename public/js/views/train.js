@@ -384,22 +384,26 @@ export const QUESTIONS = {
   },
 
   cards(stage, word, answer) {
-    // посложнее — карточка наоборот: по переводу вспомнить иностранное слово
-    const fresh = !word.srs, reverse = fresh || word.hard;
+    const fresh = !word.srs;
     const context = trainingCardContext(word);
-    const say = `<button class="big-word say">${esc(word.w)}${translitHtml(word.w)} ${icon('sound')}</button>`, tr = `<div class="tr">${esc(word.t)}</div>`;
     stage.innerHTML = `
-      <div class="flash" tabindex="0">
-        <div class="front">${reverse ? `<div class="big-word">${esc(word.t)}</div><p class="muted center">Вспомните слово на ${L().acc}</p>` : say}</div>
-        <div class="back" hidden>${reverse ? say : tr}${context ? `<p class="ctx"${dirAttr()}>${esc(context)}</p>` : ''}</div>
+      <div class="flash">
+        <button class="big-word say" type="button" aria-label="Произнести ${esc(word.w)}">${esc(word.w)}${translitHtml(word.w)} ${icon('sound')}</button>
+        <div id="card-answer" class="flash-answer" hidden>
+          <div class="tr">${esc(word.t)}</div>${context ? `<p class="ctx"${dirAttr()}>${esc(context)}</p>` : ''}
+        </div>
       </div>
-      <button class="btn big" id="flip">${reverse ? 'Показать слово' : 'Показать перевод'}</button>
+      <button class="btn big" id="flip" type="button" aria-controls="card-answer">Показать перевод</button>
       <div class="grades" hidden>${GRADES.map(g => `<button class="opt grade g${g.id}" data-g="${g.id}"><b>${g.label}</b>${fresh ? '' : `<span>${intervalLabel(word.srs, g.id)}</span>`}</button>`).join('')}</div>`;
-    if (!reverse) autoSpeak(word.w, store.state.rate);
-    $('.say', stage).onclick = e => { e.stopPropagation(); speak(word.w, store.state.rate); };
-    const flip = () => { if (reverse) autoSpeak(word.w, store.state.rate); $('.back', stage).hidden = false; $('#flip').remove(); $('.grades', stage).hidden = false; $('.grade.g2', stage).focus(); };
-    $('#flip').onclick = flip;
-    $('.flash', stage).onclick = () => $('#flip') && flip();
+    autoSpeak(word.w, store.state.rate);
+    $('.say', stage).onclick = () => speak(word.w, store.state.rate);
+    const flip = $('#flip', stage);
+    flip.onclick = () => {
+      $('#card-answer', stage).hidden = false;
+      flip.remove();
+      $('.grades', stage).hidden = false;
+      $('.grade.g2', stage).focus();
+    };
     $('.grades', stage).onclick = e => {
       const b = e.target.closest('.grade'); if (!b) return;
       const g = Number(b.dataset.g);
