@@ -86,6 +86,24 @@ test('«Найди пары» берёт только незнакомые сл�
   assert.equal(game.next().w, dog.w);
 });
 
+test('Конструктор даёт 15 разных фраз за раунд и пропускает знакомые фразы', () => {
+  for (const lang of Object.values(LANGS)) {
+    setWords([]);
+    store.state.lang = lang.id;
+    const phrase = lang.PHRASES[0];
+    assert.ok(markKnown(phrase.en, phrase.ru));
+    const plan = extraPlan('phrase');
+    assert.ok(plan.steps.every(({ word }) => word.phrase), lang.id);
+    const phrases = plan.steps.map(({ word }) => lang.lower(word.w));
+    assert.equal(phrases.length, 15, lang.id);
+    assert.equal(new Set(phrases).size, 15, lang.id);
+    assert.ok(!phrases.includes(lang.lower(phrase.en)), lang.id);
+    const dictation = extraPlan('dict');
+    assert.equal(dictation.steps.length, 6, lang.id);
+    assert.ok(dictation.steps.every(({ word }) => word.phrase), lang.id);
+  }
+});
+
 test('Штурм позволяет получить два зачёта, когда оба типа заданий уже встречались', () => {
   const cat = { w: 'cat', t: 'кот', trained: { wt: true, tw: true, co: true } };
   const long = { w: 'let the cat out of the bag', t: 'выдать секрет', trained: { wt: true, tw: true, au: true } };

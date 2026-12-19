@@ -24,13 +24,21 @@ export function decoyCount(level, len) {
   return Math.min(base + (len >= 8 && r >= 2 ? 1 : 0), 4);
 }
 
-// Подбор фраз для тренировки: фразы из окна уровня (и чуть длиннее), от простых к сложным.
-// Фразы в одно-два слова не берём, пока есть что-то длиннее: их «собрать» нельзя ошибиться.
-export function pickPhrases(list, level, n = 8, rnd = Math.random) {
+export const PHRASE_ROUND_SIZE = 15;
+
+// Подбор фраз из окна уровня, от простых к сложным. Одно- и двухсловные фразы
+// используем, только если более длинных не хватает на весь раунд.
+export function pickPhrases(list, level, n = PHRASE_ROUND_SIZE, rnd = Math.random) {
   const [lo, hi] = lengthWindow(level);
   const len = p => phraseTokens(p.en).length;
-  const usable = list.filter(p => len(p) >= 3);
-  const pool = usable.length >= Math.min(n, 4) ? usable : list;
+  const unique = new Map();
+  for (const p of list) {
+    const key = low(phraseTokens(p.en).join(' ')).normalize('NFC');
+    if (key && !unique.has(key)) unique.set(key, p);
+  }
+  const distinct = [...unique.values()];
+  const usable = distinct.filter(p => len(p) >= 3);
+  const pool = usable.length >= n ? usable : distinct;
   // чем дальше длина от окна, тем меньше шанс; верх окна чуть приоритетнее — фразы должны тянуть вверх
   const score = p => {
     const l = len(p), d = l < lo ? lo - l : l > hi ? (l - hi) * 1.5 : 0;

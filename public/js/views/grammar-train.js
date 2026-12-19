@@ -61,11 +61,11 @@ const ctxLine = it => [it.ctx, ...(it.hints || [])].filter(Boolean).length
 function plan(param) {
   const [kind = 'mix', one] = param.split('.');
   const { lessons, g, track } = grammarState();
-  const letters = L().letters, now = Date.now();
+  const opts = { letters: L().letters, lower, known: G.knownForTraining() }, now = Date.now();
   if (kind === 'review') {
     const due = D.dueLessons(lessons, g, now).slice(0, 4);
     if (!due.length) return { kind, empty: true };
-    let items = D.buildSession(due, 'mix', { size: Math.max(6, due.length * 3), letters });
+    const items = D.buildSession(due, 'mix', { ...opts, size: Math.max(6, due.length * 3) });
     return { kind, review: due, items };
   }
   let scope, note = '';
@@ -78,8 +78,8 @@ function plan(param) {
       note = `Вы ещё не проходили уроки — тренируем правило «${esc(next.title)}». <a href="#lesson-${next.id}">Прочитать объяснение</a>`;
     }
   }
-  let items = D.buildSession(scope, kind, { size: 10, letters });
-  if (!items.length && kind !== 'form') { items = D.buildSession(scope, 'mix', { size: 10, letters }); note ||= 'Для этого правила такие задания не подходят — смешиваем разные виды.'; }
+  let items = D.buildSession(scope, kind, opts);
+  if (!items.length && kind !== 'form') { items = D.buildSession(scope, 'mix', opts); note ||= 'Для этого правила такие задания не подходят — смешиваем разные виды.'; }
   const title = scope.length === 1 ? scope[0].title : '';
   return { kind, items, note, title };
 }
