@@ -52,6 +52,13 @@ test('Конструктор фраз: слова-обманки', () => {
   assert.ok(pickDecoys('I usually walk to the office.', EN, 3, seq(1), 'en').some(w => /^(walk|work|usual|office)/i.test(w) || w.length <= 6), 'обманки похожи на слова фразы');
 });
 
+test('Конструктор фраз исключает знакомые слова из лишних плиток', () => {
+  const list = [{ en: 'One dog runs.' }, { en: 'One cat walks.' }];
+  const decoys = pickDecoys('We can jump.', list, 6, seq(1), 'en', word => word === 'dog' || word === 'cat');
+  assert.ok(decoys.includes('runs'));
+  assert.ok(!decoys.includes('dog') && !decoys.includes('cat'));
+});
+
 test('Конструктор фраз: заглавная буква не выдаёт начало фразы', () => {
   assert.equal(tileCase('The', EN, 'en'), 'the');
   assert.equal(tileCase('I', EN, 'en'), 'I');

@@ -12,7 +12,7 @@ const { store, emptyState } = await import('../public/js/store.js');
 await import('../public/js/views/train.js');
 const { extraPlan, trainingCardContext, wordGame } = await import('../public/js/views/train-extra.js');
 const { mixPlan } = await import('../public/js/views/train-mix.js');
-const { markTrained, bringReviewForward, dueWords, gradeCard, wordStatus, addSetWords, setWordsToAdd, setFocus, trainWords, wordsFor } = await import('../public/js/game.js');
+const { markKnown, markTrained, bringReviewForward, dueWords, gradeCard, wordStatus, addSetWords, setWordsToAdd, setFocus, trainWords, wordsFor, dictPairs } = await import('../public/js/game.js');
 const { LANGS } = await import('../public/js/lang.js');
 const { answerExample, answerExampleTranslation, basicWords, bilingualExamples, buildCorpus, exampleWindow, indexCorpus } = await import('../public/js/ctx-pick.js');
 const { buildTrail, chunkWords, isTrailPracticed, pickTrack, trackContent } = await import('../public/js/trail.js');
@@ -46,6 +46,44 @@ test('Добавление набора пропускает знакомые и
   assert.equal(store.state.words.bird.ctx, 'A bird sings.');
   assert.equal(store.state.words.apple.src, 'Набор');
   assert.deepEqual(wordsFor('tw', 'recall').map(word => word.w).sort(), ['apple', 'bird', 'cat']);
+});
+
+test('Отметка в наборе исключает словарную падежную форму из добавления, карточек и вариантов ответа', () => {
+  const lang = LANGS.krc;
+  for (const [marked, related] of [['бу', 'муну'], ['муну', 'бу']]) {
+    setWords([]);
+    store.state.lang = lang.id;
+    assert.ok(markKnown(marked, lang.DICT.get(marked)));
+    assert.equal(setWordsToAdd(lang.SETS.core, lang.DICT).has(related), false);
+    addSetWords(lang.SETS.core, lang.DICT, 'Базовые слова');
+    assert.equal(store.state.words[related], undefined);
+    // У некоторых учеников эта форма уже была добавлена, даже в повторения.
+    store.state.words[related] = { w: related, t: lang.DICT.get(related), srs: { due: 0 } };
+    setFocus('set:core');
+    assert.ok(!trainWords().some(w => w.w === marked || w.w === related));
+    assert.ok(!dueWords().some(w => w.w === related));
+    assert.ok(!dictPairs().some(([w]) => w === marked || w === related));
+  }
+});
+
+test('Отметка «Знаю» сохраняет разные значения омонима и не исключает синонимы', () => {
+  const lang = LANGS.en;
+  setWords([]);
+  for (const w of ['saw', 'start']) assert.ok(markKnown(w, lang.DICT.get(w)));
+  assert.deepEqual([...setWordsToAdd(['saw', 'see', 'start', 'begin'], lang.DICT).keys()], ['see', 'begin']);
+});
+
+test('«Найди пары» берёт только незнакомые слова и задаёт один лимит времени на раунд', () => {
+  const cat = { w: 'cat', t: 'кот' }, dog = { w: 'dog', t: 'собака' }, book = { w: 'book', t: 'книга' };
+  setWords([cat, dog, book]);
+  markKnown(book.w);
+  const pairs = mixPlan('pairs');
+  assert.equal(pairs.timeLimit, 90);
+  assert.deepEqual(pairs.steps[0].word.group.map(w => w.w).sort(), ['cat', 'dog']);
+  assert.equal(mixPlan('mix').timeLimit, undefined);
+  const game = wordGame('sprint');
+  markKnown(cat.w);
+  assert.equal(game.next().w, dog.w);
 });
 
 test('Штурм позволяет получить два зачёта, когда оба типа заданий уже встречались', () => {

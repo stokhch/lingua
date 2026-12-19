@@ -1,4 +1,5 @@
 import { newCard } from './srs.js';
+import { sameMeaning } from './look-alike.js';
 
 export const TRAININGS = ['wt', 'tw-choice', 'tw', 'au', 'co'];
 const WORD_EXERCISES = [...TRAININGS, 'recall', 'ctx', 'lsel', 'speak', 'pairs', 'sprint', 'fall', 'cross'];
@@ -8,15 +9,27 @@ export const MODES_TO_MASTER = 3;
 export const TRAINING_WORD_TARGET = 10;
 export const ACTIVE_WORD_LIMIT = 20;
 
+const dictionaryKnownKeys = new WeakMap();
+function knownWordKey(lang, word) {
+  const text = String(word ?? '').normalize('NFC');
+  const form = (lang.lower?.(text) ?? text.toLowerCase()).replace(/[’‘]/g, "'").replace(/\s+/g, ' ')
+    .replace(/^[^\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}]+$/gu, '');
+  if (!lang.DICT || /\p{N}/u.test(form)) return form;
+  const lemma = lang.lemma?.(form);
+  // Отдельное слово и выражение с ним — разные задания.
+  if (lemma === form || !lang.DICT.has(lemma) || form.includes(' ') !== lemma.includes(' ')) return form;
+  // Словарь может хранить и форму (муну → бу), и омоним (saw — пила).
+  return lang.DICT.has(form) && !sameMeaning(lang.DICT.get(form), lang.DICT.get(lemma)) ? form : lemma;
+}
+
 export function knownWordMatcher(lang, entries) {
+  let keys = dictionaryKnownKeys.get(lang);
+  if (!keys) dictionaryKnownKeys.set(lang, keys = new Map());
   const keyFor = word => {
-    const text = String(word ?? '').normalize('NFC');
-    const form = (lang.lower?.(text) ?? text.toLowerCase()).replace(/[’‘]/g, "'").replace(/\s+/g, ' ')
-      .replace(/^[^\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}]+$/gu, '');
-    if (lang.DICT?.has(form) || /\p{N}/u.test(form)) return form;
-    const lemma = lang.lemma?.(form);
-    // A phrase and one of its constituent words are distinct entries.
-    return lang.DICT?.has(lemma) && form.includes(' ') === lemma.includes(' ') ? lemma : form;
+    if (keys.has(word)) return keys.get(word);
+    const key = knownWordKey(lang, word);
+    if (lang.DICT?.has(word)) keys.set(word, key);
+    return key;
   };
   const known = new Set(entries.filter(entry => entry?.known && entry.w).map(entry => keyFor(entry.w)).filter(Boolean));
   return word => known.size > 0 && known.has(keyFor(word));

@@ -125,7 +125,8 @@ export function renderSet(main, id) {
     const toAdd = G.setWordsToAdd(words, DICT).size;
     const known = G.knownForTraining();
     const canTrain = words.some(w => G.getWord(w)?.t?.trim() && !known(w));
-    const unknown = words.filter(w => !G.isKnown(w)).length, knownN = words.length - unknown;
+    const knownN = words.filter(G.isKnown).length, skipped = words.filter(known).length;
+    const unknown = words.length - skipped;
     main.innerHTML = `
     <section class="band">
       <a class="back" href="#sets">${icon('back')} Все наборы</a>
@@ -134,7 +135,9 @@ export function renderSet(main, id) {
       <ul class="set-words">${words.map(w => `<li data-w="${esc(w)}" class="${G.hasWord(w) ? 'have' : ''}">
         <button class="icon-btn say" aria-label="Произнести">${icon('sound')}</button>
         <div><b>${esc(w)}</b>${translitHtml(w)}<span>${esc(DICT.get(w))}</span></div>
-        ${G.isKnown(w) ? '<button class="btn small ghost known-mark unknow" title="Снять отметку и вернуть в тренировки">знаю ×</button>' : '<button class="btn small ghost know" title="Уже знаю это слово — убрать из тренировок">Знаю</button>'}
+        ${G.isKnown(w) ? '<button class="btn small ghost known-mark unknow" title="Снять отметку и вернуть в тренировки">знаю ×</button>'
+          : known(w) ? '<span title="Уже отмечена другая форма этого слова">Знаю (форма)</span>'
+          : '<button class="btn small ghost know" title="Уже знаю это слово — убрать из тренировок">Знаю</button>'}
         <button class="icon-btn add" aria-label="${G.hasWord(w) || known(w) ? 'Уже в словаре' : 'Добавить'}" ${known(w) ? 'disabled' : ''}>${icon(G.hasWord(w) || known(w) ? 'check' : 'plus')}</button></li>`).join('')}</ul>
       <div class="set-footer">
         <button class="btn" id="add-all" type="button" ${toAdd ? '' : 'disabled'}>${icon('plus')} ${toAdd ? `Добавить все в тренировки (${toAdd})` : 'Новых слов для добавления нет'}</button>
@@ -142,13 +145,13 @@ export function renderSet(main, id) {
       </div>
     </section>`;
     bindFocusButton(main);
-    $('#know-all') && ($('#know-all').onclick = () => { let n = 0; for (const w of words) if (G.markKnown(w, DICT.get(w), '', info.title)) n++; toast(`Отмечено «знаю»: ${n} ${plural(n, 'слово', 'слова', 'слов')}`, 'learned'); draw(); });
+    $('#know-all') && ($('#know-all').onclick = () => { let n = 0; for (const w of words) if (!known(w) && G.markKnown(w, DICT.get(w), '', info.title)) n++; toast(`Отмечено «знаю»: ${n} ${plural(n, 'слово', 'слова', 'слов')}`, 'learned'); draw(); });
     $('#unknow-all') && ($('#unknow-all').onclick = () => { let n = 0; for (const w of words) if (G.unmarkKnown(w)) n++; toast(`Снова в тренировках: ${n} ${plural(n, 'слово', 'слова', 'слов')}`); draw(); });
     $('#add-all').onclick = () => {
       const n = G.addSetWords(words, DICT, info.title);
       if (!n) return draw();
       G.setFocus('set:' + id);
-      toast(`В тренировки добавлено ${n} ${plural(n, 'слово', 'слова', 'слов')}`);
+      toast(`Добавлено ${n} ${plural(n, 'слово', 'слова', 'слов')}${skipped ? `. Знакомых пропущено: ${skipped}` : ''}`);
       location.hash = 'train';
     };
     $('.set-words').onclick = e => {
