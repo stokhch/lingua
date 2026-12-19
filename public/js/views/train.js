@@ -193,17 +193,19 @@ function renderTrainingRound(main, kind, replay) {
     main.innerHTML = `<section class="band narrow"><a class="back" href="#train">${icon('back')} Тренировки</a><h1>${info.title}</h1><div class="empty">${say('На сегодня здесь всё. Загляни и в другие тренировки!', { mood: 'calm', size: 80, cls: 'center' })}<p>${description}</p>${wordHint ? `<p class="training-word-hint">${wordHint}</p>` : ''}<div class="row gap center"><a class="btn" href="#train">Другие тренировки</a><a class="btn ghost" href="#sets">Выбрать набор слов</a></div></div></section>`;
     return;
   }
-  const { steps, practice } = plan;
+  const { steps, practice, timeLimit } = plan;
   if (!trail && kind !== 'phrase') markHard(steps); // около 20% заданий — посложнее
   let lives = plan.lives || 0; // в уроке-миксе ошибки отнимают сердечки
 
   const results = [];
   let questionCount = steps.filter(step => step.q !== 'intro').length;
-  let i = 0, correct = 0, timer;
+  const pairCount = timeLimit ? steps.reduce((sum, step) => sum + step.word.group.length, 0) : 0;
+  let i = 0, correct = 0, timer, countdown, matchedPairs = 0, finished = false;
   main.innerHTML = `
   <section class="band narrow trainer">
     <div class="train-top"><a class="back" href="${back}">${icon('x')} <span>Закончить</span></a><b>${info.title}</b><span class="count" id="cnt" aria-live="polite">0 / ${questionCount} верно</span></div>
     <i class="bar"><i id="progress" style="width:0"></i></i>
+    ${timeLimit ? '<p class="count center" id="pair-clock" role="timer"></p>' : ''}
     ${practice === 'learn' ? '<p class="note">Повторять пока нечего — учим новые слова карточками.</p>' : ''}
     ${PIM_KINDS.includes(kind) ? `<div class="trainer-pim" id="tpim" aria-hidden="true"><div class="tp-body">${mascot('calm', 84)}</div><span class="tp-say"></span></div>` : ''}
     ${plan.lives ? '<div class="lives center" id="lives"></div>' : ''}
@@ -211,9 +213,12 @@ function renderTrainingRound(main, kind, replay) {
   </section>`;
   const stage = $('#stage');
   const count = $('#cnt', main), progressBar = $('#progress', main);
+  const clock = $('#pair-clock', main);
+  const deadline = timeLimit ? performance.now() + timeLimit * 1000 : 0;
   const drawProgress = () => {
-    count.textContent = `${correct} / ${questionCount} верно`;
-    progressBar.style.width = `${questionCount ? correct / questionCount * 100 : 0}%`;
+    const done = timeLimit ? matchedPairs : correct, total = timeLimit ? pairCount : questionCount;
+    count.textContent = `${done} / ${total} ${timeLimit ? 'пар' : 'верно'}`;
+    progressBar.style.width = `${total ? done / total * 100 : 0}%`;
   };
   const hearts = () => { const el = $('#lives'); if (el) el.innerHTML = Array.from({ length: plan.lives }, (_, k) => `<span class="heart ${k < lives ? 'on' : ''}">${icon('heart')}</span>`).join(''); };
   hearts();
@@ -221,6 +226,7 @@ function renderTrainingRound(main, kind, replay) {
 
   let streak = 0, oopsSaid = false; // Кирпи говорит не на каждый ответ: на каждом 5-м верном подряд и один раз после ошибки
   const answer = (word, ok, extra = '') => {
+    if (finished || !stage.isConnected) return;
     results.push({ word, ok });
     G.recordAnswer(ok);
     const q = steps[i].q;
@@ -268,6 +274,7 @@ function renderTrainingRound(main, kind, replay) {
   };
 
   const next = () => {
+    if (finished) return;
     clearTimeout(timer);
     i++;
     while (i < steps.length && !stepAvailable(steps[i])) {
@@ -287,19 +294,41 @@ function renderTrainingRound(main, kind, replay) {
     return q === 'intro' ? !!entry && !entry.srs && !entry.known : canPracticeWord(entry, kind, q === 'cards' ? 'recall' : q);
   };
 
-  const finish = () => {
-    G.finishTraining(correct, results.length, kind);
+  const finish = (timedOut = false) => {
+    if (finished) return;
+    finished = true;
+    clearTimeout(timer);
+    clearInterval(countdown);
+    document.removeEventListener('keydown', onKey);
+    const earned = !timedOut || matchedPairs > 0;
+    if (earned) G.finishTraining(correct, results.length, kind);
+    const bonus = 5 + (results.length >= 5 && correct === results.length ? 5 : 0);
     const progress = trail ? trailProgress() : null;
     main.innerHTML = `
     <section class="band narrow">
-      <h1>${progress?.done ? 'Шаг пройден!' : plan.lives && !lives ? 'Сердечки закончились' : correct === results.length ? 'Без единой ошибки!' : 'Тренировка завершена'}</h1>
-      <p class="lead">${correct} из ${results.length} верно · +${5 + (results.length >= 5 && correct === results.length ? 5 : 0)} XP бонус</p>
+      <h1>${timedOut ? 'Время вышло' : timeLimit ? 'Все пары найдены!' : progress?.done ? 'Шаг пройден!' : plan.lives && !lives ? 'Сердечки закончились' : correct === results.length ? 'Без единой ошибки!' : 'Тренировка завершена'}</h1>
+      <p class="lead">${timeLimit ? `Собрано ${matchedPairs} из ${pairCount} пар` : `${correct} из ${results.length} верно`}${earned ? ` · +${bonus} XP бонус` : ''}</p>
       ${progress && !progress.done ? `<p class="muted">Засчитано ${progress.credited} из ${progress.need} слов.</p>` : ''}
       ${resultBlock()}
       <ul class="results">${results.map(r => `<li class="${r.ok ? 'ok' : 'bad'}">${icon(r.ok ? 'check' : 'x')}<b>${esc(r.word.w)}</b><span>${esc(r.word.t)}</span></li>`).join('')}</ul>
       <div class="row gap">${trail ? '<a class="btn" href="#path">На Тропу</a>' : `${replay.button()}<a class="btn ghost" href="#train">Другие тренировки</a>`}</div>
     </section>`;
     if (!trail) replay.bind();
+  };
+
+  const updateClock = () => {
+    const left = Math.max(0, Math.ceil((deadline - performance.now()) / 1000));
+    clock.textContent = `Осталось ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    if (!left && matchedPairs < pairCount) finish(true);
+  };
+
+  const onPair = word => {
+    if (timeLimit && performance.now() >= deadline) return finish(true);
+    G.markTrained(word.w, kind, 'pairs');
+    if (!timeLimit) return;
+    matchedPairs++;
+    drawProgress();
+    if (matchedPairs === pairCount) clearInterval(countdown);
   };
 
   const show = () => {
@@ -309,10 +338,9 @@ function renderTrainingRound(main, kind, replay) {
     stage.className = 'stage';
     delete stage.dataset.done; // флаг «ответ дан» от прошлого шага (конструктор фраз, собери перевод)
     pim.idle();
-    QUESTIONS[q](stage, word, answer, next, w => G.markTrained(w.w, kind, 'pairs'));
+    QUESTIONS[q](stage, word, answer, next, onPair);
     if (steps[i].hard) stage.insertAdjacentHTML('afterbegin', hardTag());
   };
-  show();
 
   const onKey = e => {
     if (!stage.isConnected) return document.removeEventListener('keydown', onKey);
@@ -322,7 +350,18 @@ function renderTrainingRound(main, kind, replay) {
     if (n >= 1 && n <= opts.length) opts[n - 1].click();
   };
   document.addEventListener('keydown', onKey);
-  return () => { clearTimeout(timer); document.removeEventListener('keydown', onKey); };
+  show();
+  if (clock) {
+    drawProgress();
+    updateClock();
+    countdown = setInterval(updateClock, 1000);
+  }
+  return () => {
+    finished = true;
+    clearTimeout(timer);
+    clearInterval(countdown);
+    document.removeEventListener('keydown', onKey);
+  };
 }
 
 export const QUESTIONS = {

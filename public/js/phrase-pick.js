@@ -51,7 +51,7 @@ function likeness(a, b) {
 
 // Слова-обманки: из других фраз того же языка, по возможности похожие на слова этой фразы
 // (другая форма, похожее начало, та же длина). Не совпадают ни с одним словом ответа.
-export function pickDecoys(phrase, list, count, rnd = Math.random, langId = '') {
+export function pickDecoys(phrase, list, count, rnd = Math.random, langId = '', skip = () => false) {
   if (count <= 0) return [];
   const target = phraseTokens(phrase);
   const own = new Set(target.map(bare));
@@ -59,7 +59,7 @@ export function pickDecoys(phrase, list, count, rnd = Math.random, langId = '') 
   for (const p of list) phraseTokens(p.en).forEach((t, i) => {
     if (i === 0) t = tileCase(t, list, langId); // первое слово чужой фразы — тоже без заглавной
     const k = bare(t);
-    if (own.has(k) || seen.has(k) || t.length < 2) return;
+    if (own.has(k) || seen.has(k) || t.length < 2 || skip(t)) return;
     seen.add(k); words.push(t);
   });
   const scored = words.map(w => ({ w, s: Math.max(...target.map(t => likeness(t, w))) + rnd() * 1.2 }));

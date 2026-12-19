@@ -169,7 +169,7 @@ export const EXTRA_QUESTIONS = {
     const all = L().PHRASES, level = myLevel();
     const target = phraseTokens(word.w);
     // слова-обманки среди плиток: лишние слова из других фраз, похожие на слова ответа
-    const decoys = pickDecoys(word.w, all, decoyCount(level, target.length), Math.random, L().id);
+    const decoys = pickDecoys(word.w, all, decoyCount(level, target.length), Math.random, L().id, G.knownForTraining());
     const words = [...target, ...decoys];
     // первое слово ответа — со строчной буквы, чтобы заглавная не выдавала начало фразы
     const tileText = k => (k === 0 ? tileCase(words[0], all, L().id) : words[k]);
@@ -182,14 +182,28 @@ export const EXTRA_QUESTIONS = {
       ${decoys.length ? `<p class="muted center">${decoys.length > 1 ? `Среди плиток есть лишние слова: ${decoys.length}` : 'Среди плиток есть одно лишнее слово'}</p>` : ''}
       <div class="row gap center"><button class="btn ghost" id="clear">Сбросить</button><button class="btn" id="check" disabled>Проверить</button></div>`;
     const line = $('#line'), pool = $('#pool');
+    const sayWord = k => speak(words[k], store.state.rate);
     const label = (k, n) => { const t = tileText(k); return n === 0 ? t.charAt(0).toLocaleUpperCase() + t.slice(1) : t; };
     const draw = () => {
       line.innerHTML = picked.map((k, n) => `<button class="tile word-tile in" data-n="${n}">${esc(label(k, n))}</button>`).join('') + (picked.length === target.length ? `<span class="end">${esc(end)}</span>` : '');
       $$('.tile', pool).forEach(b => b.classList.toggle('used', picked.includes(Number(b.dataset.k))));
       $('#check').disabled = picked.length !== target.length;
     };
-    pool.onclick = e => { const b = e.target.closest('.tile'); if (!b || b.classList.contains('used') || stage.dataset.done || picked.length >= target.length) return; picked.push(Number(b.dataset.k)); draw(); };
-    line.onclick = e => { const b = e.target.closest('.tile'); if (!b || stage.dataset.done) return; picked.splice(Number(b.dataset.n), 1); draw(); };
+    pool.onclick = e => {
+      const b = e.target.closest('.tile');
+      if (!b || b.classList.contains('used') || stage.dataset.done) return;
+      const k = Number(b.dataset.k);
+      sayWord(k);
+      if (picked.length < target.length) { picked.push(k); draw(); }
+    };
+    line.onclick = e => {
+      const b = e.target.closest('.tile');
+      if (!b || stage.dataset.done) return;
+      const n = Number(b.dataset.n);
+      sayWord(picked[n]);
+      picked.splice(n, 1);
+      draw();
+    };
     $('#clear').onclick = () => { picked.length = 0; draw(); };
     $('#check').onclick = () => {
       stage.dataset.done = 1;
@@ -235,9 +249,10 @@ export function wordGame(mode) {
   return {
     src, personal: fallback.length === 0,
     next() {
+      const known = G.knownForTraining();
       const candidates = src.filter(item => {
         const saved = G.getWord(item.w);
-        return (correct.get(item.w) || 0) < MODE_LIMIT && (!saved || canPracticeWord(saved, mode, mode));
+        return !known(item.w) && (correct.get(item.w) || 0) < MODE_LIMIT && (!saved || canPracticeWord(saved, mode, mode));
       });
       return candidates[Math.floor(Math.random() * candidates.length)];
     },

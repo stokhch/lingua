@@ -11,9 +11,10 @@ import { spokenMatch, cleanRu, ruTokens, sameTokens, similarTiles } from '../dri
 import { fanfare } from '../sfx.js';
 import { startQuiet } from '../quiet.js';
 
+const PAIRS_TIME_LIMIT = 90;
 export const MIX_INFO = {
   mix: { title: 'Урок-микс', desc: 'Все виды заданий вперемешку, три сердечка на ошибки', ic: 'star' },
-  pairs: { title: 'Найди пары', desc: 'Соедините слова с переводами на скорость', ic: 'grid' },
+  pairs: { title: 'Найди пары', desc: `Соедините слова с переводами за ${PAIRS_TIME_LIMIT} секунд`, ic: 'grid' },
   lsel: { title: 'Послушай и выбери', desc: 'Узнайте слово на слух среди похожих', ic: 'ear' },
   trans: { title: 'Собери перевод', desc: 'Переведите фразу на русский из слов-плиток', ic: 'swap' },
   speak: { title: 'Скажи вслух', desc: 'Произнесите слово или фразу в микрофон', ic: 'mic' }
@@ -51,7 +52,7 @@ export function mixPlan(kind) {
       const group = src.slice(i, i + PAIRS);
       if (group.length >= 2) steps.push(pairsStep(group));
     }
-    return steps.length ? { steps } : null;
+    return steps.length ? { steps, timeLimit: PAIRS_TIME_LIMIT } : null;
   }
   if (kind === 'lsel') {
     const pool = G.wordsFor(kind).slice(0, TRAINING_WORD_TARGET);
@@ -80,9 +81,9 @@ export const MIX_QUESTIONS = {
         <div class="pair-col"${dirAttr()}>${left.map(x => `<button class="pair" data-side="l" data-k="${x.k}">${esc(x.v)}</button>`).join('')}</div>
         <div class="pair-col">${right.map(x => `<button class="pair" data-side="r" data-k="${x.k}">${esc(x.v)}</button>`).join('')}</div>
       </div>`;
+    $$('.pair[data-side="l"]', stage).forEach(b => { b.onclick = () => speak(group[b.dataset.k].w, store.state.rate); });
     $('.pairs', stage).onclick = e => {
       const b = e.target.closest('.pair'); if (!b || b.disabled) return;
-      if (b.dataset.side === 'l') autoSpeak(group[b.dataset.k].w, store.state.rate);
       if (!sel || sel.dataset.side === b.dataset.side) { sel?.classList.remove('sel'); sel = b; b.classList.add('sel'); return; }
       const a = sel; sel = null; a.classList.remove('sel');
       if (a.dataset.k === b.dataset.k) {

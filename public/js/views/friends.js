@@ -119,11 +119,12 @@ function duelCard(d) {
 // Вызов: собираем 10 слов из своего словаря (или встроенного) с вариантами ответа, играем сами и отправляем другу
 function startChallenge(main, code, name, back) {
   const own = G.studyWords();
-  const src = own.length >= DUEL_N ? shuffle(own).slice(0, DUEL_N) : shuffle([...L().DICT.entries()]).slice(0, DUEL_N).map(([w, t]) => ({ w, t }));
+  const src = own.length >= DUEL_N ? shuffle(own).slice(0, DUEL_N) : shuffle(G.dictPairs()).slice(0, DUEL_N).map(([w, t]) => ({ w, t }));
   const words = src.map(x => {
     const opts = shuffle([x.t, ...distractors(x, 't', 3)]);
     return { w: x.w, t: x.t, opts };
   }).filter(x => new Set(x.opts).size === 4);
+  if (words.length < 5) { toast('Для дуэли нужно хотя бы 5 подходящих слов'); return; }
   modal(`<h2>Дуэль с ${esc(name)}</h2><p>${words.length} слов ${own.length >= DUEL_N ? 'из вашего словаря' : 'из встроенного словаря'} · ${L().name}. Сначала играете вы, потом ${esc(name)} получит те же слова. Выигрывает тот, у кого больше верных ответов, а при равенстве — кто быстрее.</p><div class="row gap"><button class="btn" id="go">${icon('bolt')} Начать</button><button class="btn ghost" data-close>Отмена</button></div>`,
     (el, close) => { $('#go', el).onclick = () => { close(); playDuel(main, { title: `Дуэль с ${name}`, lang: L().id, words }, async (answers, ms) => {
       const r = await store.api('POST', 'api/duels', { to: code, lang: L().id, words, answers, ms });
