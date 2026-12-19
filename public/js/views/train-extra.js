@@ -10,13 +10,13 @@ import { resultBlock } from '../pimfx.js';
 import { fanfare } from '../sfx.js';
 import { ACTIVE_WORD_LIMIT, canPracticeWord, MODE_LIMIT, practiceQuestions, practicedKinds, TRAINING_WORD_TARGET } from '../word-practice.js';
 import { myLevel } from './placement.js';
-import { pickPhrases, pickDecoys, decoyCount, phraseTokens, tileCase } from '../phrase-pick.js';
+import { PHRASE_ROUND_SIZE, pickPhrases, pickDecoys, decoyCount, phraseTokens, tileCase } from '../phrase-pick.js';
 import { buildCorpus, buildAnswerCorpus, bilingualExamples, indexCorpus, findContext, pickExample, exampleWindow, exampleLevelFor, answerExample, answerExampleTranslation, gapParts, pickDistractors, letterHint, basicWords, wordParts } from '../ctx-pick.js';
 
 export const EXTRA_INFO = {
   storm: { title: 'Мозговой штурм', desc: 'До десяти слов за раз. Только оставшиеся упражнения для новых слов.', ic: 'brain' },
   ctx: { title: 'Слово в контексте', desc: 'Вставьте пропущенное слово в предложение', ic: 'quote' },
-  phrase: { title: 'Конструктор фраз', desc: 'Соберите фразу по переводу', ic: 'puzzle' },
+  phrase: { title: 'Конструктор фраз', desc: `Соберите до ${PHRASE_ROUND_SIZE} фраз по переводу`, ic: 'puzzle' },
   dict: { title: 'Диктант', desc: 'Прослушайте фразу и запишите её', ic: 'pen' },
   fall: { title: 'Водопад', desc: 'Успейте выбрать перевод, пока слово падает', ic: 'drop' },
   cross: { title: 'Кроссворд', desc: 'Разгадайте кроссворд из слов словаря', ic: 'grid' }
@@ -84,11 +84,12 @@ export function extraPlan(kind) {
     };
     return items.length ? { practice: false, retry, stay: true, steps: shuffle(items).map(word => ({ word, q: 'ctx' })) } : null;
   }
-  const PHRASES = G.freshPhrases();
-  if ((kind === 'phrase' || kind === 'dict') && !PHRASES.length) return null;
-  // конструктор: фразы под уровень ученика, от простых к сложным
-  if (kind === 'phrase') return { practice: false, steps: pickPhrases(PHRASES, myLevel(), 8).map(p => ({ word: { w: p.en, t: p.ru }, q: 'phrase' })) };
-  if (kind === 'dict') return { practice: false, steps: shuffle(PHRASES).slice(0, 6).map(p => ({ word: { w: p.en, t: p.ru }, q: 'dict' })) };
+  if (kind === 'phrase' || kind === 'dict') {
+    const fresh = G.freshPhrases();
+    if (!fresh.length) return null;
+    const phrases = kind === 'phrase' ? pickPhrases(fresh, myLevel()) : shuffle(fresh).slice(0, 6);
+    return { practice: false, steps: phrases.map(p => ({ word: { w: p.en, t: p.ru, phrase: true }, q: kind })) };
+  }
   return undefined;
 }
 

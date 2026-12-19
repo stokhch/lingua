@@ -328,9 +328,10 @@ export function renderLesson(main, id) {
   function run() {
     let i = 0, right = 0;
     const box = $('#ex');
+    const known = G.knownForTraining();
     const step = () => {
       if (i >= lesson.exercises.length) return done();
-      const ex = lesson.exercises[i];
+      const ex = D.hideKnownChoices(lesson.exercises[i], known, lower);
       const options = ex.type === 'choice' ? [...ex.options] : [];
       for (let k = options.length - 1; k > 0; k--) {
         const j = Math.floor(Math.random() * (k + 1));

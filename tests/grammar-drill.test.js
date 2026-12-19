@@ -9,9 +9,10 @@ import { ALL_LESSONS as DE } from '../public/js/data/de/grammar.js';
 import { ALL_LESSONS as AR } from '../public/js/data/ar/grammar.js';
 import { lower as arLower, LETTERS as AR_LETTERS } from '../public/js/data/ar/engine.js';
 import { lower as trLower } from '../public/js/data/tr/dictionary.js';
-import { lower as elLower } from '../public/js/data/el/dictionary.js';
+import { DICT as elDict, lemma as elLemma, lower as elLower } from '../public/js/data/el/dictionary.js';
 import { lower as krcLower } from '../public/js/data/krc/dictionary.js';
 import { lower as deLower } from '../public/js/data/de/dictionary.js';
+import { knownWordMatcher } from '../public/js/word-practice.js';
 
 const DAY = 86400000;
 const LANGS = {
@@ -23,6 +24,22 @@ const LANGS = {
   krc: { lessons: KRC, letters: 'А-Яа-яЁёЎў', tokenRe: /[А-Яа-яЁёЎў’'-]+/g, lower: krcLower }
 };
 const seq = (...v) => { let i = 0; return () => v[i++ % v.length]; };
+
+test('Греческие упражнения не предлагают знакомое «ζάχαρη» как неверный ответ', () => {
+  const lang = { ...LANGS.el, DICT: elDict, lemma: elLemma };
+  const lesson = EL.find(l => l.id === 'el-letters-3');
+  const exercise = lesson.exercises.find(ex => ex.audio === 'θάλασσα' && ex.options?.includes('ζάχαρη'));
+  const opts = { lower: elLower, known: knownWordMatcher(lang, [{ w: 'ζαχαρη', t: 'сахар', known: 1 }]), size: lesson.exercises.length };
+  const item = D.buildSession([lesson], 'form', opts).find(ex => ex.audio === 'θάλασσα');
+  assert.deepEqual(item.options, ['θάλασσα', 'δέκα']);
+  assert.deepEqual(exercise.options, ['θάλασσα', 'δέκα', 'ζάχαρη']);
+
+  const allKnown = knownWordMatcher(lang, exercise.options.map(w => ({ w, t: elDict.get(w), known: 1 })));
+  const typed = D.hideKnownChoices(exercise, allKnown, elLower);
+  assert.equal(typed.type, 'input');
+  assert.equal(typed.a, 'θάλασσα');
+  assert.equal(typed.audio, 'θάλασσα');
+});
 
 test('Разбор вопроса: пропуск, подсказки в скобках и русский контекст', () => {
   assert.deepEqual(D.parseGap('Ben hasta___. (я болен)'), { sent: 'Ben hasta___.', ctx: '', hints: ['я болен'], arrow: false });

@@ -52,6 +52,11 @@ test('Конструктор фраз: слова-обманки', () => {
   assert.ok(pickDecoys('I usually walk to the office.', EN, 3, seq(1), 'en').some(w => /^(walk|work|usual|office)/i.test(w) || w.length <= 6), 'обманки похожи на слова фразы');
 });
 
+test('Конструктор фраз не повторяет одинаковые наборы плиток из-за регистра и пунктуации', () => {
+  const list = [{ en: 'Πού είναι η στάση;' }, { en: 'πού είναι η στάση!' }, { en: 'Καλημέρα.' }];
+  assert.deepEqual(pickPhrases(list, 'A1', 15, seq(1)), [list[2], list[0]]);
+});
+
 test('Конструктор фраз исключает знакомые слова из лишних плиток', () => {
   const list = [{ en: 'One dog runs.' }, { en: 'One cat walks.' }];
   const decoys = pickDecoys('We can jump.', list, 6, seq(1), 'en', word => word === 'dog' || word === 'cat');

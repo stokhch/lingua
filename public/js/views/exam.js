@@ -5,6 +5,7 @@ import { esc, $, $$, icon, shuffle, mascot } from '../ui.js';
 import * as G from '../game.js';
 import { L, lower, keysBar } from '../lang.js';
 import { isCitizenshipCourse } from '../citizenship.js';
+import { hideKnownChoices } from '../grammar-drill.js';
 
 // Куда возвращаться: курсы гражданства живут в своём разделе
 const home = id => isCitizenshipCourse(L().id, id) ? ['#citizenship', 'Гражданство'] : ['#grammar', 'Грамматика'];
@@ -36,7 +37,8 @@ export function renderExam(main, param) {
   if (!course) { location.hash = 'grammar'; return; }
   const [back, backTitle] = home(id);
   if (mode === 'cert' && exams()[id]?.passed) return certificate(main, course, exams()[id]);
-  const pool = course.lessons.flatMap(l => l.exercises.map(ex => ({ ...ex, lesson: l.title })));
+  const known = G.knownForTraining();
+  const pool = course.lessons.flatMap(l => l.exercises.map(ex => ({ ...hideKnownChoices(ex, known, lower), lesson: l.title })));
   const items = shuffle(pool).slice(0, Math.min(SIZE, pool.length));
   main.innerHTML = `
   <section class="band narrow">

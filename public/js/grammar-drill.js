@@ -37,8 +37,19 @@ function inLang(sent, letters) {
 }
 
 // ---------- задания ----------
+// Знакомые слова убираем из неверных вариантов, но сохраняем ответы на проверяемое правило.
+export function hideKnownChoices(ex, known, lower = text => text.toLowerCase()) {
+  if (!known || ex.type !== 'choice') return ex;
+  const key = text => lower(text.normalize('NFC')).replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
+  const answers = new Set(ex.a.split('/').map(key));
+  const options = ex.options.filter(option => answers.has(key(option)) || !known(option));
+  if (options.length === ex.options.length) return ex;
+  return options.length > 1 ? { ...ex, options } : { ...ex, type: 'input', options: undefined };
+}
+
 // kind: form — выбрать или вписать форму (как в уроке), spot — верна ли фраза, build — собрать фразу из слов
-export function makeItem(lesson, ex, kind, { rnd = Math.random, letters } = {}) {
+export function makeItem(lesson, exercise, kind, { rnd = Math.random, letters, known, lower } = {}) {
+  const ex = hideKnownChoices(exercise, known, lower);
   const base = { kind, lesson: lesson.id, title: lesson.title };
   if (kind === 'form') return { ...base, q: ex.q, type: ex.type, options: ex.options, a: ex.a, ...(ex.audio ? { audio: ex.audio } : {}) };
   if (ex.audio) return null; // задание на аудирование — только в виде «как в уроке»
@@ -69,7 +80,7 @@ export function makeItem(lesson, ex, kind, { rnd = Math.random, letters } = {}) 
       const h = p.hints.find(x => /^\S+$/.test(x) && (!letters || new RegExp(`^[${letters}'’-]+$`).test(x)));
       if (h && !target.includes(h)) extra.push(h);
     }
-    return { ...base, words: target, end: splitEnd(right).end, extra: extra.slice(0, 2), ctx: p.ctx, hints: p.hints, right };
+    return { ...base, words: target, end: splitEnd(right).end, extra: extra.filter(w => !known?.(w)).slice(0, 2), ctx: p.ctx, hints: p.hints, right };
   }
   return null;
 }
@@ -83,10 +94,10 @@ export function lessonItems(lesson, kind, opts = {}) {
 
 // Задания из нескольких уроков вперемешку: по очереди из каждого урока, чтобы правила чередовались.
 // kind 'mix' — для каждого урока поровну форм, фраз и проверок.
-export function buildSession(lessons, kind, { size = 10, rnd = Math.random, letters } = {}) {
+export function buildSession(lessons, kind, { size = 10, rnd = Math.random, letters, known, lower } = {}) {
   const kinds = kind === 'mix' ? ['build', 'spot', 'form'] : [kind];
   const queues = shuffleWith(lessons, rnd).map(l => {
-    const per = kinds.map(k => shuffleWith(lessonItems(l, k, { rnd, letters }), rnd));
+    const per = kinds.map(k => shuffleWith(lessonItems(l, k, { rnd, letters, known, lower }), rnd));
     const out = [];
     // чередуем виды, но не повторяем одно упражнение в разных видах подряд
     for (let i = 0; out.length < l.exercises.length * kinds.length && per.some(q => q.length); i++) {
