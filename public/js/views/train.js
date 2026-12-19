@@ -1,4 +1,4 @@
-// Тренировки: слово-перевод, перевод-слово, аудирование, конструктор слов, карточки (SRS) и спринт.
+// Тренировки: выбор перевода или слова, написание слова, аудирование, конструктор слов, карточки (SRS) и спринт.
 // Урок-микс, пары, «Послушай и выбери», «Собери перевод» и «Скажи вслух» — в train-mix.js.
 import { store } from '../store.js';
 import { esc, $, $$, icon, shuffle, plural, mascot } from '../ui.js';
@@ -26,7 +26,8 @@ const questionFor = kind => kind === 'tw' ? 'recall' : kind;
 export const TRAIN_INFO = {
   mix: MIX_INFO.mix,
   wt: { title: 'Слово — перевод', desc: 'Выберите правильный перевод слова', ic: 'swap' },
-  tw: { title: 'Перевод — слово', desc: 'Вспомните и напишите слово по переводу', ic: 'swap' },
+  'tw-choice': { title: 'Перевод — слово', desc: 'Выберите правильное слово по переводу', ic: 'swap' },
+  tw: { title: 'Напиши слово', desc: 'Вспомните и напишите слово по переводу', ic: 'pen' },
   au: { title: 'Аудирование', desc: 'Прослушайте слово и напишите его', ic: 'ear' },
   co: { title: 'Конструктор слов', desc: 'Соберите слово из букв', ic: 'puzzle' },
   cards: { title: 'Карточки', desc: 'Интервальное повторение изученных слов', ic: 'cards' },
@@ -102,7 +103,7 @@ function bindQuietNote(main, redraw) {
 }
 
 // ---------- Кирпи рядом с вопросом: подпрыгивает от радости на верный ответ ----------
-const PIM_KINDS = ['wt', 'tw', 'mix', 'lsel'];
+const PIM_KINDS = ['wt', 'tw-choice', 'tw', 'mix', 'lsel'];
 // фразы — на изучаемом языке, с переводом мелко (kirpi-says.js: right, combo, miss)
 function trainerPim(el) {
   if (!el) return { react() {}, idle() {} };
@@ -326,8 +327,11 @@ function renderTrainingRound(main, kind, replay) {
 
 export const QUESTIONS = {
   wt(stage, word, answer) { choice(stage, word, 't', answer, `<button class="big-word say">${esc(word.w)}${translitHtml(word.w)} ${icon('sound')}</button>`); autoSpeak(word.w, store.state.rate); },
+  'tw-choice'(stage, word, answer) {
+    choice(stage, word, 'w', answer, `<div class="big-word">${esc(word.t)}</div>`);
+  },
   tw(stage, word, answer) {
-    if (!word.hard) return choice(stage, word, 'w', answer, `<div class="big-word">${esc(word.t)}</div>`);
+    if (!word.hard) return QUESTIONS['tw-choice'](stage, word, answer);
     QUESTIONS.recall(stage, word, answer);
   },
   recall(stage, word, answer) {
@@ -420,7 +424,7 @@ export function choice(stage, word, field, answer, head) {
   const right = word[field];
   // посложнее — на один вариант больше и самые похожие обманки
   const opts = shuffle([right, ...distractors(word, field, word.hard ? 5 : 4, { hard: word.hard })]);
-  stage.innerHTML = `${head}<div class="opts">${opts.map((o, k) => `<button class="opt" data-v="${esc(o)}"><i>${k + 1}</i>${esc(o)}${field === 'w' ? translitHtml(o) : ''}</button>`).join('')}</div>
+  stage.innerHTML = `${head}<div class="opts"${field === 'w' ? dirAttr() : ''}>${opts.map((o, k) => `<button class="opt" data-v="${esc(o)}"><i>${k + 1}</i>${esc(o)}${field === 'w' ? translitHtml(o) : ''}</button>`).join('')}</div>
     <button class="link" id="dunno">Не знаю</button>`;
   $('.say', stage) && ($('.say', stage).onclick = () => speak(word.w, store.state.rate));
   const pick = val => {
@@ -432,7 +436,7 @@ export function choice(stage, word, field, answer, head) {
   $('#dunno').onclick = () => pick(null);
 }
 
-// Проверка написанного слова (аудирование, «Перевод — слово» посложнее): без ударений и огласовок — засчитываем
+// В аудировании и «Напиши слово» проверяем написание с учётом допустимых вариантов.
 function typedCheck(stage, word, answer) {
   const giveUp = $('#dunno', stage);
   const lock = () => {
