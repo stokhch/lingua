@@ -169,6 +169,20 @@ test('Слово изучено после двух зачётов в каждо
   assert.equal(Object.keys(word.trained).filter(key => key.startsWith('pass:')).length, 6);
 });
 
+test('Выбор слова по переводу засчитывается отдельно от написания и выбора перевода', () => {
+  const word = { w: 'cat', t: 'кот', trained: { recall: true, 'pass:tw:1': true, 'pass:tw:2': true } };
+  setWords([word]);
+  assert.deepEqual(wordsFor('tw', 'recall'), []);
+  assert.deepEqual(wordsFor('tw-choice'), [word]);
+  assert.equal(markTrained(word.w, 'tw-choice'), true);
+  assert.deepEqual(wordsFor('tw-choice'), [word]);
+  assert.equal(markTrained(word.w, 'tw-choice'), true);
+  assert.deepEqual(wordsFor('tw-choice'), []);
+  assert.equal(markTrained(word.w, 'tw-choice'), false);
+  assert.equal(completedPracticeModes(word), 2);
+  assert.deepEqual(wordsFor('wt'), [word]);
+});
+
 test('В карточках засчитывается только уверенный ответ, самостоятельное задание остаётся на выбор', () => {
   const word = { w: 'cat', t: 'кот', trained: {} };
   setWords([word]);
