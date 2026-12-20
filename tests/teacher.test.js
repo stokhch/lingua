@@ -32,6 +32,17 @@ test('Учитель: сводка по ученику по всем языка�
   assert.equal(s.langs.find(l => l.id === 'tr').xp7, 40);
 });
 
+test('Оба поля сводки учителя показывают изученные в тренировках слова без добавленных через «Знаю»', () => {
+  const student = state();
+  student.words.sugar = { w: 'sugar', t: 'сахар', known: 1 };
+  const summary = studentSummary(student, now);
+  const words = summary.langs.find(l => l.id === 'en').words;
+  assert.equal(words.marked, 1);
+  assert.equal(words.trained, 1);
+  assert.equal(words.known, 1);
+  assert.equal(summary.known, 2);
+});
+
 test('Учитель: прерванная серия показывается нулём', () => {
   assert.equal(liveStreak({ streak: 5, lastActive: key(-2) }, now), 0);
   assert.equal(liveStreak({ streak: 5, lastActive: key(0) }, now), 5);

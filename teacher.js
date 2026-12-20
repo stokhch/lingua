@@ -82,7 +82,7 @@ function langOf(s, id, now) {
   const c = wordCounts(d.words, now.getTime());
   const g = Object.values(d.grammar);
   return {
-    id, current: d.current, words: c,
+    id, current: d.current, words: { ...c, known: c.trained },
     lessonsPassed: g.filter(x => x?.passed).length,
     textsRead: Object.keys(d.readTexts).length,
     xp7: sumDays(s.days, 7, now).x[id] || 0,
