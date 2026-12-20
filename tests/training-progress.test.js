@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import { sanitizeState } from '../security.js';
 import { canPracticeWord, completedPracticeModes, countPracticeAnswer, restoreCompletedWords } from '../public/js/word-practice.js';
 import { withTrainingReplay } from '../public/js/views/training-replay.js';
+import { phraseBuildComplete, recordPhraseBuild } from '../public/js/phrase-builds.js';
 
 const stub = new Proxy(function () {}, { get: (_, k) => k === Symbol.toPrimitive ? () => '' : stub, apply: () => stub, set: () => true });
 globalThis.window ||= stub;
 globalThis.document ||= stub;
 
 const { store, emptyState } = await import('../public/js/store.js');
-await import('../public/js/views/train.js');
+const { renderTrainings } = await import('../public/js/views/train.js');
 const { extraPlan, trainingCardContext, wordGame } = await import('../public/js/views/train-extra.js');
 const { mixPlan } = await import('../public/js/views/train-mix.js');
 const { markKnown, markTrained, bringReviewForward, dueWords, gradeCard, wordStatus, addSetWords, setWordsToAdd, setFocus, trainWords, wordsFor, dictPairs, finishMasteryCheck, masteryRetries } = await import('../public/js/game.js');
@@ -102,6 +103,40 @@ test('Конструктор даёт 15 разных фраз за раунд �
     assert.equal(dictation.steps.length, 6, lang.id);
     assert.ok(dictation.steps.every(({ word }) => word.phrase), lang.id);
   }
+});
+
+test('Две верные сборки исключают фразу из конструктора, включая после объединения устройств', () => {
+  const lang = LANGS.en;
+  const phrase = lang.PHRASES[0];
+  setWords([]);
+  for (const p of lang.PHRASES.slice(1)) markKnown(p.en, p.ru);
+  const otherDevice = structuredClone(store.state);
+  recordPhraseBuild(store.state, lang.id, phrase.en);
+  assert.equal(extraPlan('phrase').steps[0].word.w, phrase.en);
+  sanitizeState(store.state, structuredClone(store.state));
+  assert.equal(phraseBuildComplete(store.state, lang.id, phrase.en), false);
+  recordPhraseBuild(otherDevice, lang.id, phrase.en);
+  sanitizeState(store.state, otherDevice);
+  assert.equal(phraseBuildComplete(store.state, lang.id, phrase.en.toUpperCase()), true);
+  assert.equal(phraseBuildComplete(store.state, 'de', phrase.en), false);
+  assert.equal(extraPlan('phrase'), null);
+  assert.equal(extraPlan('dict').steps[0].word.w, phrase.en);
+});
+
+test('Меню отключает карточки без заданий и включает их, когда появляются подходящие слова', () => {
+  const main = { querySelector: () => null };
+  setWords([]);
+  renderTrainings(main);
+  assert.match(main.innerHTML, /<div class="train-card cards" role="link" aria-disabled="true">/);
+  assert.match(main.innerHTML, /<div class="train-card g-review" role="link" aria-disabled="true">/);
+  assert.match(main.innerHTML, /<a class="train-card phrase" href="#train-phrase">/);
+  setWords([{ w: 'cat', t: 'кот' }]);
+  renderTrainings(main);
+  assert.match(main.innerHTML, /<a class="train-card wt" href="#train-wt">/);
+  assert.match(main.innerHTML, /<div class="train-card pairs" role="link" aria-disabled="true">/);
+  setWords([{ w: 'cat', t: 'кот' }, { w: 'dog', t: 'собака' }]);
+  renderTrainings(main);
+  assert.match(main.innerHTML, /<a class="train-card pairs" href="#train-pairs">/);
 });
 
 test('Штурм позволяет получить два зачёта, когда оба типа заданий уже встречались', () => {

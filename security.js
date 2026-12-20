@@ -10,6 +10,7 @@ import crypto from 'node:crypto';
 import net from 'node:net';
 import { restoreCompletedWords } from './public/js/word-practice.js';
 import { normalizeDailyGoal } from './public/js/daily-goal.js';
+import { mergePhraseBuilds } from './public/js/phrase-builds.js';
 
 // ---------- адрес посетителя ----------
 // На Render (и за любым обратным прокси при TRUST_PROXY=1) сокет видит адрес прокси, а не посетителя:
@@ -162,6 +163,8 @@ export function sanitizeState(next, prev = null, now = Date.now()) {
     next.bestStreak=max(prev.bestStreak,next.bestStreak);
     next.stats={...obj(prev.stats),...obj(next.stats),...maxima(Object.fromEntries(Object.entries(obj(prev.stats)).filter(([k,v])=>typeof v==='number')),Object.fromEntries(Object.entries(obj(next.stats)).filter(([k,v])=>typeof v==='number'))),byType:maxima(prev.stats?.byType,next.stats?.byType)};
   }
+
+  if (prev?.phraseBuilds || 'phraseBuilds' in next) next.phraseBuilds = mergePhraseBuilds(prev?.phraseBuilds, next.phraseBuilds);
 
   // дневник опыта
   const log = {};

@@ -11,6 +11,7 @@ import { fanfare } from '../sfx.js';
 import { ACTIVE_WORD_LIMIT, canPracticeWord, MODE_LIMIT, practiceQuestions, practicedKinds, TRAINING_WORD_TARGET } from '../word-practice.js';
 import { myLevel } from './placement.js';
 import { PHRASE_ROUND_SIZE, pickPhrases, pickDecoys, decoyCount, phraseTokens, tileCase } from '../phrase-pick.js';
+import { phraseBuildComplete } from '../phrase-builds.js';
 import { buildCorpus, buildAnswerCorpus, bilingualExamples, indexCorpus, findContext, pickExample, exampleWindow, exampleLevelFor, answerExample, answerExampleTranslation, gapParts, pickDistractors, letterHint, basicWords, wordParts } from '../ctx-pick.js';
 
 export const EXTRA_INFO = {
@@ -54,9 +55,8 @@ export function trainingCardContext(word) {
 }
 
 export function extraPlan(kind) {
-  const all = G.trainWords();
   if (kind === 'storm') {
-    const pending = all.map(word => ({ word, kinds: practiceQuestions(word, kind) }))
+    const pending = G.trainWords().map(word => ({ word, kinds: practiceQuestions(word, kind) }))
       .filter(p => p.kinds.length).slice(0, TRAINING_WORD_TARGET);
     if (!pending.length) return null;
     // Уровень примера учитывает и уровень ученика, и сложность слова.
@@ -87,8 +87,10 @@ export function extraPlan(kind) {
   if (kind === 'phrase' || kind === 'dict') {
     const fresh = G.freshPhrases();
     if (!fresh.length) return null;
-    const phrases = kind === 'phrase' ? pickPhrases(fresh, myLevel()) : shuffle(fresh).slice(0, 6);
-    return { practice: false, steps: phrases.map(p => ({ word: { w: p.en, t: p.ru, phrase: true }, q: kind })) };
+    const phrases = kind === 'phrase'
+      ? pickPhrases(fresh.filter(p => !phraseBuildComplete(store.state, L().id, p.en)), myLevel())
+      : shuffle(fresh).slice(0, 6);
+    return phrases.length ? { practice: false, steps: phrases.map(p => ({ word: { w: p.en, t: p.ru, phrase: true }, q: kind })) } : null;
   }
   return undefined;
 }
@@ -327,14 +329,20 @@ function fall(main, replay) {
 }
 
 // ---------- Кроссворд ----------
-function cross(main) {
+function crosswordWords() {
   const letterRe = new RegExp(`^[${L().letters}]{3,10}$`);
   const ok = w => letterRe.test(w) && w === lower(w);
   // в клетках — форма без ударений (для греческого), у остальных языков слово как есть
   let cands = shuffle(G.wordsFor('cross').filter(w => ok(w.w))).map(w => ({ w: cellForm(w.w), key: w.w, t: w.t }));
   if (!cands.length && !G.focusInfo()) cands = shuffle(G.dictPairs().filter(([w]) => ok(w) && !G.hasWord(w))).slice(0, ACTIVE_WORD_LIMIT).map(([w, t]) => ({ w: cellForm(w), key: w, t }));
   const unique = new Set();
-  cands = cands.filter(({ w }) => !unique.has(w) && unique.add(w));
+  return cands.filter(({ w }) => !unique.has(w) && unique.add(w));
+}
+
+export const hasCrosswordWords = () => crosswordWords().length > 0;
+
+function cross(main) {
+  const cands = crosswordWords();
   let cw = null;
   for (let tries = 0; tries < 8; tries++) { const c = buildCrossword(shuffle(cands).slice(0, 16)); if (c && (!cw || c.words.length > cw.words.length)) cw = c; if (cw?.words.length >= 7) break; }
   if (!cw) return renderNoGameWords(main, EXTRA_INFO.cross.title);
