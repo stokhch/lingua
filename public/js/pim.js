@@ -2,6 +2,7 @@
 // весь опыт за день — это еда, дневная цель — полная миска из пяти яблок.
 // Чистые функции: только журнал опыта и цель, без DOM и хранилища.
 import { dayKey, lastDays } from './stats.js';
+import { DEFAULT_DAILY_GOAL } from './daily-goal.js';
 
 export const APPLES = 5;
 const ONE_DAY = 86400000;
@@ -9,7 +10,7 @@ const ONE_DAY = 86400000;
 export const APPLE_PRICE = 5;
 
 // Журнал сытости: опыт по дням плюс купленные яблоки (s.applesBought { день: штук }), каждое — как опыт одного яблока
-export function pimLog(xpLog = {}, bought = {}, goal = 50) {
+export function pimLog(xpLog = {}, bought = {}, goal = DEFAULT_DAILY_GOAL) {
   const per = Math.ceil(goal / APPLES), out = { ...(xpLog || {}) };
   for (const [d, n] of Object.entries(bought || {})) if (n > 0) out[d] = (out[d] || 0) + n * per;
   return out;

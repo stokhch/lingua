@@ -9,6 +9,10 @@ globalThis.document ||= stub;
 const { store, emptyState } = await import('../public/js/store.js');
 const { addXp, todayXp } = await import('../public/js/game.js');
 
+test('Дневная цель нового ученика — 200 XP', () => {
+  assert.equal(emptyState().goal, 200);
+});
+
 // Регрессия: addXp падал с ReferenceError (переменная goal использовалась до объявления),
 // и тренировки останавливались после первого верного ответа.
 test('addXp начисляет опыт без ошибок, в том числе при выполнении дневной цели', () => {

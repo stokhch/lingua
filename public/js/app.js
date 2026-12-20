@@ -2,6 +2,7 @@
 import { fernRow } from './jungle.js';
 import { sideScenery, postcard } from './scenery.js';
 import { store } from './store.js';
+import { DAILY_GOAL_PRESETS, normalizeDailyGoal } from './daily-goal.js';
 import { esc, $, $$, icon, mascot, toast, modal, plural, setMascotWear } from './ui.js';
 import { hush } from './speech.js';
 import { stopTune } from './holiday-music.js';
@@ -520,6 +521,7 @@ const myPerson = () => ({ name: store.state.name, avatar: ownAvatar(store.state.
 // ---------- Профиль ----------
 function renderProfile(main, param = '') {
   const s = store.state, lv = G.levelInfo();
+  const goals = [...new Set([...DAILY_GOAL_PRESETS, s.goal])].sort((a, b) => a - b);
   const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(Date.now() - (13 - i) * 86400000); return { d, xp: s.xpLog[G.today(d)] || 0 }; });
   const max = Math.max(s.goal, ...days.map(x => x.xp));
   const acc = s.stats.answers ? Math.round((s.stats.correct / s.stats.answers) * 100) : 0;
@@ -557,7 +559,7 @@ function renderProfile(main, param = '') {
     <h2>Настройки</h2>
     <form class="settings" id="settings">
       <label>Имя<input name="name" value="${esc(s.name)}" maxlength="40"></label>
-      <label>Дневная цель<select name="goal">${[20, 50, 100, 150, 250].map(g => `<option value="${g}" ${g === s.goal ? 'selected' : ''}>${g} XP — ${g <= 20 ? 'спокойно' : g <= 50 ? 'обычно' : g <= 100 ? 'серьёзно' : 'интенсив'}</option>`).join('')}</select></label>
+      <label>Дневная цель<select name="goal">${goals.map(g => `<option value="${g}" ${g === s.goal ? 'selected' : ''}>${g} XP — ${g <= 20 ? 'спокойно' : g <= 50 ? 'обычно' : g <= 100 ? 'серьёзно' : 'интенсив'}</option>`).join('')}</select></label>
       <label>Изучаемый язык<select name="lang">${Object.values(LANGS).map(l => `<option value="${l.id}" ${l.id === L().id ? 'selected' : ''}>${l.name}</option>`).join('')}</select></label>
       <label>Скорость озвучки<select name="rate">${[[0.7, 'медленно'], [0.9, 'обычно'], [1.1, 'быстро']].map(([v, t]) => `<option value="${v}" ${v === s.rate ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       <label class="check"><input type="checkbox" name="sound" ${s.mute ? '' : 'checked'}> Звук: фанфары, песенка и возгласы Кирпи, музыка и автоматическая озвучка слов</label>
@@ -581,7 +583,7 @@ function renderProfile(main, param = '') {
   };
   $('#settings').onsubmit = e => {
     e.preventDefault(); const f = new FormData(e.target);
-    s.name = String(f.get('name')).trim() || s.name; s.goal = Number(f.get('goal')); s.rate = Number(f.get('rate'));
+    s.name = String(f.get('name')).trim() || s.name; s.goal = normalizeDailyGoal(f.get('goal')); s.rate = Number(f.get('rate'));
     const wasMuted = !!s.mute; if (f.get('sound')) delete s.mute; else s.mute = true;
     if (wasMuted && !s.mute) fanfare('done');
     if (store.mode === 'server') { if (f.get('shown')) delete s.hideFromAll; else s.hideFromAll = true; }

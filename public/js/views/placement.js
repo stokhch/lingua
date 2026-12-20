@@ -157,6 +157,7 @@ function runTest(main, bank) {
 function showResult(main, level, score) {
   const s = store.state, { TEXTS, COURSES, SET_INFO, firstSet } = L();
   let purpose = s.purpose || null, goal = s.goal;
+  const paces = PACES.some(p => p.goal === goal) ? PACES : [...PACES, { goal, title: 'Текущая цель' }];
   const fresh = G.freshTexts(TEXTS), texts = pickByLevel(fresh.length ? fresh : TEXTS, level, 3);
   // Урок грамматики — первый не пройденный своего уровня (по уровню урока, а не всего курса), курсы от простого к сложному
   const lessons = grammarByLevel(COURSES).flatMap(x => x.lessons.map(l => ({ ...l, level: lessonLevel(l, x.course) })));
@@ -187,8 +188,8 @@ function showResult(main, level, score) {
     </div>
     <h2>Зачем вы учите ${L().acc}?</h2>
     <div class="pick-grid" id="purposes">${PURPOSES.map(p => `<button class="pick ${purpose === p.id ? 'on' : ''}" data-p="${p.id}"><b>${p.title}</b><span>${p.desc}</span></button>`).join('')}</div>
-    <h2>Сколько времени в день?</h2>
-    <div class="pick-grid four" id="paces">${PACES.map(p => `<button class="pick ${goal === p.goal ? 'on' : ''}" data-g="${p.goal}"><b>${p.title}</b><span>${p.desc} · ${p.goal} XP</span></button>`).join('')}</div>
+    <h2>Дневная цель</h2>
+    <div class="pick-grid four" id="paces">${paces.map(p => `<button class="pick ${goal === p.goal ? 'on' : ''}" data-g="${p.goal}"><b>${p.title}</b><span>${p.desc ? `${p.desc} · ` : ''}${p.goal} XP</span></button>`).join('')}</div>
     <h2>С чего начать</h2>
     <div class="grid-3 recs" id="recs"></div>
     ${levelRank(level) >= 2 ? `<p class="muted known-tip" style="margin-top:14px">Простые слова вы уже знаете? Откройте <a href="#sets">наборы слов</a> и нажмите «Знаю все» в базовых наборах: слова попадут в словарь с отметкой «Знаю», тропа и тренировки сразу перейдут к новым.</p>` : ''}

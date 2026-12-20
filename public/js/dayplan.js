@@ -4,12 +4,13 @@
 //   log  — счётчики дня по языку: train (тренировки по словам), grammar (уроки и тренировки правил);
 //   done — задания, за которые уже начислена награда; bonus — начислен ли бонус за весь план.
 import { wordReviewAt } from './word-practice.js';
+import { DEFAULT_DAILY_GOAL } from './daily-goal.js';
 
 export const TASK_XP = 3;   // за каждое выполненное задание
 export const PLAN_XP = 10;  // бонус, когда выполнен весь план
 
 // Объём плана по дневной цели в XP (5, 10, 20, 30+ минут)
-export function planSize(goal = 50) {
+export function planSize(goal = DEFAULT_DAILY_GOAL) {
   if (goal <= 20) return { learn: 3, review: 10, train: 0, both: false };
   if (goal <= 50) return { learn: 5, review: 15, train: 0, both: true };
   if (goal <= 100) return { learn: 8, review: 25, train: 2, both: true };
@@ -24,7 +25,7 @@ const dayNo = date => Math.round((noonOf(date) - noonOf(date.slice(0, 4) + '-01-
 const pl = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 12 || h > 14) ? b : c; };
 
 // Построить план. words — словарь текущего языка; gp — grammarPlan(); text — предложенный текст или null.
-export function buildPlan({ date, goal, track = null, words = {}, gp = null, text = null, now = Date.now() }) {
+export function buildPlan({ date, goal = DEFAULT_DAILY_GOAL, track = null, words = {}, gp = null, text = null, now = Date.now() }) {
   const size = planSize(goal);
   const list = Object.entries(words);
   const fresh = list.filter(([, w]) => !w.known && !w.srs && !w.masteryCheck).length;

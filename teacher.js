@@ -21,6 +21,7 @@ import crypto from 'node:crypto';
 import { levelOf } from './social.js';
 import { avatarView } from './avatar.js';
 import { wordCounts, langData, sumDays, lastDays, dayKey } from './public/js/stats.js';
+import { normalizeDailyGoal } from './public/js/daily-goal.js';
 
 const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const LANGS = ['en', 'tr', 'el', 'de', 'ar', 'krc'];
@@ -99,7 +100,7 @@ export function studentSummary(s, now = new Date()) {
   const st = s.stats || {};
   return {
     xp: s.xp || 0, level: levelOf(s.xp || 0), week, prevWeek, streak: liveStreak(s, now), bestStreak: s.bestStreak || 0,
-    active: s.lastActive || null, lang: s.lang || 'en', goal: s.goal || 50,
+    active: s.lastActive || null, lang: s.lang || 'en', goal: normalizeDailyGoal(s.goal),
     known: langs.reduce((n, l) => n + l.words.trained, 0),
     words: langs.reduce((n, l) => n + l.words.total, 0),
     due: langs.reduce((n, l) => n + l.words.due, 0),
