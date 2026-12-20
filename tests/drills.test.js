@@ -64,7 +64,7 @@ test('Фразы, где все слова выучены, не попадают
 test('Фразы Кирпи: на изучаемом языке, вперемешку, без повтора подряд', async () => {
   const { KIRPI_SAYS, pickSay, pickCheer, saysFor, cheerHtml } = await import('../public/js/kirpi-says.js');
   const { LANG_IDS } = await import('../public/js/lang.js').catch(() => ({ LANG_IDS: ['en', 'tr', 'de', 'el', 'ar', 'krc'] }));
-  const KINDS = ['perfect', 'streak', 'oops', 'done', 'right', 'combo', 'miss', 'correct', 'chest'];
+  const KINDS = ['perfect', 'streak', 'oops', 'done', 'right', 'combo', 'miss', 'correct', 'chest', 'tap'];
   for (const lang of LANG_IDS) {
     assert.ok(KIRPI_SAYS[lang], `фразы для ${lang}`);
     for (const k of KINDS) {

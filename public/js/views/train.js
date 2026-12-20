@@ -349,14 +349,13 @@ function renderTrainingRound(main, kind, replay) {
     clearTimeout(timer);
     clearInterval(countdown);
     document.removeEventListener('keydown', onKey);
-    const earned = !timedOut || matchedPairs > 0;
-    if (earned) G.finishTraining(correct, results.length, kind);
-    const bonus = 5 + (results.length >= 5 && correct === results.length ? 5 : 0);
+    const finishedRound = !timedOut || matchedPairs > 0;
+    const bonus = finishedRound ? G.finishTraining(correct, results.length, kind, correct > 0 || matchedPairs > 0) : 0;
     const progress = trail ? trailProgress() : null;
     main.innerHTML = `
     <section class="band narrow">
       <h1>${timedOut ? 'Время вышло' : timeLimit ? 'Все пары найдены!' : progress?.done ? 'Шаг пройден!' : plan.lives && !lives ? 'Сердечки закончились' : correct === results.length ? 'Без единой ошибки!' : 'Тренировка завершена'}</h1>
-      <p class="lead">${timeLimit ? `Собрано ${matchedPairs} из ${pairCount} пар` : `${correct} из ${results.length} верно`}${earned ? ` · +${bonus} XP бонус` : ''}</p>
+      <p class="lead">${timeLimit ? `Собрано ${matchedPairs} из ${pairCount} пар` : `${correct} из ${results.length} верно`}${bonus ? ` · +${bonus} XP бонус` : ''}</p>
       ${progress && !progress.done ? `<p class="muted">Засчитано ${progress.credited} из ${progress.need} слов.</p>` : ''}
       ${resultBlock()}
       <ul class="results">${results.map(r => `<li class="${r.ok ? 'ok' : 'bad'}">${icon(r.ok ? 'check' : 'x')}<b>${esc(r.word.w)}</b><span>${esc(r.word.t)}</span></li>`).join('')}</ul>
@@ -596,7 +595,7 @@ function sprint(main, replay) {
     const xp = Math.round(score / 20);
     if (!xp) blip('timeup'); // с опытом играют фанфары addXp
     else if (total >= 5 && !wrong) fanfare('bravo');
-    G.addXp(xp, 'спринт'); G.countTraining('sprint');
+    G.addXp(xp, 'спринт'); G.countTraining('sprint', score > 0);
     main.innerHTML = `<section class="band narrow"><h1>${time > 0 ? 'Слова закончились' : 'Время вышло'}</h1><p class="lead">${score} очков · ${total} ${plural(total, 'ответ', 'ответа', 'ответов')} · +${xp} XP</p>${resultBlock()}<div class="row gap">${replay.button()}<a class="btn ghost" href="#train">Другие тренировки</a></div></section>`;
     replay.bind();
   };

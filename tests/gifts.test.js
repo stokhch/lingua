@@ -50,7 +50,7 @@ test('Подарочки за 10 монеток: есть недорогие, ц
   const { giftPrice, CHEAP_PRICE, GIFT_PRICE } = await import('../public/js/gifts.js');
   assert.equal(CHEAP_PRICE, 10);
   assert.ok(GIFTS.filter(g => g.cheap && !g.rare).length >= 3);
-  for (const g of GIFTS) assert.equal(giftPrice(g), g.rare ? null : g.price ?? (g.cheap ? CHEAP_PRICE : GIFT_PRICE), g.id);
+  for (const g of GIFTS) assert.equal(giftPrice(g), g.rare || g.chestOnly ? null : g.price ?? (g.cheap ? CHEAP_PRICE : GIFT_PRICE), g.id);
 });
 
 test('С 10 монетками Кирпи предлагает подарочек; «Потом» откладывает до следующих 10', async () => {

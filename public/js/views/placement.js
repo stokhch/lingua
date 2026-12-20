@@ -148,7 +148,7 @@ function runTest(main, bank) {
     const s = store.state;
     const first = !s.placement?.[L().id];
     s.placement = { ...(s.placement || {}), [L().id]: { level, at: Date.now(), score: `${right}/${asked}` } };
-    if (first) G.addXp(10, 'тест на уровень пройден'); else store.save();
+    if (first && right) G.addXp(10, 'тест на уровень пройден'); else store.save();
     showResult(main, level, { right, asked });
   };
   nextBlock();

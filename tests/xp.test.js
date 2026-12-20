@@ -7,7 +7,7 @@ const stub = new Proxy(function () {}, { get: (_, k) => k === Symbol.toPrimitive
 globalThis.window ||= stub;
 globalThis.document ||= stub;
 const { store, emptyState } = await import('../public/js/store.js');
-const { addXp, todayXp } = await import('../public/js/game.js');
+const { addXp, finishTraining, recordAnswer, todayXp } = await import('../public/js/game.js');
 
 test('Дневная цель нового ученика — 200 XP', () => {
   assert.equal(emptyState().goal, 200);
@@ -23,6 +23,21 @@ test('addXp начисляет опыт без ошибок, в том числ�
   assert.doesNotThrow(() => addXp(4, 'тренировка'));
   assert.equal(store.state.xp, 6);
   assert.equal(todayXp(), 6);
+});
+
+test('Раунд без верных ответов не даёт XP и зачёт дневного плана', () => {
+  store.state = emptyState();
+  store.save = () => {};
+  recordAnswer(false);
+  recordAnswer(false);
+  assert.equal(todayXp(), 0);
+  assert.equal(finishTraining(0, 2, 'tw'), 0);
+  assert.equal(store.state.xp, 0);
+  assert.equal(store.state.stats.trainings, 1);
+  assert.equal(store.state.plans?.en?.log?.train, undefined);
+  assert.equal(finishTraining(1, 2, 'tw'), 5);
+  assert.equal(todayXp(), 5);
+  assert.equal(store.state.plans.en.log.train, 1);
 });
 
 test('Слова «Знаю» не попадают в тренировки и во встроенный запас слов', async () => {

@@ -3,6 +3,7 @@
 // поэтому его можно «надеть» на ёжика: край шапки прикрывает верх лба, очки ложатся на глаза.
 // Обычный сундук даёт обычный подарок, золотой — редкий. Когда подарки кончились, сундук даёт горсть яблок сверху.
 import { BOOKWORM_OUTFIT, NEW_YEAR_GIFTS } from './gift-costumes.js';
+import { TRAIL_TREASURES } from './gift-treasures.js';
 
 export const BONUS_XP = 10;
 // Монетки: за пройденный шаг тропы, за сундук (золотой — больше). Обычный подарок можно купить в лавке:
@@ -49,11 +50,12 @@ export const GIFTS = [
   { id: 'mask', name: 'Маска супер-ёжика', slot: 'face', rare: true, svg: `<path fill-rule="evenodd" d="M56 84Q90 72 124 84Q127 100 108 101Q98 101 90 95Q82 101 72 101Q53 100 56 84ZM76 82a8 8 0 1 0 0.1 0ZM104 82a8 8 0 1 0 0.1 0Z" fill="#7e57c2" stroke="#4527a0" stroke-width="2.5" stroke-linejoin="round"/><path d="M124 84l12-6-4 10 8 4-15 0" fill="#7e57c2" stroke="#4527a0" stroke-width="2" stroke-linejoin="round"/>` },
   { id: 'medal', name: 'Медаль отличника', slot: 'neck', rare: true, svg: `<path d="M74 122l12 22h8l12-22" fill="none" stroke="#1e88e5" stroke-width="7" stroke-linejoin="round"/><path d="M80 122l8 16M100 122l-8 16" stroke="#e53935" stroke-width="2.5"/><circle cx="90" cy="150" r="11" fill="#ffc928" stroke="#b07d00" stroke-width="2.5"/><path d="M90 143l2.2 4.6 5 .6-3.7 3.4 1 5-4.5-2.5-4.5 2.5 1-5-3.7-3.4 5-.6z" fill="#fff3b0" stroke="#b07d00" stroke-width="1"/>` },
   BOOKWORM_OUTFIT,
+  ...TRAIL_TREASURES,
   ...NEW_YEAR_GIFTS,
 ];
 export const giftById = id => GIFTS.find(g => g.id === id) || null;
 // Цена в лавке: редкие не продаются (null)
-export const giftPrice = g => !g || g.rare ? null : (g.price ?? (g.cheap ? CHEAP_PRICE : GIFT_PRICE));
+export const giftPrice = g => !g || g.rare || g.chestOnly ? null : (g.price ?? (g.cheap ? CHEAP_PRICE : GIFT_PRICE));
 const chestGifts = GIFTS.filter(g => !g.newYear && !g.shopOnly);
 
 const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
@@ -61,10 +63,12 @@ const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul
 // Какой подарок лежит в сундуке: ещё не полученный, для золотого — сначала редкие, для обычного — обычные.
 // seed (id сундука) делает выбор стабильным. Все подарки собраны — null.
 export function pickGift(owned = {}, seed = '', gold = false) {
-  const left = chestGifts.filter(g => !owned[g.id]);
+  const left = chestGifts.filter(g => !owned[g.id] && (gold || !g.rare || !g.chestOnly));
   if (!left.length) return null;
   const pref = left.filter(g => !!g.rare === gold);
-  const pool = pref.length ? pref : left;
+  const tier = pref.length ? pref : left;
+  const exclusive = tier.filter(g => g.chestOnly);
+  const pool = exclusive.length ? exclusive : tier;
   return pool[hash(seed) % pool.length];
 }
 
@@ -118,7 +122,7 @@ export function giftOffer(s = {}) {
   const coins = s.coins || 0, owned = s.gifts || {};
   if (coins < CHEAP_PRICE) return null;
   if (s.giftOfferSkip != null && coins < s.giftOfferSkip + CHEAP_PRICE) return null;
-  const can = GIFTS.filter(g => !owned[g.id] && !g.rare && !g.newYear && giftPrice(g) <= coins);
+  const can = GIFTS.filter(g => !owned[g.id] && !g.newYear && giftPrice(g) !== null && giftPrice(g) <= coins);
   if (!can.length) return null;
   const top = Math.max(...can.map(giftPrice)), pool = can.filter(g => giftPrice(g) === top);
   return pool[hash(Object.keys(owned).length + ':' + coins) % pool.length];
@@ -127,13 +131,14 @@ export function giftOffer(s = {}) {
 // Лавка Кирпи: полки «можно купить сейчас» (дешёвые первыми), «копим», «мои», «редкие» (только из золотых сундуков)
 export function shopShelves(s = {}, now = Date.now()) {
   const coins = s.coins || 0, owned = s.gifts || {};
-  const forSale = GIFTS.filter(g => !owned[g.id] && !g.rare && !g.newYear).sort((a, b) => giftPrice(a) - giftPrice(b));
+  const forSale = GIFTS.filter(g => !owned[g.id] && !g.newYear && giftPrice(g) !== null).sort((a, b) => giftPrice(a) - giftPrice(b));
   return {
     coins,
     newYear: newYearOpen(now) ? NEW_YEAR_GIFTS.filter(g => !owned[g.id]) : [],
     now: forSale.filter(g => giftPrice(g) <= coins),
     later: forSale.filter(g => giftPrice(g) > coins),
     mine: GIFTS.filter(g => owned[g.id]),
+    chest: TRAIL_TREASURES.filter(g => !g.rare && !owned[g.id]),
     rare: GIFTS.filter(g => g.rare && !owned[g.id])
   };
 }

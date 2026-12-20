@@ -1209,6 +1209,8 @@ a.pill{text-decoration:none;color:inherit}.top a.pill:hover{background:rgba(255,
 /* ---------- Кирпи поёт (тап по ёжику на главной) ---------- */
 .hero-pic[role=button]{cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:50%}
 .hero-pic[role=button]:focus-visible{outline:3px solid var(--sun);outline-offset:4px}
+.kirpi-tap-say{position:absolute;z-index:4;bottom:2%;left:50%;transform:translateX(-50%);width:max-content;max-width:min(230px, calc(100vw - 32px));padding:5px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);box-shadow:var(--shadow);text-align:center;pointer-events:none}
+.kirpi-tap-say:empty{display:none}
 .mascot.sing{transform-origin:50% 92%;animation:sway .6s ease-in-out infinite alternate}
 .mascot .sing-mouth{transform-box:fill-box;transform-origin:center;animation:singmouth .2s ease-in-out infinite alternate}
 @keyframes sway{from{transform:rotate(-5deg) translateY(0)}to{transform:rotate(5deg) translateY(-5px)}}

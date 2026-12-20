@@ -73,8 +73,8 @@ export function progressOf(task, { words = {}, readTexts = {}, log = {}, date })
     case 'review': n = task.keys.filter(k => {
       const w = words[k];
       if (!w || w.known) return true;
-      if (w.srs) return w.srs.last >= from;
-      return !w.masteryCheck || w.masteryCheck.at >= from;
+      if (w.srs) return w.srs.last >= from && (w.srs.reps !== 0 || w.srs.last === w.learnedAt);
+      return !w.masteryCheck || (!w.masteryCheck.retry && w.masteryCheck.at >= from);
     }).length; break;
     case 'read': n = Object.values(readTexts).some(t => t >= from) ? 1 : 0; break;
     case 'grammar': n = log.grammar || 0; break;
