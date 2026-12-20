@@ -7,6 +7,7 @@ import { scrubNotices } from './mt-notice.js';
 import { restoreCompletedWords } from './word-practice.js';
 import { fixKrcState } from './krc-renames.js';
 import { DEFAULT_DAILY_GOAL, normalizeDailyGoal } from './daily-goal.js';
+import { mergePhraseBuilds, mergePhraseSeen } from './phrase-builds.js';
 
 const LS_TOKEN = 'lingva.token';
 const LS_LOCAL = 'lingva.local';
@@ -214,9 +215,11 @@ export const store = {
   async uploadState(user, state) {
     const snap = JSON.stringify(state);
     try {
-      await this.api('PUT', 'api/state', { state });
+      const progress = await this.api('PUT', 'api/state', { state });
       if (this.user !== user) return;
       const dirty = JSON.stringify(this.state) !== snap;
+      if (progress.phraseBuilds) this.state.phraseBuilds = mergePhraseBuilds(progress.phraseBuilds, this.state.phraseBuilds);
+      if (progress.phraseSeen) this.state.phraseSeen = mergePhraseSeen(progress.phraseSeen, this.state.phraseSeen);
       writeAccount(user, this.state, dirty);
       this.syncState = dirty ? 'saving' : 'saved';
     } catch (e) {

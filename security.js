@@ -10,7 +10,7 @@ import crypto from 'node:crypto';
 import net from 'node:net';
 import { restoreCompletedWords } from './public/js/word-practice.js';
 import { normalizeDailyGoal } from './public/js/daily-goal.js';
-import { mergePhraseBuilds } from './public/js/phrase-builds.js';
+import { mergePhraseBuilds, mergePhraseSeen } from './public/js/phrase-builds.js';
 
 // ---------- адрес посетителя ----------
 // На Render (и за любым обратным прокси при TRUST_PROXY=1) сокет видит адрес прокси, а не посетителя:
@@ -165,6 +165,7 @@ export function sanitizeState(next, prev = null, now = Date.now()) {
   }
 
   if (prev?.phraseBuilds || 'phraseBuilds' in next) next.phraseBuilds = mergePhraseBuilds(prev?.phraseBuilds, next.phraseBuilds);
+  if (prev?.phraseSeen || 'phraseSeen' in next) next.phraseSeen = mergePhraseSeen(prev?.phraseSeen, next.phraseSeen);
 
   // дневник опыта
   const log = {};

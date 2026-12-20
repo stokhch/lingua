@@ -41,6 +41,7 @@ import { fixKrcState } from './public/js/krc-renames.js';
 import { buildPrecache, fileEtag, pickEncoding } from './precache.js';
 import { avatarView, avatarPhoto, sanitizeStateAvatar } from './avatar.js';
 import { clientIp, RateLimit, securityHeaders, hashToken, migrateSessions, cleanName, sanitizeState } from './security.js';
+import { phraseProgressChanges } from './public/js/phrase-builds.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
@@ -386,12 +387,13 @@ async function api(req, res, url) {
   if (route === 'PUT /api/state') {
     const { state } = await readJson(req);
     if (!state || typeof state !== 'object' || Array.isArray(state)) return send(res, 400, { error: 'state required' });
+    const sentPhrases = { phraseBuilds: state.phraseBuilds, phraseSeen: state.phraseSeen };
     sanitizeStateAvatar(state);
     const fixes = sanitizeState(state, session.user.state);
     if (fixes.length) console.warn(`Прогресс поправлен (${session.user.id}): ${fixes.join(', ')}`);
     trackProgress(session.user, session.user.state, state); // новый уровень или серия дней — событие для ленты друзей
     session.user.state = state; persist();
-    return send(res, 200, { ok: true });
+    return send(res, 200, { ok: true, ...phraseProgressChanges(sentPhrases, state) });
   }
   if (await social.handle(route, req, res, session) !== false) return;
   if (await messages.handle(route, req, res, session, url) !== false) return;
