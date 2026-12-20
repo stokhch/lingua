@@ -14,7 +14,7 @@ test('«Уже знаю»: слово уходит из тренировок и 
   assert.equal(k.learnedAt, undefined);
   const c = wordCounts({ cat: k }, now);
   assert.equal(c.marked, 1);
-  assert.equal(c.known, 1);
+  assert.equal(c.trained, 0);
   assert.equal(wordStatus(k, now + 10 ** 12), 'known', 'и через годы не станет «пора повторить»');
 });
 

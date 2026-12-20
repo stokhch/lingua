@@ -191,7 +191,7 @@ function showResult(main, level, score) {
     <div class="pick-grid four" id="paces">${PACES.map(p => `<button class="pick ${goal === p.goal ? 'on' : ''}" data-g="${p.goal}"><b>${p.title}</b><span>${p.desc} · ${p.goal} XP</span></button>`).join('')}</div>
     <h2>С чего начать</h2>
     <div class="grid-3 recs" id="recs"></div>
-    ${levelRank(level) >= 2 ? `<p class="muted known-tip" style="margin-top:14px">Простые слова вы уже знаете? Откройте <a href="#sets">наборы слов</a> и нажмите «Знаю все» в базовых наборах: слова попадут в словарь изученными, тропа и тренировки сразу перейдут к новым.</p>` : ''}
+    ${levelRank(level) >= 2 ? `<p class="muted known-tip" style="margin-top:14px">Простые слова вы уже знаете? Откройте <a href="#sets">наборы слов</a> и нажмите «Знаю все» в базовых наборах: слова попадут в словарь с отметкой «Знаю», тропа и тренировки сразу перейдут к новым.</p>` : ''}
     <div class="row gap" style="margin-top:20px"><a class="btn big" href="#home" id="save">Готово</a><a class="btn ghost" href="#test">Пройти тест ещё раз</a></div>
   </section>`;
 

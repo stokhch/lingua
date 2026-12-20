@@ -35,6 +35,21 @@ test('без новых слов план ведёт к наборам, без �
   assert.ok(!p.tasks.some(t => t.id === 'review'));
 });
 
+test('План дня предлагает карточку закрепления через сутки и считает попытку повторением', () => {
+  const words = {
+    pending: { masteryCheck: { at: now - DAY } },
+    waiting: { masteryCheck: { at: now - DAY + 1 } },
+    marked: { known: 1 }
+  };
+  const plan = buildPlan({ date, goal: 50, words, now });
+  assert.equal(plan.tasks[0].href, '#train');
+  const review = plan.tasks.find(t => t.id === 'review');
+  assert.deepEqual(review.keys, ['pending']);
+  assert.equal(progressOf(review, { date, words }), 0);
+  const after = { ...words, pending: { masteryCheck: { at: now, retry: true } } };
+  assert.equal(progressOf(review, { date, words: after }), 1);
+});
+
 test('при цели 5 минут грамматика и чтение чередуются по дням', () => {
   const a = buildPlan({ date: '2026-03-10', goal: 20, words, gp, text, now }).tasks.map(t => t.id);
   const b = buildPlan({ date: '2026-03-11', goal: 20, words, gp, text, now }).tasks.map(t => t.id);

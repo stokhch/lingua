@@ -23,7 +23,7 @@ export function renderDictionary(main) {
     </form>
     <div class="toolbar">
       <div class="chips" role="tablist">
-        ${[['all', 'Все', c.total], ['new', 'Новые', c.new], ['learning', 'Изучаются', c.learning], ['learned', 'Изучены', c.learned], ['due', 'Повторить', c.due], ['known', 'Знаю', c.known]].map(([k, t, n]) => `<button class="chip ${filter === k ? 'on' : ''}" data-f="${k}">${t} <i>${n}</i></button>`).join('')}
+        ${[['all', 'Все', c.total], ['new', 'Новые', c.new], ['learning', 'Изучаются', c.learning], ['mastery', 'На закреплении', c.mastery], ['learned', 'Изучены', c.learned], ['due', 'Повторить', c.due], ['known', 'Знаю', c.known]].map(([k, t, n]) => `<button class="chip ${filter === k ? 'on' : ''}" data-f="${k}">${t} <i>${n}</i></button>`).join('')}
       </div>
       <label class="search">${icon('search')}<input id="q" placeholder="Поиск" value="${esc(query)}" aria-label="Поиск по словарю"></label>
     </div>

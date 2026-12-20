@@ -3,6 +3,7 @@
 // План хранится в state.plans[lang] = { date, goal, tasks, log, done, bonus } и строится заново каждый день.
 //   log  — счётчики дня по языку: train (тренировки по словам), grammar (уроки и тренировки правил);
 //   done — задания, за которые уже начислена награда; bonus — начислен ли бонус за весь план.
+import { wordReviewAt } from './word-practice.js';
 
 export const TASK_XP = 3;   // за каждое выполненное задание
 export const PLAN_XP = 10;  // бонус, когда выполнен весь план
@@ -26,16 +27,18 @@ const pl = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h 
 export function buildPlan({ date, goal, track = null, words = {}, gp = null, text = null, now = Date.now() }) {
   const size = planSize(goal);
   const list = Object.entries(words);
-  const fresh = list.filter(([, w]) => !w.srs).length;
-  const due = list.filter(([, w]) => w.srs && w.srs.due <= now).sort((a, b) => a[1].srs.due - b[1].srs.due);
+  const fresh = list.filter(([, w]) => !w.known && !w.srs && !w.masteryCheck).length;
+  const pending = list.some(([, w]) => !w.known && w.masteryCheck);
+  const due = list.filter(([, w]) => wordReviewAt(w) <= now).sort((a, b) => wordReviewAt(a[1]) - wordReviewAt(b[1]));
   const tasks = [];
 
   tasks.push(fresh
     ? { id: 'learn', target: size.learn, title: `Выучить ${size.learn} ${pl(size.learn, 'новое слово', 'новых слова', 'новых слов')}`,
-      sub: fresh < size.learn ? `В словаре ${fresh} ${pl(fresh, 'новое слово', 'новых слова', 'новых слов')} — добавьте ещё из наборов или текстов` : 'Слово выучено, когда пройдены все четыре тренировки или карточка «Помню»',
+      sub: fresh < size.learn && !pending ? `В словаре ${fresh} ${pl(fresh, 'новое слово', 'новых слова', 'новых слов')} — добавьте ещё из наборов или текстов` : 'Чтобы слово считалось изученным, вспомните его в «Карточках» после закрепления',
       href: '#train', icon: 'cards' }
     : { id: 'learn', target: size.learn, title: `Выучить ${size.learn} ${pl(size.learn, 'новое слово', 'новых слова', 'новых слов')}`,
-      sub: 'Новых слов в словаре нет — начните с набора слов, а потом потренируйте их', href: '#sets', icon: 'sets' });
+      sub: pending ? 'Продолжите закреплять слова из словаря' : 'Новых слов в словаре нет — начните с набора слов, а потом потренируйте их',
+      href: pending ? '#train' : '#sets', icon: 'sets' });
 
   if (due.length) {
     const keys = due.slice(0, size.review).map(([k]) => k);
@@ -66,7 +69,12 @@ export function progressOf(task, { words = {}, readTexts = {}, log = {}, date })
   let n = 0;
   switch (task.id) {
     case 'learn': n = Object.values(words).filter(w => w.learnedAt >= from).length; break;
-    case 'review': n = task.keys.filter(k => { const w = words[k]; return !w || !w.srs || w.srs.last >= from; }).length; break;
+    case 'review': n = task.keys.filter(k => {
+      const w = words[k];
+      if (!w || w.known) return true;
+      if (w.srs) return w.srs.last >= from;
+      return !w.masteryCheck || w.masteryCheck.at >= from;
+    }).length; break;
     case 'read': n = Object.values(readTexts).some(t => t >= from) ? 1 : 0; break;
     case 'grammar': n = log.grammar || 0; break;
     case 'train': n = log.train || 0; break;

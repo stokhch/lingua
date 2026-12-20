@@ -24,7 +24,8 @@ export function renderProgress(main) {
   const lv = G.levelInfo(), streak = G.currentStreak();
   const langs = Object.values(LANGS).map(l => ({ ...l, sum: St.langSummary(s, l, now) }));
   const allWords = langs.map(l => St.langData(s, l.id).words);
-  const known = langs.reduce((a, l) => a + l.sum.counts.known, 0);
+  const trained = langs.reduce((a, l) => a + l.sum.counts.trained, 0);
+  const marked = langs.reduce((a, l) => a + l.sum.counts.marked, 0);
   const totals = St.activityTotals(s.xpLog);
   const acc = s.stats.answers ? Math.round((s.stats.correct / s.stats.answers) * 100) : 0;
 
@@ -36,7 +37,7 @@ export function renderProgress(main) {
       <div class="kpi gold">${icon('star')}<b>${n0(s.xp)}</b><span>XP всего</span></div>
       <div class="kpi">${icon('trophy')}<b>${lv.level}</b><span>уровень · до следующего ${lv.need - lv.into} XP</span><i class="bar"><i style="width:${lv.pct}%"></i></i></div>
       <div class="kpi fire">${icon('fire')}<b>${streak}</b><span>${plural(streak, 'день', 'дня', 'дней')} подряд · рекорд ${s.bestStreak}</span></div>
-      <div class="kpi leaf">${icon('check')}<b>${n0(known)}</b><span>${plural(known, 'слово изучено', 'слова изучено', 'слов изучено')}</span></div>
+      <div class="kpi leaf">${icon('check')}<b>${n0(trained)}</b><span>${plural(trained, 'слово изучено', 'слова изучено', 'слов изучено')} в тренировках</span><small>${n0(marked)} с отметкой «Знаю»</small></div>
       <div class="kpi">${icon('home')}<b>${totals.activeDays}</b><span>${plural(totals.activeDays, 'день', 'дня', 'дней')} с занятиями</span></div>
     </div>
   </section>
@@ -181,7 +182,7 @@ function streakCard(s, streak, totals, now) {
 // ---------- слова ----------
 function wordsBlock(words, now) {
   const c = St.wordCounts(words, now.getTime()), str = St.strength(words);
-  const parts = [['learned', 'Изучены'], ['due', 'Пора повторить'], ['learning', 'Изучаются'], ['new', 'Новые']];
+  const parts = [['learned', 'Изучены'], ['due', 'Пора повторить'], ['mastery', 'На закреплении'], ['learning', 'Изучаются'], ['new', 'Новые'], ['marked', 'Знаю']];
   const tot = c.total || 1;
   const strMax = Math.max(1, ...Object.values(str));
   return `
@@ -267,10 +268,11 @@ function langCard(l) {
   return `
   <article class="lang-card ${x.current ? 'on' : ''}">
     <header><span class="code">${l.code}</span><b>${esc(l.name)}</b>${x.current ? '<em>сейчас изучаете</em>' : ''}</header>
-    <div class="big"><b>${c.known}</b><span>${plural(c.known, 'слово изучено', 'слова изучено', 'слов изучено')} из ${c.total}</span></div>
-    <div class="stack thin">${c.total ? [['learned', c.learned], ['due', c.due], ['learning', c.learning], ['new', c.new]].map(([k, v]) => v ? `<i class="${k}" style="flex:${v / tot}"></i>` : '').join('') : '<i class="empty-bar"></i>'}</div>
+    <div class="big"><b>${c.trained}</b><span>${plural(c.trained, 'слово изучено', 'слова изучено', 'слов изучено')} из ${c.total}</span></div>
+    <div class="stack thin">${c.total ? ['learned', 'due', 'mastery', 'learning', 'new', 'marked'].map(k => c[k] ? `<i class="${k}" style="flex:${c[k] / tot}"></i>` : '').join('') : '<i class="empty-bar"></i>'}</div>
     <dl class="facts">
-      <div><dt>Изучаются</dt><dd>${c.learning + c.new}</dd></div>
+      <div><dt>Изучаются</dt><dd>${c.learning + c.new + c.mastery}</dd></div>
+      <div><dt>С отметкой «Знаю»</dt><dd>${c.marked}</dd></div>
       <div><dt>Тексты</dt><dd>${x.textsRead} / ${x.texts}</dd></div>
       <div><dt>Уроки грамматики</dt><dd>${x.lessonsPassed} / ${x.lessons}</dd></div>
       <div><dt>XP за 30 дней</dt><dd>${x.xp30}</dd></div>

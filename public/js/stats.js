@@ -22,8 +22,11 @@ const addDays = (d, n) => { const x = noon(d); x.setDate(x.getDate() + n); retur
 export function wordStatus(w, now = Date.now()) {
   if (w.known) return 'known';
   if (w.srs) return isDue(w.srs, now) ? 'due' : 'learned';
+  if (w.masteryCheck) return 'mastery';
   return practicedKinds(w).length ? 'learning' : 'new';
 }
+
+const hasTrainedWord = w => !!(w.srs || w.learnedAt || w.was?.srs);
 
 // «Уже знаю»: слово получает статус known и совсем уходит из тренировок и повторений.
 // Прежний прогресс (srs, trained) сохраняется в was, чтобы отметку можно было снять без потерь.
@@ -41,9 +44,13 @@ export function unKnown(w) {
 }
 
 export function wordCounts(words, now = Date.now()) {
-  const c = { total: 0, new: 0, learning: 0, learned: 0, due: 0, marked: 0 };
-  for (const w of Object.values(words || {})) { c.total++; const st = wordStatus(w, now); c[st === 'known' ? 'marked' : st]++; }
-  c.known = c.learned + c.due + c.marked; // изучено — включая те, что пора повторить, и отмеченные «знаю»
+  const c = { total: 0, new: 0, learning: 0, mastery: 0, learned: 0, due: 0, marked: 0, trained: 0 };
+  for (const w of Object.values(words || {})) {
+    c.total++;
+    const st = wordStatus(w, now);
+    c[st === 'known' ? 'marked' : st]++;
+    if (hasTrainedWord(w)) c.trained++;
+  }
   return c;
 }
 
@@ -69,7 +76,7 @@ export function wordTimeline(wordLists, n, now = new Date()) {
   const idx = Object.fromEntries(days.map((d, i) => [d.key, i]));
   for (const words of wordLists) for (const w of Object.values(words || {})) {
     if (w.added) { const i = idx[dayKey(new Date(w.added))]; if (i !== undefined) days[i].added++; }
-    if (w.srs && w.learnedAt) { const i = idx[dayKey(new Date(w.learnedAt))]; if (i !== undefined) days[i].learned++; }
+    if (w.learnedAt) { const i = idx[dayKey(new Date(w.learnedAt))]; if (i !== undefined) days[i].learned++; }
   }
   return days;
 }

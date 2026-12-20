@@ -389,6 +389,7 @@ function renderHome(main) {
   const pim = satiety(pimLog(s.xpLog, s.applesBought, s.goal), s.goal), mood = pim.mood;
   const fresh = G.freshTexts(TEXTS), nextText = fresh.find(t => !s.readTexts[t.id]) || fresh[0] || TEXTS[0];
   const ready = c.new + c.learning;
+  const due = G.dueWords().length;
   const { lessons, g, track } = grammarState(), gp = grammarPlan(lessons, g, Date.now(), track);
   const R = 70, CIRC = 2 * Math.PI * R;
   main.innerHTML = `${levelUpBanner()}
@@ -420,8 +421,8 @@ function renderHome(main) {
   ${reminderCard()}
   <section class="band">
     <div class="grid-3 grid-4">
-      <a class="action primary" href="${c.due ? '#train-cards' : '#train'}">
-        ${icon('cards')}<div><b>${c.due ? `Повторить ${c.due} ${plural(c.due, 'слово', 'слова', 'слов')}` : 'Тренировки'}</b><span>${c.due ? 'Слова, которые пора освежить в памяти' : ready ? `${ready} ${plural(ready, 'слово ждёт', 'слова ждут', 'слов ждут')} тренировки` : 'Добавьте слова, чтобы начать'}</span></div>
+      <a class="action primary" href="${due ? '#train-cards' : '#train'}">
+        ${icon('cards')}<div><b>${due ? `Повторить ${due} ${plural(due, 'слово', 'слова', 'слов')}` : 'Тренировки'}</b><span>${due ? 'Слова, которые пора вспомнить' : ready ? `${ready} ${plural(ready, 'слово ждёт', 'слова ждут', 'слов ждут')} тренировки` : c.mastery ? 'Слова на закреплении' : 'Добавьте слова, чтобы начать'}</span></div>
       </a>
       <a class="action" href="#read-${nextText.id}">${icon('read')}<div><b>${esc(nextText.title)}</b><span>${nextText.level} · ${esc(nextText.topic)}</span></div></a>
       <a class="action" href="${gp.href}">${icon('grammar')}<div><b>${gp.kind === 'review' ? `Повторить ${gp.count} ${plural(gp.count, 'правило', 'правила', 'правил')}` : gp.kind === 'lesson' ? esc(gp.lesson.title) : 'Грамматика вперемешку'}</b><span>${gp.kind === 'review' ? `Грамматика · ${esc(gp.lesson.title)}${gp.count > 1 ? ' и др.' : ''}` : gp.kind === 'lesson' ? `Грамматика · ${g[gp.lesson.id] ? 'урок не сдан — попробуйте ещё раз' : 'следующий урок'}` : `Подтянуть: ${esc(gp.lesson.title)}`}</span></div></a>
@@ -533,7 +534,7 @@ function renderProfile(main, param = '') {
     <div class="stat-row wide">
       <div class="stat"><b>${s.xp}</b><span>XP всего</span></div>
       <div class="stat"><b>${G.currentStreak()}</b><span>стрик (рекорд ${s.bestStreak})</span></div>
-      <div class="stat"><b>${G.counts().learned + G.counts().due}</b><span>слов изучено</span></div>
+      <div class="stat"><b>${G.counts().trained}</b><span>слов изучено</span></div>
       <div class="stat"><b>${acc}%</b><span>верных ответов</span></div>
     </div>
   </section>
@@ -592,7 +593,7 @@ function renderProfile(main, param = '') {
     modal(`<h2>Экспорт словаря</h2><p class="muted">Формат «слово;перевод». Скопируйте текст — его можно импортировать обратно или в другую программу с карточками.</p><textarea readonly rows="10">${esc(csv)}</textarea><div class="row gap"><button class="btn" id="copy">Скопировать</button><button class="btn ghost" data-close>Закрыть</button></div>`,
       (el) => { $('#copy', el).onclick = async () => { try { await navigator.clipboard.writeText(csv); toast('Скопировано'); } catch { $('textarea', el).select(); } }; });
   };
-  $('#import').onclick = () => modal(`<h2>Импорт слов</h2><p class="muted">Слова попадут в словарь языка «${L().name}». По одному слову в строке: <code>word;перевод</code> (разделитель — точка с запятой или табуляция).</p><textarea rows="10" id="imp" placeholder="${L().sampleTr}"></textarea><label class="aw-known"><input type="checkbox" id="imp-known"> Я уже знаю эти слова — добавить сразу изученными</label><div class="row gap"><button class="btn" id="do-imp">Импортировать</button><button class="btn ghost" data-close>Отмена</button></div>`,
+  $('#import').onclick = () => modal(`<h2>Импорт слов</h2><p class="muted">Слова попадут в словарь языка «${L().name}». По одному слову в строке: <code>word;перевод</code> (разделитель — точка с запятой или табуляция).</p><textarea rows="10" id="imp" placeholder="${L().sampleTr}"></textarea><label class="aw-known"><input type="checkbox" id="imp-known"> Я уже знаю эти слова — поставить отметку «Знаю»</label><div class="row gap"><button class="btn" id="do-imp">Импортировать</button><button class="btn ghost" data-close>Отмена</button></div>`,
     (el, close) => { $('#do-imp', el).onclick = () => {
       let n = 0; const known = $('#imp-known', el).checked;
       for (const line of $('#imp', el).value.split('\n')) { const [w, t] = line.split(/[;\t]/); if (w && t && G.addWord(w, t, '', 'импорт')) { if (known) G.markKnown(w); n++; } }
