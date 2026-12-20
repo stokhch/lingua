@@ -6,7 +6,7 @@ import { completedPracticeModes, MODES_TO_MASTER } from '../word-practice.js';
 import { speak } from '../speech.js';
 import { L, lower, keysBar, translitHtml } from '../lang.js';
 import { translateWord } from '../translate.js';
-import { mySetsHtml, bindMySets, focusButton, bindFocusButton } from './mysets.js';
+import { mySetsHtml, bindMySets, setTrainingFooter, bindSetTraining } from './mysets.js';
 
 let filter = 'all', query = '';
 
@@ -122,11 +122,8 @@ export function renderSet(main, id) {
   const info = SET_INFO[id]; if (!info) { location.hash = 'sets'; return; }
   const words = SETS[id];
   const draw = () => {
-    const toAdd = G.setWordsToAdd(words, DICT).size;
     const known = G.knownForTraining();
-    const canTrain = words.some(w => G.getWord(w)?.t?.trim() && !known(w));
-    const knownN = words.filter(G.isKnown).length, skipped = words.filter(known).length;
-    const unknown = words.length - skipped;
+    const knownN = words.filter(G.isKnown).length, unknown = words.length - words.filter(known).length;
     main.innerHTML = `
     <section class="band">
       <a class="back" href="#sets">${icon('back')} Все наборы</a>
@@ -139,21 +136,11 @@ export function renderSet(main, id) {
           : known(w) ? '<span title="Уже отмечена другая форма этого слова">Знаю (форма)</span>'
           : '<button class="btn small ghost know" title="Уже знаю это слово — убрать из тренировок">Знаю</button>'}
         <button class="icon-btn add" aria-label="${G.hasWord(w) || known(w) ? 'Уже в словаре' : 'Добавить'}" ${known(w) ? 'disabled' : ''}>${icon(G.hasWord(w) || known(w) ? 'check' : 'plus')}</button></li>`).join('')}</ul>
-      <div class="set-footer">
-        <button class="btn" id="add-all" type="button" ${toAdd ? '' : 'disabled'}>${icon('plus')} ${toAdd ? `Добавить все в тренировки (${toAdd})` : 'Новых слов для добавления нет'}</button>
-        ${canTrain ? focusButton('set:' + id) : ''}
-      </div>
+      ${setTrainingFooter(words, DICT, known)}
     </section>`;
-    bindFocusButton(main);
+    bindSetTraining(main, { words, dictionary: DICT, title: info.title, focus: 'set:' + id });
     $('#know-all') && ($('#know-all').onclick = () => { let n = 0; for (const w of words) if (!known(w) && G.markKnown(w, DICT.get(w), '', info.title)) n++; toast(`Отмечено «знаю»: ${n} ${plural(n, 'слово', 'слова', 'слов')}`, 'learned'); draw(); });
     $('#unknow-all') && ($('#unknow-all').onclick = () => { let n = 0; for (const w of words) if (G.unmarkKnown(w)) n++; toast(`Снова в тренировках: ${n} ${plural(n, 'слово', 'слова', 'слов')}`); draw(); });
-    $('#add-all').onclick = () => {
-      const n = G.addSetWords(words, DICT, info.title);
-      if (!n) return draw();
-      G.setFocus('set:' + id);
-      toast(`Добавлено ${n} ${plural(n, 'слово', 'слова', 'слов')}${skipped ? `. Знакомых пропущено: ${skipped}` : ''}`);
-      location.hash = 'train';
-    };
     $('.set-words').onclick = e => {
       const li = e.target.closest('[data-w]'); if (!li) return;
       const w = li.dataset.w;

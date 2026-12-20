@@ -23,6 +23,7 @@ import { withTrainingReplay } from './training-replay.js';
 import { phraseBuildComplete, recordPhraseBuild } from '../phrase-builds.js';
 
 const SESSION = TRAINING_WORD_TARGET;
+const PHRASE_TRAININGS = ['phrase', 'dict', 'trans'];
 const questionFor = kind => kind === 'tw' ? 'recall' : kind;
 export const TRAIN_INFO = {
   mix: MIX_INFO.mix,
@@ -82,9 +83,9 @@ function trainingWordHint() {
 
 export function trainingCard(kind, info, label, href, paused = false) {
   const cls = `train-card ${kind}${paused ? ' paused' : ''}`;
-  const body = `${icon(info.ic)}<b>${info.title}</b><span>${info.desc}</span>${label}`;
-  return href ? `<a class="${cls}" href="${href}">${body}</a>`
-    : `<div class="${cls}" role="link" aria-disabled="true">${body}</div>`;
+  const heading = `${icon(info.ic)}<b>${info.title}</b>`;
+  return href ? `<a class="${cls}" href="${href}">${heading}<span>${info.desc}</span>${label}</a>`
+    : `<div class="${cls}" role="link" aria-disabled="true">${heading}${label}</div>`;
 }
 
 function hasTraining(kind) {
@@ -106,7 +107,12 @@ export function renderTrainings(main) {
   const countFor = kind => Number(store.state.stats.byType?.[kind]) || 0;
   const cards = Object.entries(TRAIN_INFO).filter(([k]) => k !== 'trail').map(([k, t]) => {
     const cnt = n(k);
-    if (!(cnt ?? hasTraining(k))) return [k, trainingCard(k, t, '<em>На сегодня всё</em>', null)];
+    if (!(cnt ?? hasTraining(k))) {
+      const label = PHRASE_TRAININGS.includes(k)
+        ? '<em>На сегодня фраз больше нет</em><span>Выберите другую тренировку.</span>'
+        : '<em>На сегодня больше нет заданий</em><span>Выберите другую тренировку или добавьте новые слова.</span>';
+      return [k, trainingCard(k, t, label, null)];
+    }
     const paused = quiet && SOUND_KINDS.includes(k);
     const label = paused ? `<em>со звуком · пауза ${quietMinutes()} мин</em>`
       : cnt === null ? '<em>в любое время</em>'
@@ -223,7 +229,7 @@ function renderTrainingRound(main, kind, replay) {
   const plan = trail ? { steps: trailPracticeSteps(G.trainWords(), trailProgress().remaining) } : buildPlan(kind);
   if (trail && !plan.steps.length) { location.hash = 'path'; return; }
   if (!plan) {
-    const phraseTraining = ['phrase', 'dict', 'trans'].includes(kind);
+    const phraseTraining = PHRASE_TRAININGS.includes(kind);
     const wordHint = phraseTraining ? '' : trainingWordHint();
     const description = kind === 'cards' ? 'Слова появятся здесь, когда придёт время закрепить или повторить их.'
       : phraseTraining ? 'Новых фраз для этой тренировки пока нет.' : 'Попробуйте другой вид задания или добавьте новые слова.';
