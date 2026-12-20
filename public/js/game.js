@@ -184,6 +184,8 @@ export function counts() {
 }
 
 // ---------- опыт и уровни ----------
+export const TRAINING_ANSWER_XP = 1;
+
 export function levelInfo(xp = S().xp) {
   const { level, start, need } = levelOf(xp);
   return { level, start, need, into: xp - start, pct: Math.round(((xp - start) / need) * 100) };
@@ -243,12 +245,12 @@ export function planTick(kind) {
   const s = S(), lang = s.lang || 'en';
   s.plans = { ...(s.plans || {}), [lang]: bump(s.plans?.[lang], today(), kind) };
 }
-export function finishTraining(correct, total, kind, hasCorrect = correct > 0) {
+export function finishTraining(correct, total, kind, earnedAnswers = correct) {
   const st = S().stats;
-  countTraining(kind, hasCorrect);
+  countTraining(kind, earnedAnswers > 0);
   const perfect = total >= 5 && correct === total;
   if (perfect) st.perfect++;
-  const xp = hasCorrect ? (perfect ? 10 : 5) : 0;
+  const xp = Math.min(5, Math.max(0, earnedAnswers - 1)) + (perfect ? 5 : 0);
   if (xp) addXp(xp, 'тренировка завершена');
   if (perfect) fanfare('bravo'); // без единой ошибки — Кирпи хвалит: «Молодец!», «Огонь!»…
   else if (total >= 3) setTimeout(() => kirpiSay('done'), 900); // с ошибками — подбадривает после фанфар

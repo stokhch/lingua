@@ -35,9 +35,11 @@ test('Раунд без верных ответов не даёт XP и зачё
   assert.equal(store.state.xp, 0);
   assert.equal(store.state.stats.trainings, 1);
   assert.equal(store.state.plans?.en?.log?.train, undefined);
-  assert.equal(finishTraining(1, 2, 'tw'), 5);
-  assert.equal(todayXp(), 5);
+  assert.equal(finishTraining(1, 2, 'tw'), 0);
+  assert.equal(todayXp(), 0, 'один правильный ответ не удваивается бонусом раунда');
   assert.equal(store.state.plans.en.log.train, 1);
+  assert.equal(finishTraining(2, 3, 'tw'), 1);
+  assert.equal(todayXp(), 1);
 });
 
 test('Слова «Знаю» не попадают в тренировки и во встроенный запас слов', async () => {

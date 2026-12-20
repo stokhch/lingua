@@ -112,10 +112,11 @@ function renderGrammarRound(main, param, replay) {
 
   let streak = 0;
   const answer = (ok, right) => {
+    if (results.length !== i || !stage.isConnected) return;
     const it = steps[i];
     results.push({ it, ok, right });
     G.recordAnswer(ok);
-    const xp = it.hard ? 2 : 1;
+    const xp = G.TRAINING_ANSWER_XP;
     if (ok) G.addXp(xp);
     stage.classList.add(ok ? 'right' : 'wrong');
     const fb = document.createElement('div');
