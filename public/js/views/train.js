@@ -20,7 +20,7 @@ import { trailPracticeSteps, wordStepProgress } from '../trail.js';
 import { translateSentence } from '../translate.js';
 import { ACTIVE_WORD_LIMIT, canCheckMastery, canPracticeWord, practiceQuestions, TRAINING_WORD_TARGET, wordReviewAt } from '../word-practice.js';
 import { withTrainingReplay } from './training-replay.js';
-import { phraseBuildComplete, recordPhraseBuild } from '../phrase-builds.js';
+import { phraseBuildComplete, recordPhraseAttempt, recordPhraseBuild } from '../phrase-builds.js';
 
 const SESSION = TRAINING_WORD_TARGET;
 const PHRASE_TRAININGS = ['phrase', 'dict', 'trans'];
@@ -279,10 +279,17 @@ function renderTrainingRound(main, kind, replay) {
       if (mastery === 'check' && !ok) extra += '<br><small>Потренируйте слово ещё раз в <a href="#train-tw">«Напиши слово»</a>.</small>';
       if (mastery === 'retry' && ok) extra += '<br><small>Следующая проверка в «Карточках» через сутки.</small>';
     }
+    if (kind === 'phrase') {
+      recordPhraseAttempt(store.state, L().id, word.w);
+      if (ok) {
+        const builds = recordPhraseBuild(store.state, L().id, word.w);
+        extra += builds === 1 ? '<br><small>Первая верная сборка. Фраза ещё встретится для закрепления.</small>'
+          : '<br><small>Фраза закреплена.</small>';
+      } else store.save();
+    }
     if (ok) {
       correct++;
       drawProgress();
-      if (kind === 'phrase') recordPhraseBuild(store.state, L().id, word.w);
       if (!mastery && q !== 'cards' && !word.phrase && !word.group) G.markTrained(word.w, kind, q);
       G.addXp(xp);
     }

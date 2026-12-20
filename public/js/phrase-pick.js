@@ -29,7 +29,7 @@ export const PHRASE_ROUND_SIZE = 15;
 
 // Подбор фраз из окна уровня, от простых к сложным. Одно- и двухсловные фразы
 // используем, только если более длинных не хватает на весь раунд.
-export function pickPhrases(list, level, n = PHRASE_ROUND_SIZE, rnd = Math.random) {
+export function pickPhrases(list, level, n = PHRASE_ROUND_SIZE, rnd = Math.random, lastSeen = () => 0) {
   const [lo, hi] = lengthWindow(level);
   const len = p => phraseTokens(p.en).length;
   const unique = new Map();
@@ -45,7 +45,8 @@ export function pickPhrases(list, level, n = PHRASE_ROUND_SIZE, rnd = Math.rando
     const l = len(p), d = l < lo ? lo - l : l > hi ? (l - hi) * 1.5 : 0;
     return rnd() + d * 0.6 - (l >= (lo + hi) / 2 && d === 0 ? 0.25 : 0);
   };
-  return pool.map(p => ({ p, s: score(p) })).sort((a, b) => a.s - b.s).slice(0, n)
+  return pool.map(p => ({ p, s: score(p), seen: lastSeen(p.en) }))
+    .sort((a, b) => a.seen - b.seen || a.s - b.s).slice(0, n)
     .map(x => x.p).sort((a, b) => len(a) - len(b));
 }
 

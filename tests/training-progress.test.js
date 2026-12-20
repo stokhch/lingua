@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { sanitizeState } from '../security.js';
 import { canPracticeWord, completedPracticeModes, countPracticeAnswer, restoreCompletedWords } from '../public/js/word-practice.js';
 import { withTrainingReplay } from '../public/js/views/training-replay.js';
-import { phraseBuildComplete, recordPhraseBuild } from '../public/js/phrase-builds.js';
+import { lastPhraseAttempt, phraseBuildComplete, recordPhraseAttempt, recordPhraseBuild } from '../public/js/phrase-builds.js';
 
 const stub = new Proxy(function () {}, { get: (_, k) => k === Symbol.toPrimitive ? () => '' : stub, apply: () => stub, set: () => true });
 globalThis.window ||= stub;
@@ -138,6 +138,26 @@ test('Две верные сборки исключают фразу из кон
   assert.equal(phraseBuildComplete(store.state, 'de', phrase.en), false);
   assert.equal(extraPlan('phrase'), null);
   assert.equal(extraPlan('dict').steps[0].word.w, phrase.en);
+});
+
+test('Следующий раунд подбирает новые фразы после верных и неверных сборок', () => {
+  setWords([]);
+  const lang = LANGS.en;
+  const first = extraPlan('phrase').steps.map(({ word }) => word.w);
+  first.forEach((phrase, index) => {
+    recordPhraseAttempt(store.state, lang.id, phrase, 1000 + index);
+    if (index % 2) recordPhraseBuild(store.state, lang.id, phrase);
+  });
+  const saved = structuredClone(store.state);
+  recordPhraseAttempt(saved, lang.id, first[0], 500);
+  sanitizeState(saved, store.state);
+  store.state = saved;
+  const second = extraPlan('phrase').steps.map(({ word }) => word.w);
+  assert.equal(first.length, 15);
+  assert.equal(second.length, 15);
+  assert.ok(second.every(phrase => !first.includes(phrase)));
+  assert.equal(lastPhraseAttempt(store.state, lang.id, first[0]), 1000);
+  assert.equal(lastPhraseAttempt(store.state, 'de', first[0]), 0);
 });
 
 test('Меню отключает карточки без заданий и включает их, когда появляются подходящие слова', () => {

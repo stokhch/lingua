@@ -11,7 +11,7 @@ import { fanfare } from '../sfx.js';
 import { ACTIVE_WORD_LIMIT, canPracticeWord, MODE_LIMIT, practiceQuestions, practicedKinds, TRAINING_WORD_TARGET } from '../word-practice.js';
 import { myLevel } from './placement.js';
 import { PHRASE_ROUND_SIZE, pickPhrases, pickDecoys, decoyCount, phraseTokens, tileCase } from '../phrase-pick.js';
-import { phraseBuildComplete } from '../phrase-builds.js';
+import { lastPhraseAttempt, phraseBuildComplete } from '../phrase-builds.js';
 import { buildCorpus, buildAnswerCorpus, bilingualExamples, indexCorpus, findContext, pickExample, exampleWindow, exampleLevelFor, answerExample, answerExampleTranslation, gapParts, pickDistractors, letterHint, basicWords, wordParts } from '../ctx-pick.js';
 
 export const EXTRA_INFO = {
@@ -87,8 +87,10 @@ export function extraPlan(kind) {
   if (kind === 'phrase' || kind === 'dict') {
     const fresh = G.freshPhrases();
     if (!fresh.length) return null;
+    const state = store.state, lang = L().id;
     const phrases = kind === 'phrase'
-      ? pickPhrases(fresh.filter(p => !phraseBuildComplete(store.state, L().id, p.en)), myLevel())
+      ? pickPhrases(fresh.filter(p => !phraseBuildComplete(state, lang, p.en)), myLevel(),
+        PHRASE_ROUND_SIZE, Math.random, phrase => lastPhraseAttempt(state, lang, phrase))
       : shuffle(fresh).slice(0, 6);
     return phrases.length ? { practice: false, steps: phrases.map(p => ({ word: { w: p.en, t: p.ru, phrase: true }, q: kind })) } : null;
   }
