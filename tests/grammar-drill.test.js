@@ -68,6 +68,22 @@ test('«Фраза по правилу»: слова верной фразы и 
   assert.equal(D.makeItem(lesson, { type: 'choice', q: 'кёз → кёз___', options: ['ла', 'ле'], a: 'ле' }, 'build'), null);
 });
 
+test('Немецкая «Фраза по правилу» засчитывает отмеченные варианты порядка слов', () => {
+  const lesson = DE.find(l => l.id === 'de-word-order');
+  const item = D.makeItem(lesson, lesson.exercises[0], 'build', { rnd: seq(0) });
+  assert.equal(D.matchBuiltPhrase(item, 'Heute gehe ich ins Kino.', deLower), 'Heute gehe ich ins Kino.');
+  assert.equal(D.matchBuiltPhrase(item, 'ich gehe Heute ins Kino', deLower), 'Ich gehe heute ins Kino.');
+  assert.equal(D.matchBuiltPhrase(item, 'Heute ich gehe ins Kino', deLower), undefined);
+  const tokens = s => deLower(s).replace(/[^\p{L}\p{N}\s]/gu, '').trim().split(/\s+/).sort();
+  for (const l of DE) for (const ex of l.exercises.filter(x => x.buildAnswers)) {
+    const built = D.makeItem(l, ex, 'build');
+    for (const answer of ex.buildAnswers) {
+      assert.deepEqual(tokens(answer), tokens(built.right), answer);
+      assert.equal(D.matchBuiltPhrase(built, answer, deLower), answer);
+    }
+  }
+});
+
 test('«Найди ошибку»: верная или неверная форма на месте пропуска', () => {
   const lesson = { id: 'x', title: 'X', exercises: [] };
   const ex = { type: 'choice', q: 'They ___ at the museum.', options: ['is', 'are', 'am'], a: 'are' };

@@ -8,6 +8,7 @@ const END = /[.!?؟…]+$/u;
 // Слова фразы без знаков препинания: запятая на плитке подсказывала бы порядок
 export const phraseTokens = text => String(text).replace(END, '').split(/\s+/)
   .map(t => t.replace(/^[^\p{L}\p{M}\p{N}'’¿¡-]+|[^\p{L}\p{M}\p{N}'’-]+$/gu, '').replace(/^[¿¡]/u, '')).filter(Boolean);
+export const phraseKey = text => phraseTokens(text).join(' ').toLowerCase().replace(/’/g, "'").normalize('NFC');
 
 const low = s => s.toLocaleLowerCase();
 // ключ для сравнения обманок с ответом: без регистра и огласовок/диакритики (арабские مِنْ и مَنْ — одна плитка)
@@ -33,7 +34,7 @@ export function pickPhrases(list, level, n = PHRASE_ROUND_SIZE, rnd = Math.rando
   const len = p => phraseTokens(p.en).length;
   const unique = new Map();
   for (const p of list) {
-    const key = low(phraseTokens(p.en).join(' ')).normalize('NFC');
+    const key = phraseKey(p.en);
     if (key && !unique.has(key)) unique.set(key, p);
   }
   const distinct = [...unique.values()];

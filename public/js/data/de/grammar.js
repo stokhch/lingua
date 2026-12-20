@@ -235,12 +235,12 @@ ${DE_ALPHABET_TABLE}
 <p>Если основа на <b>-t, -d</b>, перед окончанием вставляется <b>e</b>: <i>du arbeit<b>e</b>st, er arbeit<b>e</b>t</i>.</p>
 <p>У многих сильных глаголов в формах <b>du</b> и <b>er</b> меняется гласная: <i>fahren → du f<b>ä</b>hrst, er f<b>ä</b>hrt</i>; <i>sprechen → du spr<b>i</b>chst, er spr<b>i</b>cht</i>; <i>lesen → er l<b>ie</b>st</i>; <i>essen → er <b>i</b>sst</i>.</p>`,
         exercises: [
-          { type: 'choice', q: 'Ich ___ in München. (wohnen)', options: ['wohne', 'wohnst', 'wohnt'], a: 'wohne' },
+          { type: 'choice', q: 'Ich ___ in München. (wohnen)', options: ['wohne', 'wohnst', 'wohnt'], a: 'wohne', buildAnswers: ['In München wohne ich.'] },
           { type: 'choice', q: 'Du ___ Deutsch. (lernen)', options: ['lernst', 'lernt', 'lerne'], a: 'lernst' },
           { type: 'choice', q: 'Er ___ im Büro. (arbeiten)', options: ['arbeitet', 'arbeit', 'arbeitst'], a: 'arbeitet' },
-          { type: 'choice', q: 'Wir ___ Fußball. (spielen)', options: ['spielen', 'spielt', 'spielst'], a: 'spielen' },
+          { type: 'choice', q: 'Wir ___ Fußball. (spielen)', options: ['spielen', 'spielt', 'spielst'], a: 'spielen', buildAnswers: ['Fußball spielen wir.'] },
           { type: 'choice', q: 'Sie ___ gern Bücher. (lesen, она)', options: ['liest', 'lest', 'lesen'], a: 'liest' },
-          { type: 'choice', q: 'Er ___ mit dem Zug. (fahren)', options: ['fährt', 'fahrt', 'fahren'], a: 'fährt' },
+          { type: 'choice', q: 'Er ___ mit dem Zug. (fahren)', options: ['fährt', 'fahrt', 'fahren'], a: 'fährt', buildAnswers: ['Mit dem Zug fährt er.'] },
           { type: 'input', q: 'Du ___ sehr gut Deutsch. (sprechen)', a: 'sprichst' },
           { type: 'input', q: 'Ihr ___ zu viel. (arbeiten)', a: 'arbeitet' }
         ]
@@ -252,10 +252,10 @@ ${DE_ALPHABET_TABLE}
 <p>Вопрос с вопросительным словом: слово + глагол + подлежащее: <i>Wo <b>wohnst</b> du? Was <b>machst</b> du?</i></p>
 <p>Вопрос «да/нет» начинается с глагола: <i><b>Wohnst</b> du in Berlin? <b>Hast</b> du Zeit?</i> Ответ: <i>Ja</i> или <i>Nein</i>; на отрицательный вопрос «да» — <b>doch</b>.</p>`,
         exercises: [
-          { type: 'choice', q: 'Heute ___ ich ins Kino.', options: ['gehe', 'ich gehe', 'gehen'], a: 'gehe' },
+          { type: 'choice', q: 'Heute ___ ich ins Kino.', options: ['gehe', 'ich gehe', 'gehen'], a: 'gehe', buildAnswers: ['Ich gehe heute ins Kino.', 'Ins Kino gehe ich heute.'] },
           { type: 'choice', q: 'Wo ___ du?', options: ['wohnst', 'du wohnst', 'wohnen'], a: 'wohnst' },
           { type: 'choice', q: '___ du Zeit? — Ja, ich habe Zeit.', options: ['Hast', 'Habe', 'Hat'], a: 'Hast' },
-          { type: 'choice', q: 'Am Abend ___ wir Freunde.', options: ['treffen', 'trefft', 'treffe'], a: 'treffen' },
+          { type: 'choice', q: 'Am Abend ___ wir Freunde.', options: ['treffen', 'trefft', 'treffe'], a: 'treffen', buildAnswers: ['Wir treffen am Abend Freunde.', 'Wir treffen Freunde am Abend.'] },
           { type: 'choice', q: '___ machst du am Wochenende?', options: ['Was', 'Wer', 'Wo'], a: 'Was' },
           { type: 'choice', q: '___ kommt der Bus? — Um acht Uhr.', options: ['Wann', 'Wo', 'Wie'], a: 'Wann' }
         ]
@@ -269,7 +269,7 @@ ${DE_ALPHABET_TABLE}
           { type: 'choice', q: 'Ich habe ___ Zeit.', options: ['keine', 'nicht', 'kein'], a: 'keine' },
           { type: 'choice', q: 'Das Hotel ist ___ teuer.', options: ['nicht', 'kein', 'keine'], a: 'nicht' },
           { type: 'choice', q: 'Er hat ___ Auto.', options: ['kein', 'keine', 'nicht'], a: 'kein' },
-          { type: 'choice', q: 'Wir kommen heute ___.', options: ['nicht', 'kein', 'keinen'], a: 'nicht' },
+          { type: 'choice', q: 'Wir kommen heute ___.', options: ['nicht', 'kein', 'keinen'], a: 'nicht', buildAnswers: ['Heute kommen wir nicht.'] },
           { type: 'choice', q: 'Ich habe ___ Bruder.', options: ['keinen', 'kein', 'nicht'], a: 'keinen' },
           { type: 'choice', q: 'Das ist ___ mein Koffer.', options: ['nicht', 'kein', 'keine'], a: 'nicht' }
         ]
@@ -305,7 +305,7 @@ ${DE_ALPHABET_TABLE}
 <p>Женский, средний род и множественное число не меняются: <i>Ich sehe die Frau, das Kind, die Kinder.</i></p>
 <p>Местоимения: <i>ich → <b>mich</b>, du → <b>dich</b>, er → <b>ihn</b>, wir → <b>uns</b>, ihr → <b>euch</b></i>. Аккузатив нужен после <i>haben, kaufen, sehen, brauchen, möchten</i>, а также после предлогов <b>für, ohne, durch, gegen, um</b>.</p>`,
         exercises: [
-          { type: 'choice', q: 'Ich trinke ___ Kaffee.', options: ['den', 'der', 'dem'], a: 'den' },
+          { type: 'choice', q: 'Ich trinke ___ Kaffee.', options: ['den', 'der', 'dem'], a: 'den', buildAnswers: ['Den Kaffee trinke ich.'] },
           { type: 'choice', q: 'Wir kaufen ___ Tisch.', options: ['einen', 'ein', 'eine'], a: 'einen' },
           { type: 'choice', q: 'Sie sieht ___ Kind.', options: ['das', 'den', 'dem'], a: 'das' },
           { type: 'choice', q: 'Ich brauche ___ Koffer.', options: ['keinen', 'kein', 'keine'], a: 'keinen' },
@@ -324,7 +324,7 @@ ${DE_ALPHABET_TABLE}
 <p>Слияния: <b>zu dem = zum</b>, <b>zu der = zur</b>, <b>bei dem = beim</b>, <b>von dem = vom</b>, <b>in dem = im</b>: <i>zum Bahnhof, zur Arbeit, beim Arzt, im Park</i>.</p>
 <p>Местоимения: <i>mir, dir, ihm, ihr, uns, euch, ihnen</i>: <i>Das gefällt <b>mir</b>. Kannst du <b>mir</b> helfen?</i></p>`,
         exercises: [
-          { type: 'choice', q: 'Ich fahre mit ___ Bus.', options: ['dem', 'den', 'der'], a: 'dem' },
+          { type: 'choice', q: 'Ich fahre mit ___ Bus.', options: ['dem', 'den', 'der'], a: 'dem', buildAnswers: ['Mit dem Bus fahre ich.'] },
           { type: 'choice', q: 'Er wohnt bei ___ Mutter.', options: ['seiner', 'seine', 'seinen'], a: 'seiner' },
           { type: 'choice', q: 'Wir gehen ___ Arzt.', options: ['zum', 'zur', 'zu'], a: 'zum' },
           { type: 'choice', q: 'Sie fährt ___ Arbeit.', options: ['zur', 'zum', 'zu dem'], a: 'zur' },
@@ -339,12 +339,12 @@ ${DE_ALPHABET_TABLE}
 <p>В единственном числе у них особые формы, а у <b>ich</b> и <b>er</b> они совпадают и без окончания: <i>ich <b>kann</b>, du <b>kannst</b>, er <b>kann</b></i>; <i>ich <b>muss</b>, ich <b>will</b>, ich <b>darf</b>, ich <b>möchte</b></i>.</p>
 <p>Рамка: модальный глагол на втором месте, а смысловой — в инфинитиве <b>в конце</b>: <i>Ich <b>kann</b> gut <b>schwimmen</b>. Wir <b>müssen</b> heute <b>arbeiten</b>. <b>Darf</b> ich hier <b>sitzen</b>?</i></p>`,
         exercises: [
-          { type: 'choice', q: 'Ich ___ gut schwimmen.', options: ['kann', 'kannst', 'können'], a: 'kann' },
+          { type: 'choice', q: 'Ich ___ gut schwimmen.', options: ['kann', 'kannst', 'können'], a: 'kann', buildAnswers: ['Gut schwimmen kann ich.'] },
           { type: 'choice', q: 'Du ___ mehr Wasser trinken.', options: ['musst', 'muss', 'müssen'], a: 'musst' },
           { type: 'choice', q: '___ ich hier sitzen?', options: ['Darf', 'Darfst', 'Dürfen'], a: 'Darf' },
           { type: 'choice', q: 'Er ___ ein Auto kaufen.', options: ['will', 'willst', 'wollen'], a: 'will' },
           { type: 'choice', q: 'Ich ___ einen Kaffee, bitte.', options: ['möchte', 'möchtest', 'möchten'], a: 'möchte' },
-          { type: 'choice', q: 'Wir müssen heute lange ___.', options: ['arbeiten', 'arbeitet', 'gearbeitet'], a: 'arbeiten' },
+          { type: 'choice', q: 'Wir müssen heute lange ___.', options: ['arbeiten', 'arbeitet', 'gearbeitet'], a: 'arbeiten', buildAnswers: ['Heute müssen wir lange arbeiten.'] },
           { type: 'input', q: 'Kannst du Deutsch ___? (sprechen)', a: 'sprechen' }
         ]
       },
@@ -355,12 +355,12 @@ ${DE_ALPHABET_TABLE}
 <p>Ударение падает на приставку: <i><b>an</b>rufen, <b>ein</b>kaufen</i>. С модальным глаголом приставка не отделяется: <i>Ich muss früh <b>aufstehen</b>.</i></p>
 <p>Неотделяемые приставки <b>be-, ver-, er-, ge-, ent-</b> всегда остаются на месте: <i>Ich <b>besuche</b> meine Oma. Ich <b>verstehe</b> das.</i></p>`,
         exercises: [
-          { type: 'choice', q: 'Ich stehe jeden Tag um sechs Uhr ___.', options: ['auf', 'an', 'ein'], a: 'auf' },
-          { type: 'choice', q: 'Wir kaufen am Samstag ___.', options: ['ein', 'auf', 'mit'], a: 'ein' },
-          { type: 'choice', q: 'Er ___ abends fern.', options: ['sieht', 'fernsieht', 'sehen'], a: 'sieht' },
-          { type: 'choice', q: 'Ich rufe dich morgen ___.', options: ['an', 'auf', 'aus'], a: 'an' },
+          { type: 'choice', q: 'Ich stehe jeden Tag um sechs Uhr ___.', options: ['auf', 'an', 'ein'], a: 'auf', buildAnswers: ['Jeden Tag stehe ich um sechs Uhr auf.', 'Um sechs Uhr stehe ich jeden Tag auf.'] },
+          { type: 'choice', q: 'Wir kaufen am Samstag ___.', options: ['ein', 'auf', 'mit'], a: 'ein', buildAnswers: ['Am Samstag kaufen wir ein.'] },
+          { type: 'choice', q: 'Er ___ abends fern.', options: ['sieht', 'fernsieht', 'sehen'], a: 'sieht', buildAnswers: ['Abends sieht er fern.'] },
+          { type: 'choice', q: 'Ich rufe dich morgen ___.', options: ['an', 'auf', 'aus'], a: 'an', buildAnswers: ['Morgen rufe ich dich an.'] },
           { type: 'choice', q: 'Kommst du ins Kino ___?', options: ['mit', 'an', 'zu'], a: 'mit' },
-          { type: 'choice', q: 'Morgen muss ich früh ___.', options: ['aufstehen', 'stehe auf', 'stehen auf'], a: 'aufstehen' },
+          { type: 'choice', q: 'Morgen muss ich früh ___.', options: ['aufstehen', 'stehe auf', 'stehen auf'], a: 'aufstehen', buildAnswers: ['Ich muss morgen früh aufstehen.'] },
           { type: 'choice', q: 'Ich ___ meine Oma. (besuchen)', options: ['besuche', 'suche be', 'be suche'], a: 'besuche' }
         ]
       }
@@ -396,8 +396,8 @@ ${DE_ALPHABET_TABLE}
           { type: 'choice', q: '___ Sie bitte Platz! (nehmen)', options: ['Nehmen', 'Nimm', 'Nehmt'], a: 'Nehmen' },
           { type: 'choice', q: 'Kinder, ___ das Fenster zu! (machen)', options: ['macht', 'mach', 'machen'], a: 'macht' },
           { type: 'choice', q: '___ ruhig, bitte! (du, sein)', options: ['Sei', 'Bist', 'Seid'], a: 'Sei' },
-          { type: 'choice', q: 'Steh bitte früh ___!', options: ['auf', 'an', 'aus'], a: 'auf' },
-          { type: 'choice', q: '___ mir bitte das Buch! (du, geben)', options: ['Gib', 'Geb', 'Gibst'], a: 'Gib' },
+          { type: 'choice', q: 'Steh bitte früh ___!', options: ['auf', 'an', 'aus'], a: 'auf', buildAnswers: ['Bitte steh früh auf!'] },
+          { type: 'choice', q: '___ mir bitte das Buch! (du, geben)', options: ['Gib', 'Geb', 'Gibst'], a: 'Gib', buildAnswers: ['Bitte gib mir das Buch!', 'Gib mir das Buch bitte!'] },
           { type: 'input', q: '___ mich morgen an! (du, rufen)', a: 'ruf/rufe' }
         ]
       },
@@ -410,13 +410,13 @@ ${DE_ALPHABET_TABLE}
 <li><b>im</b> + месяц, время года: <i>im Juli, im Winter</i></li>
 <li><b>von … bis</b>: <i>von neun bis fünf</i>; <b>seit</b> — с какого-то времени и до сих пор: <i>seit einem Jahr</i></li></ul>`,
         exercises: [
-          { type: 'choice', q: 'Der Kurs beginnt ___ neun Uhr.', options: ['um', 'am', 'im'], a: 'um' },
-          { type: 'choice', q: '___ Montag gehe ich zum Arzt.', options: ['Am', 'Um', 'Im'], a: 'Am' },
-          { type: 'choice', q: '___ Sommer fahren wir ans Meer.', options: ['Im', 'Am', 'Um'], a: 'Im' },
+          { type: 'choice', q: 'Der Kurs beginnt ___ neun Uhr.', options: ['um', 'am', 'im'], a: 'um', buildAnswers: ['Um neun Uhr beginnt der Kurs.'] },
+          { type: 'choice', q: '___ Montag gehe ich zum Arzt.', options: ['Am', 'Um', 'Im'], a: 'Am', buildAnswers: ['Ich gehe am Montag zum Arzt.'] },
+          { type: 'choice', q: '___ Sommer fahren wir ans Meer.', options: ['Im', 'Am', 'Um'], a: 'Im', buildAnswers: ['Wir fahren im Sommer ans Meer.'] },
           { type: 'choice', q: 'Es ist ___ acht. (7:30)', options: ['halb', 'Viertel', 'nach'], a: 'halb' },
-          { type: 'choice', q: 'Ich arbeite von neun ___ fünf.', options: ['bis', 'um', 'nach'], a: 'bis' },
-          { type: 'choice', q: 'Ich lerne ___ einem Jahr Deutsch.', options: ['seit', 'vor', 'um'], a: 'seit' },
-          { type: 'input', q: 'Wir treffen uns ___ Abend. (вечером)', a: 'am' }
+          { type: 'choice', q: 'Ich arbeite von neun ___ fünf.', options: ['bis', 'um', 'nach'], a: 'bis', buildAnswers: ['Von neun bis fünf arbeite ich.'] },
+          { type: 'choice', q: 'Ich lerne ___ einem Jahr Deutsch.', options: ['seit', 'vor', 'um'], a: 'seit', buildAnswers: ['Seit einem Jahr lerne ich Deutsch.'] },
+          { type: 'input', q: 'Wir treffen uns ___ Abend. (вечером)', a: 'am', buildAnswers: ['Am Abend treffen wir uns.'] }
         ]
       }
     ]
@@ -432,14 +432,14 @@ ${DE_ALPHABET_TABLE}
 <p>С отделяемой приставкой ge- встаёт внутрь: <i>einkaufen → einge<b>kauft</b>, aufstehen → aufgestanden</i>. Без ge-: глаголы на <b>-ieren</b> и с приставками be-, ver-: <i>studiert, besucht, verstanden</i>.</p>
 <p><b>sein</b> берут глаголы движения и изменения состояния: <i>Ich <b>bin</b> nach Berlin <b>gefahren</b>. Er <b>ist</b> zu Hause <b>geblieben</b>.</i></p>`,
         exercises: [
-          { type: 'choice', q: 'Gestern ___ ich einen Film gesehen.', options: ['habe', 'bin', 'hat'], a: 'habe' },
+          { type: 'choice', q: 'Gestern ___ ich einen Film gesehen.', options: ['habe', 'bin', 'hat'], a: 'habe', buildAnswers: ['Ich habe gestern einen Film gesehen.', 'Einen Film habe ich gestern gesehen.'] },
           { type: 'choice', q: 'Wir ___ nach Wien gefahren.', options: ['sind', 'haben', 'seid'], a: 'sind' },
           { type: 'choice', q: 'Er hat viel ___. (arbeiten)', options: ['gearbeitet', 'arbeitet', 'gearbeiten'], a: 'gearbeitet' },
           { type: 'choice', q: 'Ich habe einen Brief ___. (schreiben)', options: ['geschrieben', 'geschreibt', 'schrieb'], a: 'geschrieben' },
           { type: 'choice', q: 'Sie ___ zu Hause geblieben.', options: ['ist', 'hat', 'sind'], a: 'ist' },
           { type: 'choice', q: 'Was hast du gestern ___? (machen)', options: ['gemacht', 'gemachen', 'macht'], a: 'gemacht' },
           { type: 'input', q: 'Ich habe Kaffee ___. (trinken)', a: 'getrunken' },
-          { type: 'input', q: 'Wir haben im Supermarkt ___. (einkaufen)', a: 'eingekauft' }
+          { type: 'input', q: 'Wir haben im Supermarkt ___. (einkaufen)', a: 'eingekauft', buildAnswers: ['Im Supermarkt haben wir eingekauft.'] }
         ]
       },
       {
@@ -450,7 +450,7 @@ ${DE_ALPHABET_TABLE}
 <p>Модальные: <i>ich konnte, musste, wollte, durfte</i>.</p>
 <p><i>Gestern <b>war</b> ich im Museum. Wir <b>hatten</b> keine Zeit. Ich <b>musste</b> lange warten.</i></p>`,
         exercises: [
-          { type: 'choice', q: 'Gestern ___ ich krank.', options: ['war', 'warst', 'waren'], a: 'war' },
+          { type: 'choice', q: 'Gestern ___ ich krank.', options: ['war', 'warst', 'waren'], a: 'war', buildAnswers: ['Ich war gestern krank.'] },
           { type: 'choice', q: 'Wo ___ du im Sommer?', options: ['warst', 'war', 'wart'], a: 'warst' },
           { type: 'choice', q: 'Wir ___ keine Zeit.', options: ['hatten', 'hatte', 'hattet'], a: 'hatten' },
           { type: 'choice', q: 'Er ___ einen Hund.', options: ['hatte', 'hattest', 'hatten'], a: 'hatte' },
@@ -468,7 +468,7 @@ ${DE_ALPHABET_TABLE}
         exercises: [
           { type: 'choice', q: 'Ich lerne Deutsch, weil ich in Berlin ___.', options: ['arbeiten möchte', 'möchte arbeiten', 'arbeite möchte'], a: 'arbeiten möchte' },
           { type: 'choice', q: 'Er sagt, dass er keine Zeit ___.', options: ['hat', 'haben', 'hast'], a: 'hat' },
-          { type: 'choice', q: 'Ich bleibe zu Hause, ___ ich müde bin.', options: ['weil', 'denn', 'und'], a: 'weil' },
+          { type: 'choice', q: 'Ich bleibe zu Hause, ___ ich müde bin.', options: ['weil', 'denn', 'und'], a: 'weil', buildAnswers: ['Weil ich müde bin, bleibe ich zu Hause.'] },
           { type: 'choice', q: 'Wenn das Wetter schön ist, ___ wir an den See.', options: ['fahren', 'wir fahren', 'fahrt'], a: 'fahren' },
           { type: 'choice', q: 'Ich weiß nicht, ___ er heute kommt.', options: ['ob', 'dass', 'weil'], a: 'ob' },
           { type: 'choice', q: 'Sie kommt nicht, denn sie ___ krank.', options: ['ist', 'sein', 'bin'], a: 'ist' }
@@ -500,12 +500,12 @@ ${DE_ALPHABET_TABLE}
         exercises: [
           { type: 'choice', q: 'Die Lampe steht auf ___ Tisch.', options: ['dem', 'den', 'der'], a: 'dem' },
           { type: 'choice', q: 'Ich stelle die Lampe auf ___ Tisch.', options: ['den', 'dem', 'der'], a: 'den' },
-          { type: 'choice', q: 'Wir gehen heute ___ Kino.', options: ['ins', 'im', 'in'], a: 'ins' },
+          { type: 'choice', q: 'Wir gehen heute ___ Kino.', options: ['ins', 'im', 'in'], a: 'ins', buildAnswers: ['Heute gehen wir ins Kino.'] },
           { type: 'choice', q: 'Er ist jetzt ___ Büro.', options: ['im', 'ins', 'in'], a: 'im' },
           { type: 'choice', q: 'Das Bild hängt an ___ Wand.', options: ['der', 'die', 'den'], a: 'der' },
           { type: 'choice', q: 'Ich ___ das Buch ins Regal. (кладу)', options: ['lege', 'liege', 'stehe'], a: 'lege' },
           { type: 'choice', q: 'Die Katze schläft unter ___ Bett.', options: ['dem', 'das', 'den'], a: 'dem' },
-          { type: 'input', q: 'Wir fahren am Wochenende an ___ Meer. (куда?)', a: 'das' }
+          { type: 'input', q: 'Wir fahren am Wochenende an ___ Meer. (куда?)', a: 'das', buildAnswers: ['Am Wochenende fahren wir an das Meer.'] }
         ]
       },
       {
@@ -521,7 +521,7 @@ ${DE_ALPHABET_TABLE}
           { type: 'choice', q: 'Er zieht ___ schnell an.', options: ['sich', 'ihn', 'ihm'], a: 'sich' },
           { type: 'choice', q: 'Erinnert ihr ___ an den Sommer?', options: ['euch', 'uns', 'sich'], a: 'euch' },
           { type: 'choice', q: 'Ich wasche ___ die Hände.', options: ['mir', 'mich', 'sich'], a: 'mir' },
-          { type: 'input', q: 'Setzen Sie ___ bitte! (садитесь)', a: 'sich' }
+          { type: 'input', q: 'Setzen Sie ___ bitte! (садитесь)', a: 'sich', buildAnswers: ['Bitte setzen Sie sich!'] }
         ]
       },
       {
@@ -548,9 +548,9 @@ ${DE_ALPHABET_TABLE}
 <p><b>werden</b>: <i>ich werde, du wirst, er wird, wir werden, ihr werdet, sie werden</i>.</p>
 <p>Без инфинитива <b>werden</b> значит «становиться»: <i>Ich <b>werde</b> Arzt. Es <b>wird</b> kalt.</i></p>`,
         exercises: [
-          { type: 'choice', q: 'Ich ___ dich morgen anrufen.', options: ['werde', 'wird', 'wirst'], a: 'werde' },
+          { type: 'choice', q: 'Ich ___ dich morgen anrufen.', options: ['werde', 'wird', 'wirst'], a: 'werde', buildAnswers: ['Morgen werde ich dich anrufen.'] },
           { type: 'choice', q: 'Du ___ das schaffen!', options: ['wirst', 'werdet', 'wird'], a: 'wirst' },
-          { type: 'choice', q: 'Morgen wird es ___.', options: ['regnen', 'regnet', 'geregnet'], a: 'regnen' },
+          { type: 'choice', q: 'Morgen wird es ___.', options: ['regnen', 'regnet', 'geregnet'], a: 'regnen', buildAnswers: ['Es wird morgen regnen.'] },
           { type: 'choice', q: 'Wir ___ nächstes Jahr nach Wien ziehen.', options: ['werden', 'werdet', 'wird'], a: 'werden' },
           { type: 'choice', q: 'Im Herbst ___ es früh dunkel. (становится)', options: ['wird', 'werde', 'ist werden'], a: 'wird' },
           { type: 'input', q: 'Ihr ___ viel Spaß haben! (werden)', a: 'werdet' }
@@ -665,12 +665,12 @@ ${DE_ALPHABET_TABLE}
 <p>Нереальное условие: <i>Wenn ich mehr Zeit <b>hätte</b>, <b>würde</b> ich mehr lesen.</i> Совет: <i>Du <b>solltest</b> mehr schlafen.</i> О прошлом: <i>Ich <b>hätte</b> das früher machen <b>sollen</b>.</i></p>`,
         exercises: [
           { type: 'choice', q: 'Ich ___ gern einen Tee, bitte.', options: ['hätte', 'habe gern', 'hatte'], a: 'hätte' },
-          { type: 'choice', q: '___ Sie mir bitte helfen?', options: ['Könnten', 'Können', 'Konnten'], a: 'Könnten' },
+          { type: 'choice', q: '___ Sie mir bitte helfen?', options: ['Könnten', 'Können', 'Konnten'], a: 'Könnten', buildAnswers: ['Könnten Sie mir helfen, bitte?'] },
           { type: 'choice', q: 'Wenn ich reich ___, würde ich reisen.', options: ['wäre', 'war', 'bin'], a: 'wäre' },
-          { type: 'choice', q: 'Wenn ich Zeit hätte, ___ ich dich besuchen.', options: ['würde', 'werde', 'wurde'], a: 'würde' },
+          { type: 'choice', q: 'Wenn ich Zeit hätte, ___ ich dich besuchen.', options: ['würde', 'werde', 'wurde'], a: 'würde', buildAnswers: ['Ich würde dich besuchen, wenn ich Zeit hätte.'] },
           { type: 'choice', q: 'Du ___ mehr schlafen. (совет)', options: ['solltest', 'sollst', 'sollte'], a: 'solltest' },
           { type: 'choice', q: 'Das ___ super! (было бы)', options: ['wäre', 'war', 'würde'], a: 'wäre' },
-          { type: 'input', q: 'An deiner Stelle ___ ich das nicht machen. (würde)', a: 'würde' }
+          { type: 'input', q: 'An deiner Stelle ___ ich das nicht machen. (würde)', a: 'würde', buildAnswers: ['Ich würde das an deiner Stelle nicht machen.'] }
         ]
       },
       {

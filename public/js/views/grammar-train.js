@@ -11,7 +11,7 @@ import { cheer } from '../cheer.js';
 import { resultBlock, markStart, say } from '../pimfx.js';
 import { rightAnswer } from '../fx.js';
 import { markHard } from '../look-alike.js';
-import { hardTag } from './train.js';
+import { hardTag, trainingCard } from './train.js';
 import { withTrainingReplay } from './training-replay.js';
 
 export const GRAMMAR_TRAIN = {
@@ -44,7 +44,8 @@ export function grammarCardEntries(includeMix = false) {
   if (includeMix) kinds.push('mix');
   return kinds.map(k => {
     const info = GRAMMAR_TRAIN[k];
-    return [`g-${k}`, `<a class="train-card g-${k}" href="#gtrain-${k}">${icon(info.ic)}<b>${info.title}</b><span>${info.desc}</span>${label(k)}</a>`];
+    const href = k === 'review' && !due ? null : `#gtrain-${k}`;
+    return [`g-${k}`, trainingCard(`g-${k}`, info, label(k), href)];
   });
 }
 
@@ -53,7 +54,6 @@ export function grammarCards() {
 }
 
 const norm = s => lower(s).replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
-const normPhrase = s => lower(s).replace(/[’`]/g, "'").replace(/[^\p{L}\p{N}' ]/gu, ' ').replace(/\s+/g, ' ').trim();
 const ctxLine = it => [it.ctx, ...(it.hints || [])].filter(Boolean).length
   ? `<p class="g-ctx">${esc([it.ctx, ...(it.hints || []).map(h => `(${h})`)].filter(Boolean).join(' '))}</p>` : '';
 
@@ -236,7 +236,8 @@ const Q = {
     $('#check', stage).onclick = () => {
       stage.dataset.done = 1;
       $('#check', stage).disabled = true; $('#clear', stage).disabled = true;
-      answer(normPhrase(picked.map(k => all[k]).join(' ')) === normPhrase(it.words.join(' ')), it.right);
+      const matched = D.matchBuiltPhrase(it, picked.map(k => all[k]).join(' '), lower);
+      answer(!!matched, matched || it.right);
     };
     draw();
   }

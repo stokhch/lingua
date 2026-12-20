@@ -30,6 +30,13 @@ export const fill = (sent, v) => (v === '—' ? sent.replace(/___\s*/, '').repla
 const splitEnd = s => { const end = (s.match(/[.!?…;]+$/) || [''])[0]; return { body: s.slice(0, s.length - end.length).trim(), end }; };
 const words = s => splitEnd(s).body.split(/\s+/).filter(Boolean);
 
+export function matchBuiltPhrase(item, text, lower = value => value.toLowerCase()) {
+  const normalize = value => lower(value.normalize('NFC')).replace(/[’`]/g, "'")
+    .replace(/[^\p{L}\p{N}' ]/gu, ' ').replace(/\s+/g, ' ').trim();
+  const answer = normalize(text);
+  return item.answers.find(solution => normalize(solution) === answer);
+}
+
 // В предложении есть буквы изучаемого языка (а не одно русское пояснение)
 function inLang(sent, letters) {
   if (!letters) return true;
@@ -68,6 +75,7 @@ export function makeItem(lesson, exercise, kind, { rnd = Math.random, letters, k
   if (kind === 'build') {
     const target = words(right);
     if (target.length < 3 || target.length > 10) return null;
+    const answers = [...new Set([...ex.a.split('/').map(v => fill(p.sent, v.trim())), ...(ex.buildAnswers || [])])];
     // лишние плитки — слова из неверного варианта: собрать фразу можно, только зная правило
     const extra = [];
     if (wrongs.length) {
@@ -80,7 +88,7 @@ export function makeItem(lesson, exercise, kind, { rnd = Math.random, letters, k
       const h = p.hints.find(x => /^\S+$/.test(x) && (!letters || new RegExp(`^[${letters}'’-]+$`).test(x)));
       if (h && !target.includes(h)) extra.push(h);
     }
-    return { ...base, words: target, end: splitEnd(right).end, extra: extra.filter(w => !known?.(w)).slice(0, 2), ctx: p.ctx, hints: p.hints, right };
+    return { ...base, words: target, end: splitEnd(right).end, extra: extra.filter(w => !known?.(w)).slice(0, 2), ctx: p.ctx, hints: p.hints, right, answers };
   }
   return null;
 }

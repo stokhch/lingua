@@ -10,7 +10,7 @@ function legacyFixture() {
     users: {
       a: { id: 'a', email: 'a@example.test', name: 'Аня', password: 'legacy-hash', createdAt: 12,
         state: {
-          xp: 1, cards: [{ text: 'Wörter' }],
+          xp: 1, cards: [{ text: 'Wörter' }], phraseBuilds: { 'de:wie geht es ihnen': ['first', 'second'] },
           words: { apfel: { w: 'apfel', t: 'яблоко', masteryCheck: { at: 1_700_000_000_000 } } },
           byLang: { en: { words: { cat: { w: 'cat', t: 'кот', masteryCheck: { at: 1_700_000_000_000, retry: true } } } } }
         }, friends: ['b'], blocked: [], unknown: { flag: true } },
