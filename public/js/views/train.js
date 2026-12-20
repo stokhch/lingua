@@ -243,7 +243,7 @@ function renderTrainingRound(main, kind, replay) {
   const results = [];
   let questionCount = steps.filter(step => step.q !== 'intro').length;
   const pairCount = timeLimit ? steps.reduce((sum, step) => sum + step.word.group.length, 0) : 0;
-  let i = 0, correct = 0, timer, countdown, matchedPairs = 0, finished = false;
+  let i = 0, correct = 0, timer, countdown, matchedPairs = 0, finished = false, answered = false;
   main.innerHTML = `
   <section class="band narrow trainer">
     <div class="train-top"><a class="back" href="${back}">${icon('x')} <span>Закончить</span></a><b>${info.title}</b><span class="count" id="cnt" aria-live="polite">0 / ${questionCount} верно</span></div>
@@ -269,11 +269,12 @@ function renderTrainingRound(main, kind, replay) {
 
   let streak = 0, oopsSaid = false; // Кирпи говорит не на каждый ответ: на каждом 5-м верном подряд и один раз после ошибки
   const answer = (word, ok, extra = '') => {
-    if (finished || !stage.isConnected) return;
+    if (finished || answered || !stage.isConnected) return;
+    answered = true;
     results.push({ word, ok });
     G.recordAnswer(ok);
     const step = steps[i], { q, mastery } = step;
-    const xp = 2 + (step.hard ? 1 : 0);
+    const xp = G.TRAINING_ANSWER_XP;
     if (mastery && G.finishMasteryCheck(word.w, mastery, ok)) {
       if (mastery === 'check' && !ok) extra += '<br><small>Потренируйте слово ещё раз в <a href="#train-tw">«Напиши слово»</a>.</small>';
       if (mastery === 'retry' && ok) extra += '<br><small>Следующая проверка в «Карточках» через сутки.</small>';
@@ -349,14 +350,13 @@ function renderTrainingRound(main, kind, replay) {
     clearTimeout(timer);
     clearInterval(countdown);
     document.removeEventListener('keydown', onKey);
-    const earned = !timedOut || matchedPairs > 0;
-    if (earned) G.finishTraining(correct, results.length, kind);
-    const bonus = 5 + (results.length >= 5 && correct === results.length ? 5 : 0);
+    const finishedRound = !timedOut || matchedPairs > 0;
+    const bonus = finishedRound ? G.finishTraining(correct, results.length, kind, timeLimit ? matchedPairs : correct) : 0;
     const progress = trail ? trailProgress() : null;
     main.innerHTML = `
     <section class="band narrow">
       <h1>${timedOut ? 'Время вышло' : timeLimit ? 'Все пары найдены!' : progress?.done ? 'Шаг пройден!' : plan.lives && !lives ? 'Сердечки закончились' : correct === results.length ? 'Без единой ошибки!' : 'Тренировка завершена'}</h1>
-      <p class="lead">${timeLimit ? `Собрано ${matchedPairs} из ${pairCount} пар` : `${correct} из ${results.length} верно`}${earned ? ` · +${bonus} XP бонус` : ''}</p>
+      <p class="lead">${timeLimit ? `Собрано ${matchedPairs} из ${pairCount} пар` : `${correct} из ${results.length} верно`}${bonus ? ` · +${bonus} XP бонус` : ''}</p>
       ${progress && !progress.done ? `<p class="muted">Засчитано ${progress.credited} из ${progress.need} слов.</p>` : ''}
       ${resultBlock()}
       <ul class="results">${results.map(r => `<li class="${r.ok ? 'ok' : 'bad'}">${icon(r.ok ? 'check' : 'x')}<b>${esc(r.word.w)}</b><span>${esc(r.word.t)}</span></li>`).join('')}</ul>
@@ -381,6 +381,7 @@ function renderTrainingRound(main, kind, replay) {
   };
 
   const show = () => {
+    answered = false;
     // У аудирования свой беззвучный вариант: написание по переводу засчитывает то же упражнение.
     if (isQuiet() && steps[i].q !== 'au') steps[i] = quietStep(steps[i]);
     const { word, q } = steps[i];
@@ -596,7 +597,7 @@ function sprint(main, replay) {
     const xp = Math.round(score / 20);
     if (!xp) blip('timeup'); // с опытом играют фанфары addXp
     else if (total >= 5 && !wrong) fanfare('bravo');
-    G.addXp(xp, 'спринт'); G.countTraining('sprint');
+    G.addXp(xp, 'спринт'); G.countTraining('sprint', score > 0);
     main.innerHTML = `<section class="band narrow"><h1>${time > 0 ? 'Слова закончились' : 'Время вышло'}</h1><p class="lead">${score} очков · ${total} ${plural(total, 'ответ', 'ответа', 'ответов')} · +${xp} XP</p>${resultBlock()}<div class="row gap">${replay.button()}<a class="btn ghost" href="#train">Другие тренировки</a></div></section>`;
     replay.bind();
   };

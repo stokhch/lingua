@@ -4,7 +4,8 @@ import { sideScenery, postcard } from './scenery.js';
 import { store } from './store.js';
 import { DAILY_GOAL_PRESETS, normalizeDailyGoal } from './daily-goal.js';
 import { esc, $, $$, icon, mascot, toast, modal, plural, setMascotWear } from './ui.js';
-import { hush } from './speech.js';
+import { hush, praise } from './speech.js';
+import { cheerHtml, pickCheer } from './kirpi-says.js';
 import { stopTune } from './holiday-music.js';
 import { isRareBadge, rareAttrs } from './kudos.js';
 import { badgeArt } from './badge-art.js';
@@ -337,14 +338,22 @@ function watchStudyTime() {
   }, TICK_MS);
 }
 
-// Тап по ёжику на главной: Кирпи зажмуривается и поёт песенку, вокруг взлетают ноты.
-// Пока поёт — повторные нажатия не перебивают. При выключенном звуке только танцует.
-function pimSings(pic, mood) {
+// Кирпи чередует короткую реплику с двумя песенками. Повторный тап не перебивает его.
+let kirpiTaps = 0;
+function bindKirpiTap(pic, mood) {
   if (!pic) return;
   let busy = false;
   const go = () => {
     if (busy) return;
     busy = true;
+    if (kirpiTaps++ % 3 === 0) {
+      const lang = L().id, line = pickCheer('tap', lang);
+      const bubble = $('.kirpi-tap-say', pic);
+      bubble.innerHTML = cheerHtml(line, lang);
+      if (soundOn()) praise(line.t);
+      setTimeout(() => { bubble.textContent = ''; busy = false; }, 3200);
+      return;
+    }
     const svg = pic.querySelector('.mascot');
     const len = sing();
     if (!soundOn()) toast('Звук выключен — Кирпи поёт беззвучно');
@@ -396,9 +405,10 @@ function renderHome(main) {
   main.innerHTML = `${levelUpBanner()}
   <section class="hero festive-home">
     <div class="home-stars" aria-hidden="true">${HOME_STARS.map(([x, y, size, delay]) => `<i style="--star-x:${x}%;--star-y:${y}%;--star-size:${size}px;--star-delay:-${delay}s"></i>`).join('')}</div>
-    <div class="hero-pic pim-${pim.state}" role="button" tabindex="0" title="Нажмите — Кирпи споёт песенку" aria-label="Ёжик Кирпи: нажмите, чтобы он спел песенку">
+    <div class="hero-pic pim-${pim.state}" role="button" tabindex="0" title="Нажмите — Кирпи заговорит или споёт" aria-label="Ёжик Кирпи: нажмите, чтобы услышать реплику или песенку">
       <svg class="ring" viewBox="0 0 180 180" aria-hidden="true"><circle cx="90" cy="90" r="${R}" class="ring-bg"/><circle cx="90" cy="90" r="${R}" class="ring-fg" stroke-dasharray="${CIRC}" stroke-dashoffset="${CIRC * (1 - goalPct / 100)}"/></svg>
       ${mascot(mood, 150)}${pim.state === 'hungry' || pim.state === 'starving' ? '<span class="rumble" aria-hidden="true">урр…</span>' : ''}
+      <span class="kirpi-tap-say" role="status"></span>
     </div>
     <div class="hero-text">
       <h1>${tx > 0 || pim.state === 'starving' ? pim.title : 'Привет, ' + esc(s.name) + '!'}</h1>
@@ -440,7 +450,7 @@ function renderHome(main) {
   </section>`;
   $('#home-lang').onclick = pickLang;
   bindLevelUp(main, () => renderHome(main));
-  pimSings($('.hero-pic'), mood);
+  bindKirpiTap($('.hero-pic'), mood);
   renderHolidayCard($('#home-holiday', main));
   bindGiftOffer(main, () => renderHome(main), () => openShop({ onChange: () => renderHome(main) }));
   $('#buy-apple') && ($('#buy-apple').onclick = () => {

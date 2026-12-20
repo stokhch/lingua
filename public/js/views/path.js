@@ -3,7 +3,7 @@ import { store } from '../store.js';
 import { esc, $, $$, icon, plural, toast, modal, mascot, setMascotWear } from '../ui.js';
 import * as G from '../game.js';
 import { L, LANGS, switchLang } from '../lang.js';
-import { buildTrail, chunkWords, isTrailPracticed, migrateChests, trailStepKey, TRAIL_DRILLS, TRAIL_STEP_EARNED, TRACKS, availableTracks, pickTrack, trackOf } from '../trail.js';
+import { buildTrail, chunkWords, isTrailPracticed, migrateChests, trailStepKey, CHEST_EVERY, TRAIL_DRILLS, TRAIL_STEP_EARNED, TRACKS, availableTracks, pickTrack, trackOf } from '../trail.js';
 import { giftCollection, giftById, giftIcon, pickGift, wearSvg, BONUS_XP, STEP_COINS, CHEST_COINS, GOLD_COINS } from '../gifts.js';
 import { giftOfferCard, bindGiftOffer } from '../gift-offer.js';
 import { openShop } from '../shop.js';
@@ -49,7 +49,7 @@ export function renderPath(main) {
     main.innerHTML = `${levelUpBanner()}
     <section class="band path-head">
       <div class="sec-head"><h1>Тропа${T ? ` ${T.label}` : ''} <span class="muted small-h">· ${esc(lang.name)}</span></h1>${viewToggle('path')}</div>
-      <p class="lead">У каждого уровня своя сказочная дорожка через джунгли: наборы слов, тексты и уроки только этого уровня. Проходите шаги, а примерно через каждые три шага ждёт сундук: яблоки и монетки для Кирпи и подарок, который можно на него надеть. Каждый третий сундук — золотой.</p>
+      <p class="lead">Примерно через каждые ${CHEST_EVERY} шагов ждёт сундук с яблоками, монетками и подарком для Кирпи. Золотые сундуки встречаются реже. Некоторые подарки можно найти только в сундуках Тропы.</p>
       ${tracks.length > 1 ? `<div class="track-pick" role="tablist" aria-label="Тропа по уровню">${tracks.map(id => { const t = TRACKS.find(x => x.id === id); return `<button role="tab" class="chip ${id === track ? 'on' : ''}" aria-selected="${id === track}" data-track="${id}"><b>${t.label}</b> ${t.name}${id === mine ? ' · ваш уровень' : ''}</button>`; }).join('')}</div>` : ''}
       ${!placed && hasPlacement() ? `<p class="muted track-tip">Уровень пока не определён, поэтому открыта тропа для начинающих. <a href="#test">Пройдите тест или выберите уровень</a>, и Лингва откроет тропу вашего уровня.</p>` : mine && T && track !== mine && tracks.includes(mine) ? `<p class="muted track-tip">Ваш уровень ${esc(placed.level)}, а сейчас открыта тропа ${T.label}. <button class="link" data-track="${mine}">Вернуться к своей тропе</button></p>` : ''}
       <div class="path-stats">
@@ -80,7 +80,7 @@ export function renderPath(main) {
           pts.push([x, cy, it.type === 'chest' ? (it.opened || it.ready) : it.done]);
           if (it.type === 'chest') {
             const st = it.opened ? 'open' : it.ready ? 'ready' : 'locked';
-            html += `<button class="chest ${st}${it.gold ? ' gold' : ''}" style="left:${x}px;top:${cy}px" data-chest="${it.id}" aria-label="${it.gold ? 'Золотой сундук' : 'Сундук'}: ${st === 'open' ? 'открыт' : st === 'ready' ? 'можно открыть' : 'закрыт'}">${chestSvg(st, 96)}</button>`;
+            html += `<button class="chest ${st}${it.gold ? ' gold' : ''}" style="left:${x}px;top:${cy}px" data-chest="${esc(it.id)}" aria-label="${it.gold ? 'Золотой сундук' : 'Сундук'}: ${st === 'open' ? 'открыт' : st === 'ready' ? 'можно открыть' : 'закрыт'}">${chestSvg(st, 96)}</button>`;
           } else {
             const st = it.done ? 'done' : it.current ? 'current' : it.progress > 0 ? 'started' : 'todo';
             if (it.current) curPt = [x, cy];
@@ -191,7 +191,7 @@ export function renderPath(main) {
   function openChest(id, tr, el) {
     const it = tr.chapters.flatMap(ch => ch.items).find(x => x.id === id);
     if (!it) return;
-    if (it.opened) return toast('Этот сундук уже открыт');
+    if (it.opened || s.chests[id]) return toast('Этот сундук уже открыт');
     if (!it.ready) return toast(`Сундук заперт: пройдите ещё ${it.need} ${plural(it.need, 'шаг', 'шага', 'шагов')} до него`);
     s.chests[id] = Date.now();
     // подарок: ещё не полученный (в золотом — редкий); если все собраны — горсть яблок сверху
@@ -213,7 +213,7 @@ export function renderPath(main) {
       modal(`<div class="chest-modal${it.gold ? ' gold' : ''}">${chestSvg('open', 150)}${it.gift ? `<p class="chest-cheer">${cheer('chest')}</p>` : ''}<h2>${it.gold ? 'Золотой сундук открыт!' : 'Сундук открыт!'}</h2>${it.xp
         ? `<p>Внутри ${it.gold ? 'двойная корзина' : 'корзина'} яблок: <b>+${it.xp + bonus} XP</b> и <b class="coin-num">${COIN} +${coins}</b> монеток. Кирпи уже уплетает яблоки за обе щеки.</p>
           ${gift ? `<div class="gift-new${gift.rare ? ' rare' : ''}">${giftIcon(gift.id, 96)}<div><span class="muted">${gift.rare ? 'Редкий подарок' : 'Подарок для Кирпи'}</span><b>${esc(gift.name)}</b><small class="muted">Собрано ${have} из ${collection.length}</small></div></div>`
-            : '<p class="muted">Все подарки из сундуков уже собраны, поэтому в сундуке ещё горсть яблок сверху.</p>'}`
+            : '<p class="muted">В сундуке — ещё горсть яблок.</p>'}`
         : '<p>Этот участок вы прошли с помощью отметки «Уже знаю». Чтобы получить награду из сундука, отработайте нужное для шага число слов в тренировках.</p>'}
         ${nextChestBar(next, true)}
         <div class="row-btns">${gift ? `<button class="btn" data-wear="${gift.id}">Надеть на Кирпи</button><button class="btn ghost" data-close>Дальше по тропе</button>` : '<button class="btn" data-close>Дальше по тропе</button>'}</div></div>`,

@@ -30,7 +30,7 @@ export function openShop({ onChange = () => {}, note = '' } = {}) {
     const btn = kind === 'now' || kind === 'season' ? `<button class="btn small" data-buy="${g.id}"${need ? ' disabled' : ''}>Купить за ${COIN} ${p}</button>${need ? `<span class="need">Ещё ${COIN} ${p - sh.coins}</span>` : ''}`
       : kind === 'later' ? `<span class="need">Ещё ${COIN} ${p - sh.coins}</span>`
       : kind === 'mine' ? `<button class="btn small ${on ? '' : 'ghost'}" data-wear="${g.id}">${on ? 'Снять' : 'Надеть'}</button>`
-      : '<span class="need">Из золотого сундука</span>';
+      : `<span class="need">${g.rare && g.chestOnly ? 'Из золотого сундука' : 'Из сундука Тропы'}</span>`;
     const art = g.newYear
       ? `<div class="shop-outfit" data-look="${g.id}" aria-hidden="true">${mascot('happy', 108, { outfit: wearSvg(g.id), showProp: false })}</div>`
       : giftIcon(g.id, 60);
@@ -57,7 +57,8 @@ export function openShop({ onChange = () => {}, note = '' } = {}) {
       : sh.newYear.length ? '' : `<p class="shop-empty">${cheapest ? `На подарок пока не хватает: самый недорогой стоит ${COIN} ${giftPrice(cheapest)}, нужно ещё ${giftPrice(cheapest) - sh.coins} ${coinsWord(giftPrice(cheapest) - sh.coins)}.` : 'Все подарки из лавки уже у Кирпи!'}</p>`}
     ${shelf('Копим монетки', sh.later, 'later')}
     ${shelf('Подарки Кирпи', sh.mine, 'mine', 'Нажмите «Надеть», чтобы Кирпи носил подарок, или «Снять».')}
-    ${shelf('Редкие', sh.rare, 'rare', 'Их не купить: они лежат только в золотых сундуках на тропе.')}
+    ${shelf('Только из сундуков', sh.chest, 'trail-only')}
+    ${shelf('Редкие подарки', sh.rare, 'rare')}
     <p class="muted shop-hint">Где взять монетки: +${STEP_COINS} за каждый шаг тропы, +${CHEST_COINS} и больше за сундук, +1–3 за тренировку.</p>
     <div class="row-btns"><a class="btn ghost" href="#path" data-close>На тропу</a><button class="btn" data-close>Готово</button></div>
   </div>`, (m, close) => {

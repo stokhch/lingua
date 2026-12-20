@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GIFTS, giftCollection, giftPrice, purchaseGift, shopShelves, wearSvg } from '../public/js/gifts.js';
+import { GIFTS, giftCollection, giftOffer, giftPrice, pickGift, purchaseGift, shopShelves, wearSvg } from '../public/js/gifts.js';
 
 const start = Date.parse('2026-12-01T00:00:00+03:00');
 const end = Date.parse('2027-01-02T00:00:00+03:00');
@@ -11,9 +11,37 @@ test('Лавка: подарки разложены по полкам — куп
   assert.ok(sh.later.every(g => giftPrice(g) > 12));
   assert.deepEqual(sh.mine.map(g => g.id), ['leaf']);
   assert.ok(sh.rare.every(g => g.rare));
-  const all = [...sh.now, ...sh.later, ...sh.mine, ...sh.rare, ...sh.newYear].map(g => g.id).sort();
+  const all = [...sh.now, ...sh.later, ...sh.mine, ...sh.chest, ...sh.rare, ...sh.newYear].map(g => g.id).sort();
   assert.deepEqual(all, GIFTS.map(g => g.id).sort(), 'каждый подарок ровно на одной полке');
   assert.equal(shopShelves({ coins: 0 }).now.length, 0);
+});
+
+test('Шесть подарков Тропы выдаются сундуками и не предлагаются за монеты', () => {
+  const treasures = GIFTS.filter(g => g.chestOnly);
+  assert.equal(treasures.length, 6);
+  assert.equal(treasures.filter(g => g.rare).length, 2);
+  const allOthers = Object.fromEntries(GIFTS.filter(g => !g.chestOnly).map(g => [g.id, 1]));
+  const owned = { ...allOthers };
+  for (let i = 0; i < 4; i++) {
+    const gift = pickGift(owned, `regular-${i}`);
+    assert.ok(gift.chestOnly && !gift.rare);
+    owned[gift.id] = 1;
+  }
+  assert.equal(pickGift(owned, 'regular'), null);
+  for (let i = 0; i < 2; i++) {
+    const gift = pickGift(owned, `gold-${i}`, true);
+    assert.ok(gift.chestOnly && gift.rare);
+    owned[gift.id] = 1;
+  }
+  assert.equal(pickGift(owned, 'gold', true), null);
+  const state = { coins: 999, gifts: allOthers };
+  assert.equal(giftOffer(state), null);
+  for (const gift of treasures) {
+    assert.equal(giftPrice(gift), null);
+    assert.equal(purchaseGift(state, gift.id), 'unavailable');
+    assert.equal(state.coins, 999);
+    assert.ok(wearSvg(gift.id));
+  }
 });
 
 test('«Новый год»: цены и даты отдельной полки лавки', () => {

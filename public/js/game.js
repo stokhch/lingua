@@ -184,6 +184,8 @@ export function counts() {
 }
 
 // ---------- опыт и уровни ----------
+export const TRAINING_ANSWER_XP = 1;
+
 export function levelInfo(xp = S().xp) {
   const { level, start, need } = levelOf(xp);
   return { level, start, need, into: xp - start, pct: Math.round(((xp - start) / need) * 100) };
@@ -231,11 +233,11 @@ export function recordAnswer(ok) {
   const d = day(); d.a++; if (ok) d.c++;
 }
 // Учёт завершённой тренировки: всего, по видам и за день
-export function countTraining(kind) {
+export function countTraining(kind, hasCorrect) {
   const st = S().stats; st.trainings++;
   if (kind) { st.byType ||= {}; st.byType[kind] = (st.byType[kind] || 0) + 1; }
   day().t++;
-  planTick(String(kind || '').startsWith('g-') ? 'grammar' : 'train');
+  if (hasCorrect) planTick(String(kind || '').startsWith('g-') ? 'grammar' : 'train');
   store.save();
 }
 // Счётчик для плана на день по текущему языку: train — тренировки, grammar — уроки и тренировки правил
@@ -243,16 +245,19 @@ export function planTick(kind) {
   const s = S(), lang = s.lang || 'en';
   s.plans = { ...(s.plans || {}), [lang]: bump(s.plans?.[lang], today(), kind) };
 }
-export function finishTraining(correct, total, kind) {
-  const st = S().stats; countTraining(kind);
-  if (total >= 5 && correct === total) st.perfect++;
+export function finishTraining(correct, total, kind, earnedAnswers = correct) {
+  const st = S().stats;
+  countTraining(kind, earnedAnswers > 0);
   const perfect = total >= 5 && correct === total;
-  addXp(5 + (perfect ? 5 : 0), 'тренировка завершена');
+  if (perfect) st.perfect++;
+  const xp = Math.min(5, Math.max(0, earnedAnswers - 1)) + (perfect ? 5 : 0);
+  if (xp) addXp(xp, 'тренировка завершена');
   if (perfect) fanfare('bravo'); // без единой ошибки — Кирпи хвалит: «Молодец!», «Огонь!»…
   else if (total >= 3) setTimeout(() => kirpiSay('done'), 900); // с ошибками — подбадривает после фанфар
   addCoins(perfect ? 3 : 1);
-  const p = trainingPraise(correct, total), xp = perfect ? 10 : 5;
-  celebrate({ ...p, sub: `+${xp} XP · +${perfect ? 3 : 1} ${perfect ? 'монетки' : 'монетка'}`, xp });
+  const p = trainingPraise(correct, total);
+  celebrate({ ...p, sub: `${xp ? `+${xp} XP · ` : ''}+${perfect ? 3 : 1} ${perfect ? 'монетки' : 'монетка'}`, xp });
+  return xp;
 }
 
 // Монетки: копятся за шаги тропы, тренировки и сундуки, тратятся на подарки для Кирпи
