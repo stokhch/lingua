@@ -9,6 +9,7 @@
 import crypto from 'node:crypto';
 import net from 'node:net';
 import { restoreCompletedWords } from './public/js/word-practice.js';
+import { normalizeDailyGoal } from './public/js/daily-goal.js';
 
 // ---------- адрес посетителя ----------
 // На Render (и за любым обратным прокси при TRUST_PROXY=1) сокет видит адрес прокси, а не посетителя:
@@ -213,7 +214,8 @@ export function sanitizeState(next, prev = null, now = Date.now()) {
   }
 
   // мелкие числа и строки, которые видят другие ученики
-  for (const k of ['coins', 'goal']) if (k in next) next[k] = int(next[k], 10_000_000);
+  if ('coins' in next) next.coins = int(next.coins, 10_000_000);
+  next.goal = normalizeDailyGoal(next.goal ?? prev?.goal);
   if (plain(next.stats)) for (const k of ['answers', 'correct', 'trainings', 'perfect']) if (k in next.stats) next.stats[k] = int(next.stats[k], 100_000_000);
   if (next.lang != null && !/^[a-z]{2,3}$/.test(String(next.lang))) next.lang = 'en';
   if ('badges' in next) {

@@ -9,6 +9,20 @@ import { sanitizeState, RateLimit, clientIp, safePushEndpoint, hashToken, migrat
 
 const NOW = Date.parse('2026-12-06T12:00:00Z');
 
+test('Дневная цель по умолчанию — 200 XP, а максимум — 500 XP', () => {
+  for (const [next, prev, expected] of [
+    [{}, null, 200],
+    [{ goal: 0 }, null, 200],
+    [{ goal: 800 }, null, 500],
+    [{ goal: '500' }, null, 500],
+    [{ goal: 30 }, null, 30],
+    [{}, { goal: 50 }, 50]
+  ]) {
+    sanitizeState(next, prev, NOW);
+    assert.equal(next.goal, expected);
+  }
+});
+
 test('прогресс: числа остаются числами (HTML в рейтинге невозможен)', () => {
   const s = { xp: '<img src=x onerror=alert(1)>', streak: '<b>', bestStreak: {}, xpLog: { '2026-12-06': '<i>' }, lastActive: '<script>', lang: '"><svg>', coins: 'x',
     days: { '2026-12-06': { x: { en: '<b>', '<x>': 5 }, t: '<b>', a: 3, c: 9, r: null } }, placement: { en: { level: '<b>B1</b>' } }, badges: { 'xp-1000': '<b>', ok: 5 } };

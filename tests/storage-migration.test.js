@@ -204,6 +204,9 @@ test('PostgreSQL cutover, atomic writes, stale writers, rollback and re-migratio
     });
     assert.equal(register.status, 201);
     const { token } = await register.json();
+    const overLimit = await app.api('state', { method: 'PUT', token, data: { state: { xp: 0, goal: 501 } } });
+    assert.equal(overLimit.status, 200);
+    assert.equal((await (await app.api('state', { token })).json()).state.goal, 500);
     const progress = await app.api('state', { method: 'PUT', token, data: { state: { xp: 0, goal: 30 } } });
     assert.equal(progress.status, 200);
     await app.stop();

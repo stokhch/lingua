@@ -6,6 +6,7 @@
 import { scrubNotices } from './mt-notice.js';
 import { restoreCompletedWords } from './word-practice.js';
 import { fixKrcState } from './krc-renames.js';
+import { DEFAULT_DAILY_GOAL, normalizeDailyGoal } from './daily-goal.js';
 
 const LS_TOKEN = 'lingva.token';
 const LS_LOCAL = 'lingva.local';
@@ -21,7 +22,7 @@ const ls = {
 
 export function emptyState(name = 'Ученик') {
   return {
-    v: 1, name, goal: 50, rate: 0.9, createdAt: Date.now(), lang: 'en',
+    v: 1, name, goal: DEFAULT_DAILY_GOAL, rate: 0.9, createdAt: Date.now(), lang: 'en',
     words: {}, xp: 0, xpLog: {}, streak: 0, bestStreak: 0, lastActive: null,
     readTexts: {}, grammar: {}, materials: {}, openedTexts: {}, mySets: {}, exams: {}, stats: { answers: 0, correct: 0, trainings: 0, perfect: 0, byType: {} }, badges: {}, days: {}, chests: {}
   };
@@ -38,7 +39,7 @@ function normalize(s) {
   for (const bucket of Object.values(s?.byLang || {})) restoreCompletedWords(bucket?.words);
   fixKrcState(s); // карачаевские слова, написание которых поправил носитель (ынна → ання и др.)
   const base = emptyState(s?.name);
-  return { ...base, ...s, stats: { ...base.stats, ...(s?.stats || {}) } };
+  return { ...base, ...s, goal: normalizeDailyGoal(s?.goal), stats: { ...base.stats, ...(s?.stats || {}) } };
 }
 
 export const store = {
