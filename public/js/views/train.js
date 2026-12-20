@@ -11,7 +11,7 @@ import { focusBar, bindFocusBar } from './mysets.js';
 import { pleaBlock, resultBlock, say } from '../pimfx.js';
 import { grammarCardEntries } from './grammar-train.js';
 import { blip, fanfare, kirpiSay } from '../sfx.js';
-import { rightAnswer, praise, floatText } from '../fx.js';
+import { rightAnswer, floatText } from '../fx.js';
 import { cheer } from '../cheer.js';
 import { MIX_INFO, mixPlan, MIX_QUESTIONS } from './train-mix.js';
 import { lookAlike, setIndex, markHard, canBeHard, decoyLetters } from '../look-alike.js';
@@ -549,13 +549,13 @@ function typedCheck(stage, word, answer) {
 function sprint(main, replay) {
   const practice = wordGame('sprint'), { src } = practice;
   if (!src.length) return renderNoGameWords(main, TRAIN_INFO.sprint.title);
-  let score = 0, combo = 0, time = 60, total = 0, wrong = 0, item, truth, tick;
+  let correct = 0, combo = 0, time = 60, total = 0, item, truth, tick, finished = false;
   main.innerHTML = `
   <section class="band narrow trainer">
     <div class="train-top"><a class="back" href="#train">${icon('x')} <span>Закончить</span></a><b>Спринт</b><span class="count" id="time">60</span></div>
     <div class="sprint">
       <p class="muted center">${practice.personal ? 'Слова из вашего словаря' : 'Слова из встроенного словаря'} · стрелки ← → на клавиатуре</p>
-      <div class="score"><b id="score">0</b><span id="combo"></span></div>
+      <div class="score"><b id="score">0</b><span>XP за раунд</span><span id="combo"></span></div>
       <div class="big-word" id="sw"></div><div class="sprint-tr" id="st"></div>
       <div class="row gap center"><button class="btn bad big" id="no">← Неверно</button><button class="btn good big" id="yes">Верно →</button></div>
     </div>
@@ -572,33 +572,40 @@ function sprint(main, replay) {
     $('#sw').textContent = item.w; $('#st').textContent = shown;
   };
   const reply = said => {
-    if (time <= 0) return;
-    const ok = said === truth; total++; if (!ok) wrong++;
+    if (finished || time <= 0) return;
+    const ok = said === truth;
+    total++;
     G.recordAnswer(ok);
-    if (ok) practice.right(item);
-    const mult = c => 1 + Math.min(3, Math.floor(c / 4));
-    const up = ok && mult(combo + 1) > mult(combo);
+    if (ok) {
+      correct++;
+      practice.right(item);
+      $('#score').textContent = correct * G.TRAINING_ANSWER_XP;
+      floatText($('#score'), `+${G.TRAINING_ANSWER_XP} XP`);
+    }
     combo = ok ? combo + 1 : 0;
-    blip(up ? 'combo' : ok ? 'right' : 'wrong');
-    if (ok && combo % 10 === 0) kirpiSay('streak');
-    if (ok) score += 10 * (1 + Math.min(3, Math.floor(combo / 4)));
-    $('#score').textContent = score;
-    $('#combo').textContent = combo >= 4 ? `×${1 + Math.min(3, Math.floor(combo / 4))}` : '';
-    if (ok) floatText($('#score'), `+${10 * mult(combo)}`);
-    if (up) praise(`Множитель ×${mult(combo)}!`, { tier: 'small' });
+    const milestone = combo > 0 && combo <= 12 && combo % 4 === 0;
+    blip(milestone ? 'combo' : ok ? 'right' : 'wrong');
+    if (combo > 0 && combo % 10 === 0) kirpiSay('streak');
+    $('#combo').textContent = combo >= 4 ? `${combo} подряд` : '';
     const box = $('.sprint'); box.classList.remove('right', 'wrong'); void box.offsetWidth; box.classList.add(ok ? 'right' : 'wrong');
     nextPair();
   };
   $('#yes').onclick = () => reply(true); $('#no').onclick = () => reply(false);
-  const onKey = e => { if (e.key === 'ArrowRight') reply(true); if (e.key === 'ArrowLeft') reply(false); };
+  const onKey = e => {
+    if (e.repeat) return;
+    if (e.key === 'ArrowRight') reply(true);
+    if (e.key === 'ArrowLeft') reply(false);
+  };
   document.addEventListener('keydown', onKey);
   const finish = () => {
+    if (finished) return;
+    finished = true;
     clearInterval(tick); document.removeEventListener('keydown', onKey);
-    const xp = Math.round(score / 20);
+    const xp = correct * G.TRAINING_ANSWER_XP;
     if (!xp) blip('timeup'); // с опытом играют фанфары addXp
-    else if (total >= 5 && !wrong) fanfare('bravo');
-    G.addXp(xp, 'спринт'); G.countTraining('sprint', score > 0);
-    main.innerHTML = `<section class="band narrow"><h1>${time > 0 ? 'Слова закончились' : 'Время вышло'}</h1><p class="lead">${score} очков · ${total} ${plural(total, 'ответ', 'ответа', 'ответов')} · +${xp} XP</p>${resultBlock()}<div class="row gap">${replay.button()}<a class="btn ghost" href="#train">Другие тренировки</a></div></section>`;
+    else if (total >= 5 && correct === total) fanfare('bravo');
+    G.addXp(xp, 'спринт'); G.countTraining('sprint', correct > 0);
+    main.innerHTML = `<section class="band narrow"><h1>${time > 0 ? 'Слова закончились' : 'Время вышло'}</h1><p class="lead">${correct} из ${total} верно · +${xp} XP</p>${resultBlock()}<div class="row gap">${replay.button()}<a class="btn ghost" href="#train">Другие тренировки</a></div></section>`;
     replay.bind();
   };
   blip('go');
