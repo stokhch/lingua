@@ -12,7 +12,7 @@ const { store, emptyState } = await import('../public/js/store.js');
 await import('../public/js/views/train.js');
 const { extraPlan, trainingCardContext, wordGame } = await import('../public/js/views/train-extra.js');
 const { mixPlan } = await import('../public/js/views/train-mix.js');
-const { markKnown, markTrained, bringReviewForward, dueWords, gradeCard, wordStatus, addSetWords, setWordsToAdd, setFocus, trainWords, wordsFor, dictPairs } = await import('../public/js/game.js');
+const { markKnown, markTrained, bringReviewForward, dueWords, gradeCard, wordStatus, addSetWords, setWordsToAdd, setFocus, trainWords, wordsFor, dictPairs, finishMasteryCheck, masteryRetries } = await import('../public/js/game.js');
 const { LANGS } = await import('../public/js/lang.js');
 const { answerExample, answerExampleTranslation, basicWords, bilingualExamples, buildCorpus, exampleWindow, indexCorpus } = await import('../public/js/ctx-pick.js');
 const { buildTrail, chunkWords, isTrailPracticed, pickTrack, trackContent } = await import('../public/js/trail.js');
@@ -208,7 +208,7 @@ test('«Не помню» сохраняет отметки и назначае�
   assert.equal(isTrailPracticed(incomplete), false);
 });
 
-test('Слово изучено после двух зачётов в каждой из трёх тренировок', () => {
+test('После двух зачётов в каждой из трёх тренировок слово переходит на закрепление на сутки', () => {
   const word = { w: 'cat', t: 'кот', trained: {} };
   const now = 1000000;
   for (const [mode, questions] of [['wt', ['wt', 'wt']], ['storm', ['wt', 'recall']]]) {
@@ -220,9 +220,39 @@ test('Слово изучено после двух зачётов в каждо
   assert.equal(wordStatus(word, now), 'learning');
   assert.equal(countPracticeAnswer(word, 'co', 'co', now), true);
   assert.equal(completedPracticeModes(word), 3);
-  assert.equal(word.srs.due, now + 86400000);
+  assert.equal(wordStatus(word, now), 'mastery');
+  assert.deepEqual(word.masteryCheck, { at: now });
+  assert.equal(word.srs, undefined);
+  assert.equal(word.learnedAt, undefined);
   assert.equal(countPracticeAnswer(word, 'ctx', 'ctx', now), false);
   assert.equal(Object.keys(word.trained).filter(key => key.startsWith('pass:')).length, 6);
+});
+
+test('Ошибка при закреплении возвращает слово на написание, новая проверка доступна через сутки', () => {
+  const now = 1_700_000_000_000, day = 86_400_000;
+  const word = { w: 'cat', t: 'кот', trained: {} };
+  for (const q of ['wt', 'tw-choice', 'pairs']) for (let i = 0; i < 2; i++) countPracticeAnswer(word, q, q, now);
+  const trained = { ...word.trained };
+  setWords([word]);
+  assert.deepEqual(dueWords(now + day - 1), []);
+  assert.deepEqual(trainWords(), []);
+  assert.deepEqual(masteryRetries(), []);
+  assert.equal(finishMasteryCheck(word.w, 'check', true, now + day - 1), false);
+  assert.deepEqual(dueWords(now + day), [word]);
+  assert.equal(finishMasteryCheck(word.w, 'check', false, now + day), true);
+  assert.deepEqual(dueWords(now + 2 * day), []);
+  assert.deepEqual(masteryRetries(), [word]);
+  assert.equal(finishMasteryCheck(word.w, 'retry', false, now + day + 1), true);
+  assert.equal(word.srs, undefined);
+  assert.equal(finishMasteryCheck(word.w, 'retry', true, now + day + 2), true);
+  assert.deepEqual(masteryRetries(), []);
+  assert.equal(finishMasteryCheck(word.w, 'check', true, now + 2 * day + 1), false);
+  assert.equal(finishMasteryCheck(word.w, 'check', true, now + 2 * day + 2), true);
+  assert.equal(wordStatus(word, now + 2 * day + 2), 'learned');
+  assert.equal(word.learnedAt, now + 2 * day + 2);
+  assert.equal(word.srs.due, now + 3 * day + 2);
+  assert.deepEqual(word.trained, trained);
+  assert.equal(word.masteryCheck, undefined);
 });
 
 test('Выбор слова по переводу засчитывается отдельно от написания и выбора перевода', () => {
@@ -254,7 +284,8 @@ test('В карточках засчитывается только уверен
   assert.equal(word.srs, undefined);
   assert.equal(markTrained(word.w, 'wt'), true);
   assert.equal(markTrained(word.w, 'wt'), true);
-  assert.ok(word.srs);
+  assert.ok(word.masteryCheck);
+  assert.equal(word.srs, undefined);
 });
 
 test('Новый порог сохраняет изученные слова и учитывает старые отметки как первые ответы', () => {
@@ -267,10 +298,10 @@ test('Новый порог сохраняет изученные слова и 
   assert.equal(learned.learnedAt, 500000);
   assert.equal(legacy.srs, undefined);
   for (const [mode, q] of [['wt', 'wt'], ['tw', 'recall'], ['co', 'co']]) assert.equal(countPracticeAnswer(legacy, mode, q, 1000000), true);
-  assert.equal(legacy.srs.due, 87400000);
+  assert.deepEqual(legacy.masteryCheck, { at: 1000000 });
 });
 
-test('Синхронизация сохраняет зачёты из всех режимов и завершает слово только после третьей пары', () => {
+test('Синхронизация сохраняет зачёты из всех режимов и назначает закрепление после третьей пары', () => {
   const first = { lang: 'en', words: { cat: { w: 'cat', t: 'кот', trained: {} } } };
   const second = structuredClone(first);
   for (let i = 0; i < 2; i++) {
@@ -286,7 +317,24 @@ test('Синхронизация сохраняет зачёты из всех �
   const cat = second.words.cat;
   assert.equal(Object.keys(cat.trained).filter(key => key.startsWith('pass:')).length, 7);
   assert.equal(completedPracticeModes(cat), 3);
-  assert.equal(cat.srs.due, 87400000);
+  assert.deepEqual(cat.masteryCheck, { at: 1000000 });
+  assert.equal(cat.srs, undefined);
+});
+
+test('Синхронизация не сбрасывает закрепление устаревшей копией', () => {
+  const old = { lang: 'en', words: { cat: { w: 'cat', t: 'кот', masteryCheck: { at: 1 } } } };
+  const current = structuredClone(old);
+  current.words.cat.masteryCheck = { at: 86_400_001, retry: true };
+  const stale = structuredClone(old);
+  sanitizeState(stale, current);
+  assert.deepEqual(stale.words.cat.masteryCheck, current.words.cat.masteryCheck);
+  const completed = structuredClone(old);
+  delete completed.words.cat.masteryCheck;
+  completed.words.cat.learnedAt = 172_800_001;
+  completed.words.cat.srs = { due: 259_200_001, last: 172_800_001 };
+  sanitizeState(stale, completed);
+  assert.equal(stale.words.cat.masteryCheck, undefined);
+  assert.deepEqual(stale.words.cat.srs, completed.words.cat.srs);
 });
 
 test('У нового набора своя очередь даже при заполненной общей очереди и старом фильтре', () => {

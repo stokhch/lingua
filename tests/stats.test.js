@@ -40,7 +40,7 @@ test('Статусы слов, прочность памяти и история
     d: { w: 'd', srs: { due: t - 1000, ivl: 90 }, learnedAt: t - 40 * 86400000, added: t - 50 * 86400000 }
   };
   const c = St.wordCounts(words, t);
-  assert.deepEqual([c.new, c.learning, c.learned, c.due, c.known], [1, 1, 1, 1, 2]);
+  assert.deepEqual([c.new, c.learning, c.learned, c.due, c.trained], [1, 1, 1, 1, 2]);
   assert.deepEqual(St.strength(words), { fresh: 0, growing: 1, strong: 0, solid: 1 });
   const tl = St.wordTimeline([words], 30, now);
   assert.equal(tl.at(-1).added, 1);
@@ -56,11 +56,27 @@ test('Сводка по языку берёт данные из byLang для н
   };
   const tr = St.langSummary(state, { id: 'tr', TEXTS: [1, 2], ALL_LESSONS: [1, 2, 3] }, now);
   assert.equal(tr.current, false);
-  assert.equal(tr.counts.known, 1);
+  assert.equal(tr.counts.trained, 1);
   assert.equal(tr.textsRead, 1);
   assert.equal(tr.lessonsPassed, 1);
   assert.equal(tr.xp30, 12);
   assert.equal(St.sumDays(state.days, 7, now).a, 4);
+});
+
+test('Прогресс разделяет зачёты тренировок, закрепление и отметки «Знаю»', () => {
+  const t = now.getTime();
+  const words = {
+    sugar: St.asKnown({ w: 'sugar', t: 'сахар' }, t),
+    book: St.asKnown({ w: 'book', t: 'книга', srs: { due: t + 1 }, learnedAt: t }, t),
+    salt: { w: 'salt', t: 'соль', masteryCheck: { at: t } },
+    door: { w: 'door', t: 'дверь', srs: { due: t - 1 }, learnedAt: t }
+  };
+  const counts = St.wordCounts(words, t);
+  assert.equal(counts.marked, 2);
+  assert.equal(counts.mastery, 1);
+  assert.equal(counts.due, 1);
+  assert.equal(counts.trained, 2);
+  assert.equal(St.wordTimeline([words], 1, now)[0].learned, 2);
 });
 
 test('Старые записи дневника удаляются', () => {

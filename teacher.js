@@ -69,7 +69,7 @@ export function contestScore(s, c, now = new Date()) {
     const set = new Set(keys);
     let n = 0;
     for (const id of all ? LANGS : [c.lang]) for (const w of Object.values(langData(s, id).words)) {
-      if (w.srs && w.learnedAt > from && w.learnedAt < to && set.has(dayKey(new Date(w.learnedAt)))) n++;
+      if (w.learnedAt > from && w.learnedAt < to && set.has(dayKey(new Date(w.learnedAt)))) n++;
     }
     return n;
   }
@@ -100,7 +100,7 @@ export function studentSummary(s, now = new Date()) {
   return {
     xp: s.xp || 0, level: levelOf(s.xp || 0), week, prevWeek, streak: liveStreak(s, now), bestStreak: s.bestStreak || 0,
     active: s.lastActive || null, lang: s.lang || 'en', goal: s.goal || 50,
-    known: langs.reduce((n, l) => n + l.words.known, 0),
+    known: langs.reduce((n, l) => n + l.words.trained, 0),
     words: langs.reduce((n, l) => n + l.words.total, 0),
     due: langs.reduce((n, l) => n + l.words.due, 0),
     lessons: langs.reduce((n, l) => n + l.lessonsPassed, 0),

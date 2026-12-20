@@ -20,7 +20,7 @@ const hungry = s => s.state !== 'full' && s.state !== 'feast';
 // Куда вести, чтобы покормить: сначала карточки на повторение, потом тренировки
 export function feedHref() {
   const c = G.counts();
-  return c.due ? '#train-cards' : c.total >= 4 ? '#train' : '#sets';
+  return G.dueWords().length ? '#train-cards' : c.total >= 4 ? '#train' : '#sets';
 }
 
 // Кирпи с пузырём-репликой. actions — HTML кнопок под текстом.

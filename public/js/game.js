@@ -6,9 +6,9 @@ import { isRareBadge } from './kudos.js';
 import { badgeArt } from './badge-art.js';
 import { lower, L } from './lang.js';
 import { isRetiredMedicalEntry } from './data/krc/retired-medical.js';
-import { TRAININGS, wordStatus, phraseMastered, asKnown, unKnown, dayKey, emptyDay, pruneDays, badgeTime } from './stats.js';
+import { TRAININGS, wordStatus, wordCounts, phraseMastered, asKnown, unKnown, dayKey, emptyDay, pruneDays, badgeTime } from './stats.js';
 import { chunkWords } from './trail.js';
-import { activeWordBatch, canPracticeWord, countPracticeAnswer, knownWordMatcher } from './word-practice.js';
+import { activeWordBatch, answerMasteryCheck, canCheckMastery, canPracticeWord, countPracticeAnswer, knownWordMatcher, wordReviewAt } from './word-practice.js';
 import { textMastered } from './text-known.js';
 import { bump } from './dayplan.js';
 import { fanfare, kirpiSay } from './sfx.js';
@@ -24,7 +24,7 @@ export const today = dayKey;
 const yesterday = () => today(new Date(Date.now() - 86400000));
 
 // ---------- слова ----------
-export const STATUS_LABEL = { new: 'Новое', learning: 'Изучается', learned: 'Изучено', due: 'Пора повторить', known: 'Знаю' };
+export const STATUS_LABEL = { new: 'Новое', learning: 'Изучается', mastery: 'На закреплении', learned: 'Изучено', due: 'Пора повторить', known: 'Знаю' };
 
 export function getWord(w) {
   const entry = S().words[lower(w)];
@@ -142,7 +142,8 @@ export function wordsFor(training, question = training) {
   return trainWords().filter(w => canPracticeWord(w, training, question))
     .sort((a, b) => Number(!!a.trained?.[question]) - Number(!!b.trained?.[question]));
 }
-export const dueWords = () => trainWords().filter(w => w.srs && isDue(w.srs)).sort((a, b) => a.srs.due - b.srs.due);
+export const dueWords = (now = Date.now()) => focusedStudyWords().filter(w => wordReviewAt(w) <= now).sort((a, b) => wordReviewAt(a) - wordReviewAt(b));
+export const masteryRetries = () => focusedStudyWords().filter(w => canCheckMastery(w, 'retry'));
 
 // Ошибка в упражнении возвращает изученное слово в очередь карточек на сегодня.
 export function bringReviewForward(word, now = Date.now()) {
@@ -155,7 +156,7 @@ export function bringReviewForward(word, now = Date.now()) {
 export function markTrained(word, training, question = training) {
   const entry = getWord(word);
   if (!entry || knownForTraining()(word) || !countPracticeAnswer(entry, training, question)) return false;
-  if (entry.srs) toast(`«${entry.w}» — изучено! Повторим завтра`, 'learned');
+  if (entry.masteryCheck) toast(`«${entry.w}» на закреплении. Проверим через сутки`, 'learned');
   store.save();
   return true;
 }
@@ -168,10 +169,18 @@ export function gradeCard(word, grade, now = Date.now()) {
   store.save();
 }
 
+export function finishMasteryCheck(word, stage, ok, now = Date.now()) {
+  const entry = getWord(word);
+  if (knownForTraining()(word) || !answerMasteryCheck(entry, stage, ok, now)) return false;
+  if (stage === 'check') day().r++;
+  if (entry.srs) toast(`«${entry.w}» — изучено!`, 'learned');
+  store.save();
+  return true;
+}
+
 export function counts() {
-  const c = { total: 0, new: 0, learning: 0, learned: 0, due: 0, known: 0 };
-  for (const w of allWords()) { c.total++; c[wordStatus(w)]++; }
-  return c;
+  const { marked, ...c } = wordCounts(allWords());
+  return { ...c, known: marked };
 }
 
 // ---------- опыт и уровни ----------

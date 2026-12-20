@@ -182,7 +182,7 @@ export function renderClass(main, id) {
             <td class="num">${n0(s.known)}<span class="muted"> / ${n0(s.words)}</span>${s.due ? `<em class="due" title="Пора повторить">↻${s.due}</em>` : ''}</td>
             <td class="num">${s.lessons} ${plural(s.lessons, 'урок', 'урока', 'уроков')}</td>
             <td class="num">${s.accuracy === null ? '—' : s.accuracy + '%'}</td>
-            <td>${s.langs.map(l => `<span class="lv${l.current ? ' cur' : ''}" title="${esc(LANGS[l.id]?.name || l.id)}: ${l.words.known} слов изучено${l.current ? ' · учит сейчас' : ''}">${esc(langCode(l.id))}</span>`).join(' ')}</td>
+            <td>${s.langs.map(l => `<span class="lv${l.current ? ' cur' : ''}" title="${esc(LANGS[l.id]?.name || l.id)}: ${l.words.trained} слов изучено${l.current ? ' · учит сейчас' : ''}">${esc(langCode(l.id))}</span>`).join(' ')}</td>
             <td class="${s.active === G.today() ? 'ok' : ''}">${ago(s.active)}</td>
           </tr>`).join('')}</tbody></table></div>
           <p class="muted small">Нажмите на ученика, чтобы увидеть подробности по языкам и последние занятия.</p>`
@@ -264,7 +264,7 @@ async function showStudent(main, k, uid, back, reload) {
     <h2>По языкам</h2>
     ${s.langs.length ? `<div class="tbl-wrap"><table class="tbl by-lang"><thead><tr><th>Язык</th><th>Изучено слов</th><th>Изучается</th><th>Пора повторить</th><th>Грамматика</th><th>Тексты</th><th>XP за 7 дней</th><th>XP за 30 дней</th></tr></thead>
       <tbody>${s.langs.map(l => `<tr><td><b>${esc(LANGS[l.id]?.name || l.id)}</b>${l.current ? ' <span class="muted small">· сейчас</span>' : ''}</td>
-        <td class="num">${l.words.known}</td><td class="num">${l.words.learning + l.words.new}</td><td class="num">${l.words.due}</td>
+        <td class="num">${l.words.trained}</td><td class="num">${l.words.learning + l.words.new + l.words.mastery}</td><td class="num">${l.words.due}</td>
         <td class="num">${l.lessonsPassed} / ${LANGS[l.id]?.ALL_LESSONS?.length || '—'}</td><td class="num">${l.textsRead} / ${LANGS[l.id]?.TEXTS?.length || '—'}</td>
         <td class="num">${l.xp7}</td><td class="num">${l.xp30}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Пока нет данных.</p>'}
   </section>
