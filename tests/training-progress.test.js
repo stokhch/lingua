@@ -11,6 +11,7 @@ globalThis.document ||= stub;
 
 const { store, emptyState } = await import('../public/js/store.js');
 const { renderTrainings } = await import('../public/js/views/train.js');
+const { setTrainingFooter } = await import('../public/js/views/mysets.js');
 const { extraPlan, trainingCardContext, wordGame } = await import('../public/js/views/train-extra.js');
 const { mixPlan } = await import('../public/js/views/train-mix.js');
 const { markKnown, markTrained, bringReviewForward, dueWords, gradeCard, wordStatus, addSetWords, setWordsToAdd, setFocus, trainWords, wordsFor, dictPairs, finishMasteryCheck, masteryRetries } = await import('../public/js/game.js');
@@ -47,6 +48,22 @@ test('Добавление набора пропускает знакомые и
   assert.equal(store.state.words.bird.ctx, 'A bird sings.');
   assert.equal(store.state.words.apple.src, 'Набор');
   assert.deepEqual(wordsFor('tw', 'recall').map(word => word.w).sort(), ['apple', 'bird', 'cat']);
+});
+
+test('Кнопка набора доступна для новых и ещё изучаемых слов', () => {
+  const dictionary = LANGS.en.DICT;
+  const now = Date.now();
+  setWords([
+    { w: 'cat', t: 'кот', known: 1 },
+    { w: 'dog', t: 'собака', srs: { due: now } },
+    { w: 'bird', t: 'птица', masteryCheck: { at: now } },
+    { w: 'book', t: 'книга', trained: { wt: true } }
+  ]);
+  const missing = setTrainingFooter(['apple', 'cat'], dictionary);
+  assert.match(missing, /Добавить неизвестные слова в тренировку/);
+  assert.doesNotMatch(missing, /disabled/);
+  assert.doesNotMatch(setTrainingFooter(['book', 'cat'], dictionary), /disabled/);
+  assert.match(setTrainingFooter(['cat', 'dog', 'bird'], dictionary), /disabled/);
 });
 
 test('Отметка в наборе исключает словарную падежную форму из добавления, карточек и вариантов ответа', () => {
@@ -128,6 +145,7 @@ test('Меню отключает карточки без заданий и вк
   setWords([]);
   renderTrainings(main);
   assert.match(main.innerHTML, /<div class="train-card cards" role="link" aria-disabled="true">/);
+  assert.match(main.innerHTML, /На сегодня больше нет заданий<\/em><span>Выберите другую тренировку или добавьте новые слова\./);
   assert.match(main.innerHTML, /<div class="train-card g-review" role="link" aria-disabled="true">/);
   assert.match(main.innerHTML, /<a class="train-card phrase" href="#train-phrase">/);
   setWords([{ w: 'cat', t: 'кот' }]);

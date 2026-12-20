@@ -1,9 +1,10 @@
 // Свои наборы слов и «фокус» тренировок: тренировать только слова одного набора.
 import { store } from '../store.js';
-import { esc, $, $$, icon, toast, modal, plural } from '../ui.js';
+import { esc, $, icon, toast, modal, plural } from '../ui.js';
 import * as G from '../game.js';
 import { speak } from '../speech.js';
 import { L, lower } from '../lang.js';
+import { canCheckMastery } from '../word-practice.js';
 
 const MAX_SETS = 30;
 const S = () => store.state;
@@ -38,16 +39,23 @@ export function bindMySets() {
   $('#new-set') && ($('#new-set').onclick = () => createSet(id => { location.hash = 'myset-' + id; }));
 }
 
-// Кнопка «Тренировать только этот набор» на странице набора
-export function focusButton(f) {
-  const on = G.focusInfo()?.id === f;
-  return `<button class="btn ${on ? 'ghost' : ''}" data-focus="${esc(f)}">${icon('train')} ${on ? 'Тренируем этот набор' : 'Тренировать только его'}</button>`;
-}
-export function bindFocusButton(root = document) {
-  $$('[data-focus]', root).forEach(b => b.onclick = () => {
-    if (G.focusInfo()?.id === b.dataset.focus) { location.hash = 'train'; return; }
-    G.setFocus(b.dataset.focus); toast('Тренировки — только по этому набору'); location.hash = 'train';
+export function setTrainingFooter(words, dictionary, known = G.knownForTraining()) {
+  const now = Date.now();
+  const available = G.setWordsToAdd(words, dictionary).size > 0 || words.some(w => {
+    const saved = G.getWord(w);
+    return saved?.t?.trim() && !saved.srs && !known(w)
+      && (!saved.masteryCheck || canCheckMastery(saved, 'retry', now) || canCheckMastery(saved, 'check', now));
   });
+  return `<div class="set-footer"><button class="btn" id="add-all" type="button" ${available ? '' : 'disabled'}>${icon('plus')} Добавить неизвестные слова в тренировку</button></div>`;
+}
+
+export function bindSetTraining(main, { words, dictionary, title, focus }) {
+  $('#add-all', main).onclick = () => {
+    const added = G.addSetWords(words, dictionary, title);
+    if (added) toast(`Добавлено ${added} ${plural(added, 'слово', 'слова', 'слов')}`);
+    if (G.focusInfo()?.id !== focus) G.setFocus(focus);
+    location.hash = 'train';
+  };
 }
 
 // Переключатель на странице «Тренировки»
@@ -76,6 +84,7 @@ export function bindFocusBar(redraw) {
 // Страница своего набора
 export function renderMySet(main, id) {
   const set = sets()[id]; if (!set) { location.hash = 'sets'; return; }
+  const { DICT } = L();
   let q = '', adding = false;
   const draw = () => {
     set.words = set.words.filter(w => S().words[w]); // удалённые из словаря слова уходят и из набора
@@ -92,13 +101,13 @@ export function renderMySet(main, id) {
         <button class="icon-btn say" aria-label="Произнести">${icon('sound')}</button>
         <div><b>${esc(k)}</b><span>${esc(w.t)} · ${G.STATUS_LABEL[G.wordStatus(w)]}</span></div>
         <button class="icon-btn rm" aria-label="Убрать из набора" title="Убрать из набора">${icon('x')}</button></li>`; }).join('') || '<li class="empty">В наборе пока нет слов — добавьте их из словаря ниже.</li>'}</ul>
-      ${visibleWords.some(w => !G.isKnown(w) && S().words[w]?.t) ? `<div class="set-footer">${focusButton('my:' + id)}</div>` : ''}
+      ${setTrainingFooter(visibleWords, DICT)}
       <h2 class="sets-h">Добавить из словаря</h2>
       <div class="toolbar"><label class="search">${icon('search')}<input id="q" placeholder="Поиск по словарю" value="${esc(q)}" aria-label="Поиск по словарю"></label>
         ${cand.length ? `<button class="btn ghost small" id="all">${icon('plus')} Добавить ${ql ? 'найденные' : 'показанные'} (${cand.length})</button>` : ''}</div>
       <ul class="set-words cand">${cand.map(w => `<li data-w="${esc(w.w)}"><button class="icon-btn say" aria-label="Произнести">${icon('sound')}</button><div><b>${esc(w.w)}</b><span>${esc(w.t)}</span></div><button class="icon-btn add" aria-label="Добавить в набор">${icon('plus')}</button></li>`).join('') || `<li class="empty">${G.allWords().length ? 'Все подходящие слова уже в наборе.' : 'Словарь пуст: добавьте слова в разделе «Словарь» или из текстов.'}</li>`}</ul>
     </section>`;
-    bindFocusButton(main);
+    bindSetTraining(main, { words: visibleWords, dictionary: DICT, title: set.title, focus: 'my:' + id });
     const inp = $('#q');
     inp.oninput = () => { q = inp.value; const pos = inp.selectionStart; draw(); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); };
     $('#all') && ($('#all').onclick = () => { set.words.push(...cand.map(w => w.w)); store.save(); toast(`Добавлено ${cand.length}`); draw(); });

@@ -38,7 +38,7 @@ export function grammarCardEntries(includeMix = false) {
   const due = D.dueLessons(lessons, g).length;
   const started = lessons.filter(l => g[l.id]).length;
   const label = k => k === 'review'
-    ? (due ? `<em class="ready">${due} ${plural(due, 'правило', 'правила', 'правил')} пора повторить</em>` : `<em>${Object.values(g).some(x => x?.srs) ? 'повторять пока нечего' : 'после первого пройденного урока'}</em>`)
+    ? (due ? `<em class="ready">${due} ${plural(due, 'правило', 'правила', 'правил')} пора повторить</em>` : '<em>На сегодня правил для повторения нет</em><span>Выберите другую тренировку или пройдите урок грамматики.</span>')
     : `<em class="${started ? 'ready' : ''}">${started ? `${started} ${plural(started, 'урок', 'урока', 'уроков')} в практике` : 'начнём с первого урока'}</em>`;
   const kinds = ['review', 'form', 'build', 'spot'];
   if (includeMix) kinds.push('mix');
