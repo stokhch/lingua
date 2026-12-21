@@ -134,6 +134,11 @@ a.train-card:hover{transform:translateY(-2px);border-color:var(--brand)}
 .trainer .train-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
 .trainer .train-top .back{margin:0}.count{font-weight:900;color:var(--muted)}
 .note{background:var(--bg2);padding:10px 14px;border-radius:12px;color:var(--muted);font-size:14px}
+.training-guide{margin:0 0 14px}
+.training-guide summary{cursor:pointer;font-size:16px;font-weight:800;color:var(--brand-ink)}
+.training-guide ol{margin:10px 0;padding-inline-start:24px}
+.training-guide li+li{margin-block-start:6px}
+.training-guide p{margin:0}
 .stage{display:grid;gap:16px;padding:28px 0;justify-items:center}
 .big-word{font-size:clamp(30px,6vw,46px);font-weight:900;text-align:center;line-height:1.15;background:none;border:0;color:var(--ink);font-family:inherit;display:inline-flex;align-items:center;gap:10px;cursor:default}
 button.big-word{cursor:pointer}.big-word .ic{width:28px;height:28px;color:var(--brand-ink)}
