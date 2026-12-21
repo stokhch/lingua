@@ -351,7 +351,7 @@ test('В карточках засчитывается только уверен
   assert.equal(word.srs, undefined);
 });
 
-test('Прежние изученные слова сохраняют расписание, ожидавшие закрепления снова доступны', () => {
+test('Прежние изученные слова сохраняют расписание, два старых ответа закрывают тот же вид тренировки', () => {
   const srs = { due: 800000, reps: 2, ivl: 6, ef: 2.5 };
   const learned = { w: 'cat', t: 'кот', srs, learnedAt: 500000 };
   const pending = { w: 'dog', t: 'собака', masteryCheck: { at: 1 }, trained: { wt: true, 'pass:wt:1': true, 'pass:wt:2': true } };
@@ -361,9 +361,47 @@ test('Прежние изученные слова сохраняют распи
   assert.equal(learned.learnedAt, 500000);
   assert.equal(pending.masteryCheck, undefined);
   assert.equal(isTrailPracticed(pending), true);
-  assert.deepEqual(wordsFor('wt'), [pending]);
-  assert.equal(completedPracticeModes(pending), 0);
+  assert.deepEqual(wordsFor('wt'), []);
+  assert.deepEqual(wordsFor('tw', 'recall'), [pending]);
+  assert.equal(completedPracticeModes(pending), 1);
   assert.deepEqual(dueWords(), [learned]);
+});
+
+test('Старый верный ответ дополняется одним новым и сохраняется после перезагрузки', () => {
+  const word = { w: 'cat', t: 'кот', trained: { wt: true, 'pass:wt:1': true } };
+  setWords([word]);
+  assert.deepEqual(wordsFor('wt'), [word]);
+  assert.equal(markTrained(word.w, 'wt'), true);
+  const loaded = JSON.parse(JSON.stringify(store.state));
+  restoreCompletedWords(loaded.words);
+  setWords(Object.values(loaded.words));
+  assert.deepEqual(wordsFor('wt'), []);
+  assert.equal(markTrained(word.w, 'wt'), false);
+  assert.equal(completedPracticeModes(loaded.words.cat), 1);
+});
+
+test('Запоздалый старый снимок после ошибки не возвращает зачёты из прежнего формата', () => {
+  const stale = { lang: 'en', words: { cat: { w: 'cat', t: 'кот', trained: { 'pass:wt:1': true, 'pass:wt:2': true } } } };
+  const latest = structuredClone(stale);
+  resetPractice(latest.words.cat, practiceTime + 1);
+  sanitizeState(stale, latest, practiceTime + 2);
+  assert.equal(completedPracticeModes(stale.words.cat), 0);
+  assert.ok(canPracticeWord(stale.words.cat, 'wt', 'wt'));
+});
+
+test('Старая вкладка не возвращает карточку после успешного повторения в другой', () => {
+  const t = practiceTime;
+  const old = { lang: 'en', words: { cat: { w: 'cat', t: 'кот', srs: { due: t, last: t - 86_400_000, ivl: 1, reps: 1, ef: 2.5 } } } };
+  setWords(Object.values(structuredClone(old).words));
+  gradeCard('cat', 2, t);
+  const updated = structuredClone(store.state);
+  const device = structuredClone(old);
+  sanitizeState(old, updated, t);
+  const changes = wordPracticeChanges(device, old);
+  applyWordPracticeChanges(device, changes);
+  assert.deepEqual(device.words.cat.srs, updated.words.cat.srs);
+  setWords(Object.values(device.words));
+  assert.deepEqual(dueWords(t), []);
 });
 
 test('Ответы двух устройств складываются и дают немедленный зачёт', () => {
