@@ -18,7 +18,7 @@ import { lookAlike, setIndex, markHard, decoyLetters } from '../look-alike.js';
 import { SOUND_KINDS, isQuiet, quietMinutes, quietStep, stopQuiet } from '../quiet.js';
 import { trailPracticeSteps, wordStepProgress } from '../trail.js';
 import { translateSentence } from '../translate.js';
-import { ACTIVE_WORD_LIMIT, canPracticeWord, remainingInMode, TRAINING_WORD_TARGET, wordReviewAt } from '../word-practice.js';
+import { ACTIVE_WORD_LIMIT, canPracticeWord, MODES_TO_MASTER, remainingInMode, TRAINING_WORD_TARGET, wordReviewAt } from '../word-practice.js';
 import { withTrainingReplay } from './training-replay.js';
 import { phraseBuildComplete, recordPhraseAttempt, recordPhraseBuild } from '../phrase-builds.js';
 
@@ -112,8 +112,16 @@ export function renderTrainings(main) {
   main.innerHTML = `
   <section class="band">
     <h1>Тренировки <span class="muted small-h">· ${L().name}</span></h1>
+    <details class="note training-guide">
+      <summary>Как выучить слово</summary>
+      <ol>
+        <li>Добавьте слово через <a href="#dictionary">«Мой словарь»</a> или нажмите «Добавить неизвестные слова в тренировку» в <a href="#sets">наборе слов</a>.</li>
+        <li>Ответьте на это слово верно по одному разу в <b>${MODES_TO_MASTER} разных тренировках</b>. Обязательная — <b>«${TRAIN_INFO.tw.title}»</b>. Для остальных подойдут «${TRAIN_INFO.wt.title}», «${TRAIN_INFO['tw-choice'].title}», «${TRAIN_INFO.au.title}» и «${TRAIN_INFO.co.title}».</li>
+        <li>После последнего зачёта слово сразу получит статус <b>«Изучено»</b>, без интервального повторения. Счётчик зачётов виден рядом со словом в <a href="#dictionary">словаре</a>.</li>
+      </ol>
+      <p>Зачёты сохраняются между занятиями. При ошибке или ответе «Не знаю» зачёты по этому слову обнуляются.</p>
+    </details>
     ${c.total >= 4 ? pleaBlock('train', { noButton: true, cls: 'wide' }) : ''}
-    <p class="lead">Чтобы выучить слово, ответьте на него верно в пяти разных тренировках. Одна из них обязательно «Напиши слово». При ошибке или ответе «Не знаю» зачёты по слову обнуляются.</p>
     ${wordHint ? `<p class="note training-word-hint">${wordHint} <a class="link" href="#sets">Выбрать набор слов</a></p>` : ''}
     ${hasWaitingWords ? `<p class="note">В очереди каждой тренировки до ${ACTIVE_WORD_LIMIT} слов. После двух верных ответов место в очереди занимает другое добавленное слово.</p>` : ''}
     ${c.total ? focusBar() : ''}
