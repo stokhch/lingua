@@ -109,10 +109,14 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 async function startServer() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lingva-sec-'));
-  const port = 4100 + Math.floor(Math.random() * 800);
-  const proc = spawn(process.execPath, ['server.js'], { cwd: ROOT, env: { ...process.env, PORT: String(port), LINGVA_DATA: dir, DATABASE_URL: '' }, stdio: 'pipe' });
-  await new Promise((resolve, reject) => {
-    proc.stdout.on('data', d => { if (String(d).includes('запущена')) resolve(); });
+  const proc = spawn(process.execPath, ['server.js'], { cwd: ROOT, env: { ...process.env, PORT: '0', LINGVA_DATA: dir, DATABASE_URL: '' }, stdio: 'pipe' });
+  const port = await new Promise((resolve, reject) => {
+    let output = '';
+    proc.stdout.on('data', chunk => {
+      output += chunk;
+      const match = output.match(/http:\/\/localhost:(\d+)/);
+      if (match) resolve(Number(match[1]));
+    });
     proc.on('exit', c => reject(new Error('server exited ' + c)));
   });
   const base = `http://127.0.0.1:${port}`;
