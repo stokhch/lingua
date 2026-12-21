@@ -5,6 +5,7 @@ import { esc, $, $$, icon, shuffle, plural, mascot } from '../ui.js';
 import * as G from '../game.js';
 import { speak, autoSpeak, canSpeak } from '../speech.js';
 import { GRADES, intervalLabel } from '../srs.js';
+import { learnedReviewCard } from '../learned-word-review.js';
 import { L, lower, fold, same, lettersOnly, keysBar, translitHtml, dirAttr } from '../lang.js';
 import { EXTRA, EXTRA_INFO, extraPlan, EXTRA_QUESTIONS, hasCrosswordWords, renderNoGameWords, trainingAnswerExample, trainingCardContext, wordGame, stormWords } from './train-extra.js';
 import { focusBar, bindFocusBar } from './mysets.js';
@@ -117,9 +118,9 @@ export function renderTrainings(main) {
       <ol>
         <li>Добавьте слово через <a href="#dictionary">«Мой словарь»</a> или нажмите «Добавить неизвестные слова в тренировку» в <a href="#sets">наборе слов</a>.</li>
         <li>Ответьте на это слово верно по одному разу в <b>${MODES_TO_MASTER} разных тренировках</b>. Обязательная — <b>«${TRAIN_INFO.tw.title}»</b>. Для остальных подойдут «${TRAIN_INFO.wt.title}», «${TRAIN_INFO['tw-choice'].title}», «${TRAIN_INFO.au.title}» и «${TRAIN_INFO.co.title}».</li>
-        <li>После последнего зачёта слово сразу получит статус <b>«Изучено»</b>, без интервального повторения. Счётчик зачётов виден рядом со словом в <a href="#dictionary">словаре</a>.</li>
+        <li>После последнего зачёта слово сразу получит статус <b>«Изучено»</b>. Позже оно иногда появится в «Карточках» для проверки памяти. Счётчик зачётов виден рядом со словом в <a href="#dictionary">словаре</a>.</li>
       </ol>
-      <p>Зачёты сохраняются между занятиями. При ошибке или ответе «Не знаю» зачёты по этому слову обнуляются.</p>
+      <p>Зачёты сохраняются между занятиями. Во время изучения ошибка или ответ «Не знаю» обнуляет зачёты по слову.</p>
     </details>
     ${c.total >= 4 ? pleaBlock('train', { noButton: true, cls: 'wide' }) : ''}
     ${wordHint ? `<p class="note training-word-hint">${wordHint} <a class="link" href="#sets">Выбрать набор слов</a></p>` : ''}
@@ -365,6 +366,7 @@ function renderTrainingRound(main, kind, replay) {
 
   const stepAvailable = ({ word, q }) => {
     if (word.group) return true;
+    if (q === 'cards' && word.knownByTraining) return G.dueWords().some(entry => entry.w === word.w);
     if (known(word.w)) return false;
     if (kind === 'phrase') return !phraseBuildComplete(store.state, L().id, word.w);
     if (word.phrase || q === 'cards' && practice !== 'learn') return true;
@@ -514,10 +516,12 @@ export const QUESTIONS = {
     document.addEventListener('keydown', onType);
   },
 
-  cards(stage, word, answer) {
-    const fresh = !word.srs;
+  cards(stage, word, answer, next) {
+    const occasional = learnedReviewCard(word);
+    const card = occasional || word.srs;
     const context = trainingCardContext(word);
     stage.innerHTML = `
+      ${occasional ? '<p class="muted center small">Проверка выученного слова</p>' : ''}
       <div class="flash">
         <button class="big-word say" type="button" aria-label="Произнести ${esc(word.w)}">${esc(word.w)}${translitHtml(word.w)} ${icon('sound')}</button>
         <div id="card-answer" class="flash-answer" hidden>
@@ -525,7 +529,7 @@ export const QUESTIONS = {
         </div>
       </div>
       <button class="btn big" id="flip" type="button" aria-controls="card-answer">Показать перевод</button>
-      <div class="grades" hidden>${GRADES.map(g => `<button class="opt grade g${g.id}" data-g="${g.id}"><b>${g.label}</b>${fresh ? '' : `<span>${intervalLabel(word.srs, g.id)}</span>`}</button>`).join('')}</div>`;
+      <div class="grades" hidden>${GRADES.map(g => `<button class="opt grade g${g.id}" data-g="${g.id}"><b>${g.label}</b>${card ? `<span>${occasional && g.id === 0 ? '1 дн' : intervalLabel(card, g.id)}</span>` : ''}</button>`).join('')}</div>`;
     autoSpeak(word.w, store.state.rate);
     $('.say', stage).onclick = () => speak(word.w, store.state.rate);
     const flip = $('#flip', stage);
@@ -538,9 +542,12 @@ export const QUESTIONS = {
     $('.grades', stage).onclick = e => {
       const b = e.target.closest('.grade'); if (!b) return;
       const g = Number(b.dataset.g);
-      G.gradeCard(word.w, g);
+      if (G.gradeCard(word.w, g) === false) { next(); return; }
       $$('.grade', stage).forEach(x => (x.disabled = true));
-      answer(word, g >= (fresh ? 2 : 1), g === 0 && !fresh ? '<br><small>Следующий повтор через 10 минут</small>' : '');
+      const feedback = g === 0 && card
+        ? occasional ? '<br><small>Слово вернётся в карточки в другой день</small>' : '<br><small>Следующий повтор через 10 минут</small>'
+        : '';
+      answer(word, g >= (card ? 1 : 2), feedback);
     };
   }
 };
