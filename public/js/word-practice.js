@@ -132,12 +132,13 @@ function finishPractice(word, now = Date.now()) {
 // Old snapshots can only contribute answers recorded after the latest reset.
 export function mergeWordProgress(x, y) {
   const trained = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
-  const previousReview = x.srs?.last || 0, incomingReview = y.srs?.last || 0;
+  const latestReview = (previous, incoming) => (previous?.last || 0) > (incoming?.last || 0) ? previous : incoming || previous;
   const word = {
     ...x, ...y, trained: { ...trained(x.trained), ...trained(y.trained) }, known: !!(x.known || y.known),
-    srs: previousReview > incomingReview ? x.srs : y.srs || x.srs,
+    srs: latestReview(x.srs, y.srs),
     learnedAt: y.learnedAt || x.learnedAt
   };
+  if (x.learnedReview || y.learnedReview) word.learnedReview = latestReview(x.learnedReview, y.learnedReview);
   const a = x.masteryPractice, b = y.masteryPractice;
   if (!a && !b) return word;
   const resetAt = Math.max(a?.resetAt || 0, b?.resetAt || 0);

@@ -1,6 +1,6 @@
 import { mergeWordProgress, restoreCompletedWords } from './word-practice.js';
 
-const practiceFields = ['masteryPractice', 'trained', 'known', 'knownByTraining', 'learnedAt', 'srs'];
+const practiceFields = ['masteryPractice', 'trained', 'known', 'knownByTraining', 'learnedAt', 'srs', 'learnedReview'];
 const buckets = state => ({ ...state.byLang, [state.lang || 'en']: state });
 const fieldsOf = word => Object.fromEntries(practiceFields.map(key => [key, word[key] ?? null]));
 

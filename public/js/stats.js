@@ -40,7 +40,7 @@ export function asKnown(w, now = Date.now()) {
 export function unKnown(w) {
   if (!w.known) return w;
   if (w.knownByTraining) {
-    const { known, knownByTraining, learnedAt, ...rest } = w;
+    const { known, knownByTraining, learnedAt, learnedReview, ...rest } = w;
     resetPractice(rest);
     return rest;
   }

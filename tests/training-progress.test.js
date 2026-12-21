@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sanitizeState } from '../security.js';
 import { canPracticeWord, completedPracticeModes, countPracticeAnswer, resetPractice, restoreCompletedWords } from '../public/js/word-practice.js';
+import { learnedReviewCard } from '../public/js/learned-word-review.js';
 import { applyWordPracticeChanges, wordPracticeChanges } from '../public/js/word-practice-sync.js';
 import { withTrainingReplay } from '../public/js/views/training-replay.js';
 import { lastPhraseAttempt, phraseBuildComplete, recordPhraseAttempt, recordPhraseBuild } from '../public/js/phrase-builds.js';
@@ -311,6 +312,58 @@ test('Пять разных тренировок с написанием сло�
   assert.equal(unmarkKnown(word.w), true);
   assert.equal(wordStatus(store.state.words.cat), 'new');
   assert.equal(store.state.words.cat.learnedAt, undefined);
+});
+
+test('Случайная проверка не нужна для статуса «Изучено» и впервые доступна через 14–35 дней', () => {
+  const word = { w: 'cat', t: 'кот' };
+  const day = 86_400_000;
+  setWords([word]);
+  passModes(word, [...fourModes, 'tw']);
+  const card = learnedReviewCard(word);
+  assert.equal(wordStatus(word, word.learnedAt), 'learned');
+  assert.ok(card.due >= word.learnedAt + 14 * day && card.due <= word.learnedAt + 35 * day);
+  assert.deepEqual(dueWords(card.due - 1), []);
+  assert.deepEqual(dueWords(card.due), [word]);
+  assert.deepEqual(wordsFor('wt'), []);
+  assert.ok(gradeCard(word.w, 2, card.due));
+  assert.equal(wordStatus(word, card.due), 'learned');
+  assert.ok(word.learnedReview.due > card.due + 14 * day);
+  assert.equal(word.srs, null);
+  assert.deepEqual(dueWords(card.due + day), []);
+});
+
+test('До двух выборочных карточек за день, пропускаются отмеченные «Знаю», ошибка приносит более раннюю проверку', () => {
+  const t = practiceTime, day = 86_400_000;
+  const words = ['apple', 'cat', 'dog', 'bird', 'book'].map(w => ({ w, t: 'перевод', known: true, knownByTraining: true, learnedAt: t - 40 * day }));
+  const manual = { w: 'salt', t: 'соль', known: 1, learnedAt: t - 40 * day };
+  setWords([...words, manual]);
+  const names = items => items.map(w => w.w);
+  const initial = dueWords(t);
+  assert.equal(initial.length, 2);
+  assert.deepEqual(names(dueWords(t + 100)), names(initial));
+  const [forgotten, recalled] = initial;
+  assert.ok(gradeCard(forgotten.w, 0, t));
+  assert.equal(wordStatus(forgotten, t), 'learned');
+  assert.equal(forgotten.learnedReview.due, t + day);
+  assert.deepEqual(dueWords(t), [recalled]);
+  assert.ok(gradeCard(recalled.w, 2, t));
+  assert.deepEqual(dueWords(t), []);
+  assert.equal(dueWords(t + day)[0], forgotten);
+  assert.equal(learnedReviewCard(manual), null);
+  assert.equal(gradeCard(manual.w, 2, t), false);
+});
+
+test('Синхронизация не отменяет более свежий случайный повтор изученного слова', () => {
+  const t = practiceTime, day = 86_400_000;
+  const word = { w: 'cat', t: 'кот', known: true, knownByTraining: true, learnedAt: t - 40 * day };
+  const older = { lang: 'en', words: { cat: { ...word, learnedReview: { last: t - day, due: t, reps: 0, ivl: 1, ef: 2.3 } } } };
+  setWords(Object.values(structuredClone(older).words));
+  assert.ok(gradeCard(word.w, 2, t));
+  const saved = structuredClone(store.state), device = structuredClone(older);
+  sanitizeState(older, saved, t);
+  applyWordPracticeChanges(device, wordPracticeChanges(device, older));
+  assert.deepEqual(device.words.cat.learnedReview, saved.words.cat.learnedReview);
+  assert.equal(wordStatus(device.words.cat, t), 'learned');
 });
 
 test('Ошибка сбрасывает все зачёты только по ошибочному слову, отсчёт можно начать сразу', () => {

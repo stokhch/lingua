@@ -1,6 +1,7 @@
 // Игровая логика: личный словарь, статусы слов, опыт (XP), уровни, ударный режим (стрик), достижения.
 import { store } from './store.js';
 import { review, isDue } from './srs.js';
+import { reviewLearnedWord, sampleLearnedWords } from './learned-word-review.js';
 import { toast } from './ui.js';
 import { isRareBadge } from './kudos.js';
 import { badgeArt } from './badge-art.js';
@@ -144,7 +145,12 @@ export function wordsFor(training, question = training, eligible = () => true) {
   return practiceBatch(w => canPracticeWord(w, training, question) && eligible(w))
     .sort((a, b) => Number(!!a.trained?.[question]) - Number(!!b.trained?.[question]));
 }
-export const dueWords = (now = Date.now()) => focusedStudyWords().filter(w => wordReviewAt(w) <= now).sort((a, b) => wordReviewAt(a) - wordReviewAt(b));
+export function dueWords(now = Date.now()) {
+  const scheduled = focusedStudyWords().filter(w => wordReviewAt(w) <= now).sort((a, b) => wordReviewAt(a) - wordReviewAt(b));
+  const focus = focusInfo();
+  const occasional = sampleLearnedWords(allWords(), now, word => word.t && (!focus || focus.keys.has(word.w)));
+  return [...scheduled, ...occasional];
+}
 
 // Ошибка в упражнении возвращает изученное слово в очередь карточек на сегодня.
 export function bringReviewForward(word, now = Date.now()) {
@@ -166,7 +172,14 @@ export function markTrained(word, training, question = training, now = Date.now(
 }
 
 export function gradeCard(word, grade, now = Date.now()) {
-  const w = getWord(word); if (!w || w.known || knownForTraining()(word)) return;
+  const w = getWord(word);
+  if (w?.knownByTraining) {
+    if (!dueWords(now).includes(w) || !reviewLearnedWord(w, grade, now)) return false;
+    day().r++;
+    store.save();
+    return true;
+  }
+  if (!w || w.known || knownForTraining()(word)) return false;
   day().r++;
   if (w.srs) w.srs = review(w.srs, grade, now);
   else if (grade >= 2) {
