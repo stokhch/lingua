@@ -40,31 +40,50 @@ export function mixPlan(kind) {
   const phrases = focused && kind !== 'trans' ? [] : phrasesFor();
   if (kind === 'trans') return phrases.length ? { practice: false, steps: shuffle(phrases).slice(0, 8).map(p => ({ word: phraseWord(p), q: 'trans' })) } : null;
   if (kind === 'speak') {
-    const words = shuffle(G.wordsFor(kind)).slice(0, 4).map(w => ({ word: w, q: 'speak' }));
-    const ph = focused ? [] : shuffle(phrasesFor(5)).slice(0, 8 - words.length).map(p => ({ word: phraseWord(p), q: 'speak' }));
-    const steps = shuffle([...words, ...ph]);
-    return steps.length ? { practice: false, steps } : null;
+    const queue = () => G.wordsFor(kind);
+    const initialQueue = queue();
+    const makeSteps = words => shuffle(words).map(word => ({ word, q: 'speak' }));
+    const wordSteps = makeSteps(initialQueue.slice(0, 4));
+    const ph = focused ? [] : shuffle(phrasesFor(5)).slice(0, 8 - wordSteps.length).map(p => ({ word: phraseWord(p), q: 'speak' }));
+    const steps = shuffle([...wordSteps, ...ph]);
+    return steps.length ? { practice: false, steps, initialQueue, queue, makeSteps } : null;
   }
   if (kind === 'pairs') {
-    const src = shuffle(G.wordsFor(kind));
-    const steps = [];
-    for (let i = 0; i < Math.min(src.length, 3 * PAIRS); i += PAIRS) {
-      const group = src.slice(i, i + PAIRS);
-      if (group.length >= 2) steps.push(pairsStep(group));
-    }
-    return steps.length ? { steps, timeLimit: PAIRS_TIME_LIMIT } : null;
+    const queue = () => G.wordsFor(kind);
+    const initialQueue = queue();
+    const groups = words => {
+      const steps = [];
+      for (let i = 0; i < words.length; i += PAIRS) {
+        const group = words.slice(i, i + PAIRS);
+        if (group.length >= 2) steps.push(pairsStep(group));
+      }
+      return steps;
+    };
+    const makeSteps = (words, current, seen, room) => {
+      if (!words.length || room < 2) return [];
+      if (words.length % PAIRS === 1) {
+        const partner = current.find(word => !seen.has(word.w) && !words.includes(word));
+        if (partner && words.length < room) words.push(partner);
+      }
+      return groups(words);
+    };
+    const steps = groups(shuffle(initialQueue).slice(0, 3 * PAIRS));
+    return steps.length ? { steps, timeLimit: PAIRS_TIME_LIMIT, initialQueue, queue, makeSteps } : null;
   }
   if (kind === 'lsel') {
-    const pool = G.wordsFor(kind).slice(0, TRAINING_WORD_TARGET);
-    return pool.length ? { steps: shuffle(pool).map(word => ({ word, q: 'lsel' })) } : null;
+    const queue = () => G.wordsFor(kind);
+    const initialQueue = queue();
+    const makeSteps = words => shuffle(words).map(word => ({ word, q: 'lsel' }));
+    return initialQueue.length ? { steps: makeSteps(initialQueue.slice(0, TRAINING_WORD_TARGET)), initialQueue, queue, makeSteps } : null;
   }
-  const steps = G.trainWords().map(word => ({ word, q: practiceQuestions(word, kind)[0] }))
-    .filter(step => step.q).slice(0, TRAINING_WORD_TARGET);
-  const selected = new Set(steps.map(step => step.word.w));
-  const group = shuffle(G.wordsFor(kind, 'pairs').filter(word => !selected.has(word.w))).slice(0, PAIRS);
+  const queue = () => G.practiceBatch(word => practiceQuestions(word, kind).length);
+  const initialQueue = queue();
+  const makeSteps = words => words.map(word => ({ word, q: practiceQuestions(word, kind)[0] }));
+  const steps = makeSteps(initialQueue.slice(0, TRAINING_WORD_TARGET));
+  const group = shuffle(initialQueue.slice(steps.length)).slice(0, PAIRS);
   if (group.length >= 2) steps.splice(Math.min(3, steps.length), 0, pairsStep(group));
   for (const p of shuffle(phrases).slice(0, 3)) steps.push({ word: phraseWord(p), q: Math.random() < 0.5 && canListen() ? 'speak' : 'trans' });
-  return steps.length ? { lives: 3, steps: [...steps.slice(0, 4), ...shuffle(steps.slice(4))] } : null;
+  return steps.length ? { lives: 3, steps: [...steps.slice(0, 4), ...shuffle(steps.slice(4))], initialQueue, queue, makeSteps } : null;
 }
 
 export const MIX_QUESTIONS = {

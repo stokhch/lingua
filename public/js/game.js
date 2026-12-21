@@ -138,8 +138,10 @@ export function trainWords() {
   return [...activeWordBatch(words), ...words.filter(word => word.srs)];
 }
 
-export function wordsFor(training, question = training) {
-  return trainWords().filter(w => canPracticeWord(w, training, question))
+export const practiceBatch = eligible => activeWordBatch(focusedStudyWords(), eligible);
+
+export function wordsFor(training, question = training, eligible = () => true) {
+  return practiceBatch(w => canPracticeWord(w, training, question) && eligible(w))
     .sort((a, b) => Number(!!a.trained?.[question]) - Number(!!b.trained?.[question]));
 }
 export const dueWords = (now = Date.now()) => focusedStudyWords().filter(w => wordReviewAt(w) <= now).sort((a, b) => wordReviewAt(a) - wordReviewAt(b));

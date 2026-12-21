@@ -40,14 +40,20 @@ export function knownWordMatcher(lang, entries) {
 
 export const practicedKinds = word => WORD_EXERCISES.filter(question => word?.trained?.[question] === true);
 
-export function activeWordBatch(words) {
+export function activeWordBatch(words, eligible = () => true) {
   const started = [], fresh = [];
   for (const word of words) {
     if (word.known || word.srs) continue;
-    (practicedKinds(word).length ? started : fresh).push(word);
+    (word.masteryPractice || practicedKinds(word).length ? started : fresh).push(word);
   }
   const byAdded = (a, b) => (a.added || 0) - (b.added || 0);
-  return [...started.sort(byAdded), ...fresh.sort(byAdded)].slice(0, ACTIVE_WORD_LIMIT);
+  const batch = [];
+  for (const word of [...started.sort(byAdded), ...fresh.sort(byAdded)]) {
+    if (!eligible(word)) continue;
+    batch.push(word);
+    if (batch.length === ACTIVE_WORD_LIMIT) break;
+  }
+  return batch;
 }
 
 const practiceModes = word => word?.masteryPractice?.modes || {};

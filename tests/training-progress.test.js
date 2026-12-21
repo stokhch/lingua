@@ -463,9 +463,51 @@ test('Разные режимы берут слова из очереди до �
   const storm = extraPlan('storm').steps.filter(step => step.q !== 'intro');
   assert.equal(new Set(storm.map(({ word }) => word.w)).size, 10);
   assert.deepEqual(dueWords().map(word => word.w), ['due']);
-  for (const mode of fourModes) markTrained('word24', mode);
+  assert.equal(markTrained('word24', 'wt'), true);
   assert.ok(!wordsFor('wt').some(word => word.w === 'word19'));
-  markTrained('word24', 'tw', 'recall');
-  assert.ok(wordsFor('wt').some(word => word.w === 'word19'));
-  assert.ok(!wordsFor('wt').some(word => word.w === 'word24'));
+  assert.equal(markTrained('word24', 'wt'), true);
+  const updated = wordsFor('wt');
+  assert.equal(updated.length, 20);
+  assert.ok(updated.some(word => word.w === 'word19'));
+  assert.ok(!updated.some(word => word.w === 'word24'));
+  assert.equal(markTrained('word24', 'wt'), false);
+  assert.equal(wordStatus(words[24]), 'learning');
+  assert.ok(wordsFor('co').includes(words[24]));
+  assert.ok(!wordsFor('co').includes(words[19]));
+});
+
+test('Отбор пропускает все двадцать закрытых слов и заполняет очередь ранее добавленными', () => {
+  const words = Array.from({ length: 42 }, (_, i) => ({ w: `word${i}`, t: `слово ${i}`, added: i + 1 }));
+  for (const word of words.slice(0, 20)) {
+    passModes(word, ['wt', 'wt']);
+    countPracticeAnswer(word, 'storm', 'recall', practiceTime);
+    countPracticeAnswer(word, 'storm', 'recall', practiceTime);
+    countPracticeAnswer(word, 'mix', 'recall', practiceTime);
+    countPracticeAnswer(word, 'mix', 'recall', practiceTime);
+  }
+  words[20].known = true;
+  words[21].srs = { due: 0 };
+  setWords(words);
+  assert.deepEqual(wordsFor('wt'), words.slice(22));
+  assert.ok(extraPlan('storm').steps.every(({ word }) => words.slice(22).some(entry => entry.w === word.w)));
+  assert.ok(mixPlan('mix').steps.filter(({ word }) => !word.phrase).flatMap(({ word }) => word.group || [word]).every(word => words.slice(22).includes(word)));
+});
+
+test('Спринт и водопад подставляют следующее слово в той же партии после второго ответа', () => {
+  for (const mode of ['sprint', 'fall']) {
+    const words = Array.from({ length: 22 }, (_, i) => ({ w: `word${i}`, t: `слово ${i}`, added: i + 1 }));
+    setWords(words);
+    const game = wordGame(mode);
+    const first = game.src[0];
+    assert.deepEqual(game.src, words.slice(0, 20));
+    game.right(first);
+    game.next();
+    assert.deepEqual(game.src, words.slice(0, 20));
+    game.right(first);
+    game.next();
+    assert.deepEqual(game.src, words.slice(1, 21));
+    for (const word of words.slice(1)) passModes(word, [mode, mode]);
+    assert.equal(game.next(), undefined);
+    assert.deepEqual(wordGame(mode).src, []);
+  }
 });

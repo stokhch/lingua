@@ -6,7 +6,7 @@ import * as G from '../game.js';
 import { speak, autoSpeak, canSpeak } from '../speech.js';
 import { GRADES, intervalLabel } from '../srs.js';
 import { L, lower, fold, same, lettersOnly, keysBar, translitHtml, dirAttr } from '../lang.js';
-import { EXTRA, EXTRA_INFO, extraPlan, EXTRA_QUESTIONS, hasCrosswordWords, renderNoGameWords, trainingAnswerExample, trainingCardContext, wordGame } from './train-extra.js';
+import { EXTRA, EXTRA_INFO, extraPlan, EXTRA_QUESTIONS, hasCrosswordWords, renderNoGameWords, trainingAnswerExample, trainingCardContext, wordGame, stormWords } from './train-extra.js';
 import { focusBar, bindFocusBar } from './mysets.js';
 import { pleaBlock, resultBlock, say } from '../pimfx.js';
 import { grammarCardEntries } from './grammar-train.js';
@@ -18,7 +18,7 @@ import { lookAlike, setIndex, markHard, decoyLetters } from '../look-alike.js';
 import { SOUND_KINDS, isQuiet, quietMinutes, quietStep, stopQuiet } from '../quiet.js';
 import { trailPracticeSteps, wordStepProgress } from '../trail.js';
 import { translateSentence } from '../translate.js';
-import { ACTIVE_WORD_LIMIT, canPracticeWord, practiceQuestions, TRAINING_WORD_TARGET, wordReviewAt } from '../word-practice.js';
+import { ACTIVE_WORD_LIMIT, canPracticeWord, remainingInMode, TRAINING_WORD_TARGET, wordReviewAt } from '../word-practice.js';
 import { withTrainingReplay } from './training-replay.js';
 import { phraseBuildComplete, recordPhraseAttempt, recordPhraseBuild } from '../phrase-builds.js';
 
@@ -40,8 +40,7 @@ export const TRAIN_INFO = {
 };
 
 function wordPool(kind) {
-  const words = G.wordsFor(kind, questionFor(kind));
-  return kind === 'co' ? words.filter(w => lettersOnly(w.w).length <= 14) : words;
+  return G.wordsFor(kind, questionFor(kind), word => kind !== 'co' || lettersOnly(word.w).length <= 14);
 }
 
 // План тренировки: список шагов { word, q }, где q — тип вопроса
@@ -50,19 +49,15 @@ function buildPlan(kind) {
   if (extra !== undefined) return extra;
   const mixed = mixPlan(kind);
   if (mixed !== undefined) return mixed;
-  let pool, practice = false;
-  if (kind === 'cards') {
-    pool = G.dueWords().slice(0, 20);
-    if (pool.length) {
-      const steps = pool.map(word => ({ word, q: 'cards' }));
-      return { steps: shuffle(steps), practice };
-    }
-    pool = G.wordsFor(kind, 'recall').slice(0, SESSION);
-    practice = 'learn';
-  } else {
-    pool = wordPool(kind).slice(0, SESSION);
-  }
-  return pool.length ? { steps: shuffle(pool).map(word => ({ word, q: questionFor(kind) })), practice } : null;
+  const review = kind === 'cards' ? G.dueWords().slice(0, ACTIVE_WORD_LIMIT) : [];
+  if (review.length) return { steps: shuffle(review).map(word => ({ word, q: 'cards' })) };
+  const queue = kind === 'cards' ? () => G.wordsFor(kind, 'recall') : () => wordPool(kind);
+  const makeSteps = words => shuffle(words).map(word => ({ word, q: questionFor(kind) }));
+  const words = queue();
+  return words.length ? {
+    steps: makeSteps(words.slice(0, SESSION)), practice: kind === 'cards' ? 'learn' : false,
+    queue, makeSteps, initialQueue: words
+  } : null;
 }
 
 function trainingWordHint() {
@@ -94,7 +89,7 @@ export function renderTrainings(main) {
   const n = k => {
     if (k === 'cards') return G.dueWords().length || G.wordsFor(k, 'recall').length;
     if (G.TRAININGS.includes(k)) return wordPool(k).length;
-    return k === 'storm' ? G.trainWords().filter(w => practiceQuestions(w, k).length).length : null;
+    return k === 'storm' ? stormWords().length : null;
   };
   const countFor = kind => Number(store.state.stats.byType?.[kind]) || 0;
   const cards = Object.entries(TRAIN_INFO).filter(([k]) => k !== 'trail').map(([k, t]) => {
@@ -120,7 +115,7 @@ export function renderTrainings(main) {
     ${c.total >= 4 ? pleaBlock('train', { noButton: true, cls: 'wide' }) : ''}
     <p class="lead">Чтобы выучить слово, ответьте на него верно в пяти разных тренировках. Одна из них обязательно «Напиши слово». При ошибке или ответе «Не знаю» зачёты по слову обнуляются.</p>
     ${wordHint ? `<p class="note training-word-hint">${wordHint} <a class="link" href="#sets">Выбрать набор слов</a></p>` : ''}
-    ${hasWaitingWords ? `<p class="note">Одновременно изучаем до ${ACTIVE_WORD_LIMIT} слов. Остальные подключатся по мере изучения.</p>` : ''}
+    ${hasWaitingWords ? `<p class="note">В очереди каждой тренировки до ${ACTIVE_WORD_LIMIT} слов. После двух верных ответов место в очереди занимает другое добавленное слово.</p>` : ''}
     ${c.total ? focusBar() : ''}
     ${quiet ? quietNote() : ''}
     <div class="trainings">${cards.map(([, card]) => card).join('')}</div>
@@ -234,7 +229,7 @@ function renderTrainingRound(main, kind, replay) {
 
   const results = [];
   let questionCount = steps.filter(step => step.q !== 'intro').length;
-  const pairCount = timeLimit ? steps.reduce((sum, step) => sum + step.word.group.length, 0) : 0;
+  let pairCount = timeLimit ? steps.reduce((sum, step) => sum + step.word.group.length, 0) : 0;
   let i = 0, correct = 0, timer, countdown, matchedPairs = 0, finished = false, answered = false;
   main.innerHTML = `
   <section class="band narrow trainer">
@@ -259,6 +254,31 @@ function renderTrainingRound(main, kind, replay) {
   hearts();
   const pim = trainerPim($('#tpim'));
 
+  const stepWords = step => step.word.phrase ? [] : step.word.group || [step.word];
+  const seen = new Set(steps.flatMap(stepWords).map(word => word.w));
+  let active = new Set((plan.initialQueue || []).map(word => word.w));
+  const waiting = new Set();
+  const refill = word => {
+    if (!plan.queue || seen.size >= ACTIVE_WORD_LIMIT) return;
+    const entry = G.getWord(word.w);
+    if (entry && !entry.known && remainingInMode(entry, kind) > 0) return;
+    const current = plan.queue();
+    for (const candidate of current) if (!active.has(candidate.w) && !seen.has(candidate.w)) waiting.add(candidate.w);
+    active = new Set(current.map(candidate => candidate.w));
+    const replacements = current.filter(candidate => waiting.has(candidate.w) && !seen.has(candidate.w));
+    const room = ACTIVE_WORD_LIMIT - seen.size;
+    const added = plan.makeSteps(replacements.slice(0, room), current, seen, room);
+    for (const step of added) {
+      for (const candidate of stepWords(step)) {
+        seen.add(candidate.w);
+        waiting.delete(candidate.w);
+      }
+      if (step.q !== 'intro') questionCount++;
+      if (timeLimit) pairCount += step.word.group.length;
+      steps.push(step);
+    }
+  };
+
   let streak = 0, oopsSaid = false; // Кирпи говорит не на каждый ответ: на каждом 5-м верном подряд и один раз после ошибки
   const answer = (word, ok, extra = '') => {
     if (finished || answered || !stage.isConnected) return;
@@ -277,8 +297,11 @@ function renderTrainingRound(main, kind, replay) {
     }
     if (ok) {
       correct++;
+      if (!word.phrase && !word.group) {
+        if (q !== 'cards') G.markTrained(word.w, kind, q);
+        refill(word);
+      }
       drawProgress();
-      if (q !== 'cards' && !word.phrase && !word.group) G.markTrained(word.w, kind, q);
       G.addXp(xp);
     }
     if (!ok && lives) { lives--; hearts(); }
@@ -372,6 +395,7 @@ function renderTrainingRound(main, kind, replay) {
     if (timeLimit && performance.now() >= deadline) return finish(true);
     if (!ok) return G.resetTrainingProgress(word.w);
     G.markTrained(word.w, kind, 'pairs');
+    refill(word);
     if (!timeLimit) return;
     matchedPairs++;
     drawProgress();
@@ -552,8 +576,8 @@ function typedCheck(stage, word, answer) {
 
 // ---------- Спринт ----------
 function sprint(main, replay) {
-  const practice = wordGame('sprint'), { src } = practice;
-  if (!src.length) return renderNoGameWords(main, TRAIN_INFO.sprint.title);
+  const practice = wordGame('sprint');
+  if (!practice.src.length) return renderNoGameWords(main, TRAIN_INFO.sprint.title);
   let correct = 0, combo = 0, time = 60, total = 0, item, truth, tick, finished = false;
   main.innerHTML = `
   <section class="band narrow trainer">
@@ -568,6 +592,7 @@ function sprint(main, replay) {
   const nextPair = () => {
     item = practice.next();
     if (!item) return finish();
+    const src = practice.src;
     truth = Math.random() < 0.5;
     // каждая пятая «неверная» пара — с переводом похожего слова, её труднее распознать
     const alike = !truth && Math.random() < 0.2 && lookAlike(item, src, { n: 1, field: 't', hard: true, sets: themeSets() })[0];
