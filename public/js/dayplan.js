@@ -28,18 +28,17 @@ const pl = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h 
 export function buildPlan({ date, goal = DEFAULT_DAILY_GOAL, track = null, words = {}, gp = null, text = null, now = Date.now() }) {
   const size = planSize(goal);
   const list = Object.entries(words);
-  const fresh = list.filter(([, w]) => !w.known && !w.srs && !w.masteryCheck).length;
-  const pending = list.some(([, w]) => !w.known && w.masteryCheck);
+  const fresh = list.filter(([, w]) => !w.known && !w.srs).length;
   const due = list.filter(([, w]) => wordReviewAt(w) <= now).sort((a, b) => wordReviewAt(a[1]) - wordReviewAt(b[1]));
   const tasks = [];
 
   tasks.push(fresh
     ? { id: 'learn', target: size.learn, title: `Выучить ${size.learn} ${pl(size.learn, 'новое слово', 'новых слова', 'новых слов')}`,
-      sub: fresh < size.learn && !pending ? `В словаре ${fresh} ${pl(fresh, 'новое слово', 'новых слова', 'новых слов')} — добавьте ещё из наборов или текстов` : 'Чтобы слово считалось изученным, вспомните его в «Карточках» после закрепления',
+      sub: fresh < size.learn ? `В словаре ${fresh} ${pl(fresh, 'новое слово', 'новых слова', 'новых слов')} — добавьте ещё из наборов или текстов` : 'Ответьте верно в пяти разных тренировках, включая «Напиши слово»',
       href: '#train', icon: 'cards' }
     : { id: 'learn', target: size.learn, title: `Выучить ${size.learn} ${pl(size.learn, 'новое слово', 'новых слова', 'новых слов')}`,
-      sub: pending ? 'Продолжите закреплять слова из словаря' : 'Новых слов в словаре нет — начните с набора слов, а потом потренируйте их',
-      href: pending ? '#train' : '#sets', icon: 'sets' });
+      sub: 'Новых слов в словаре нет — начните с набора слов, а потом потренируйте их',
+      href: '#sets', icon: 'sets' });
 
   if (due.length) {
     const keys = due.slice(0, size.review).map(([k]) => k);
@@ -73,8 +72,7 @@ export function progressOf(task, { words = {}, readTexts = {}, log = {}, date })
     case 'review': n = task.keys.filter(k => {
       const w = words[k];
       if (!w || w.known) return true;
-      if (w.srs) return w.srs.last >= from && (w.srs.reps !== 0 || w.srs.last === w.learnedAt);
-      return !w.masteryCheck || (!w.masteryCheck.retry && w.masteryCheck.at >= from);
+      return !w.srs || (w.srs.last >= from && (w.srs.reps !== 0 || w.srs.last === w.learnedAt));
     }).length; break;
     case 'read': n = Object.values(readTexts).some(t => t >= from) ? 1 : 0; break;
     case 'grammar': n = log.grammar || 0; break;

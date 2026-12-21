@@ -35,10 +35,11 @@ test('без новых слов план ведёт к наборам, без �
   assert.ok(!p.tasks.some(t => t.id === 'review'));
 });
 
-test('План дня предлагает карточку закрепления через сутки и засчитывает успешное повторение', () => {
+test('План дня засчитывает изученное за день слово и успешное повторение прежних карточек', () => {
   const words = {
-    pending: { masteryCheck: { at: now - DAY } },
-    waiting: { masteryCheck: { at: now - DAY + 1 } },
+    pending: { srs: { due: now - DAY, last: now - 2 * DAY }, learnedAt: now - 3 * DAY },
+    waiting: { known: true, knownByTraining: true, learnedAt: now },
+    fresh: {},
     marked: { known: 1 }
   };
   const plan = buildPlan({ date, goal: 50, words, now });
@@ -46,8 +47,8 @@ test('План дня предлагает карточку закреплени
   const review = plan.tasks.find(t => t.id === 'review');
   assert.deepEqual(review.keys, ['pending']);
   assert.equal(progressOf(review, { date, words }), 0);
-  const after = { ...words, pending: { masteryCheck: { at: now, retry: true } } };
-  assert.equal(progressOf(review, { date, words: after }), 0);
+  assert.equal(progressOf(plan.tasks[0], { date, words }), 1);
+  const after = { ...words };
   after.pending = { learnedAt: now, srs: { due: now + DAY, last: now, reps: 0 } };
   assert.equal(progressOf(review, { date, words: after }), 1);
   after.pending = { learnedAt: now - DAY, srs: { due: now + 600000, last: now, reps: 0 } };

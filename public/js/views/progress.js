@@ -182,7 +182,7 @@ function streakCard(s, streak, totals, now) {
 // ---------- слова ----------
 function wordsBlock(words, now) {
   const c = St.wordCounts(words, now.getTime()), str = St.strength(words);
-  const parts = [['learned', 'Изучены'], ['due', 'Пора повторить'], ['mastery', 'На закреплении'], ['learning', 'Изучаются'], ['new', 'Новые'], ['marked', 'Знаю']];
+  const parts = [['learned', 'Изучены'], ['due', 'Пора повторить'], ['learning', 'Изучаются'], ['new', 'Новые'], ['marked', 'Знаю']];
   const tot = c.total || 1;
   const strMax = Math.max(1, ...Object.values(str));
   return `
@@ -269,9 +269,9 @@ function langCard(l) {
   <article class="lang-card ${x.current ? 'on' : ''}">
     <header><span class="code">${l.code}</span><b>${esc(l.name)}</b>${x.current ? '<em>сейчас изучаете</em>' : ''}</header>
     <div class="big"><b>${c.trained}</b><span>${plural(c.trained, 'слово изучено', 'слова изучено', 'слов изучено')} из ${c.total}</span></div>
-    <div class="stack thin">${c.total ? ['learned', 'due', 'mastery', 'learning', 'new', 'marked'].map(k => c[k] ? `<i class="${k}" style="flex:${c[k] / tot}"></i>` : '').join('') : '<i class="empty-bar"></i>'}</div>
+    <div class="stack thin">${c.total ? ['learned', 'due', 'learning', 'new', 'marked'].map(k => c[k] ? `<i class="${k}" style="flex:${c[k] / tot}"></i>` : '').join('') : '<i class="empty-bar"></i>'}</div>
     <dl class="facts">
-      <div><dt>Изучаются</dt><dd>${c.learning + c.new + c.mastery}</dd></div>
+      <div><dt>Изучаются</dt><dd>${c.learning + c.new}</dd></div>
       <div><dt>С отметкой «Знаю»</dt><dd>${c.marked}</dd></div>
       <div><dt>Тексты</dt><dd>${x.textsRead} / ${x.texts}</dd></div>
       <div><dt>Уроки грамматики</dt><dd>${x.lessonsPassed} / ${x.lessons}</dd></div>

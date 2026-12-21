@@ -2,7 +2,7 @@
 import { store } from '../store.js';
 import { esc, $, $$, icon, toast, plural } from '../ui.js';
 import * as G from '../game.js';
-import { completedPracticeModes, MODES_TO_MASTER } from '../word-practice.js';
+import { completedPracticeModes, hasWritingPractice, MODES_TO_MASTER } from '../word-practice.js';
 import { speak } from '../speech.js';
 import { L, lower, keysBar, translitHtml } from '../lang.js';
 import { translateWord } from '../translate.js';
@@ -23,7 +23,7 @@ export function renderDictionary(main) {
     </form>
     <div class="toolbar">
       <div class="chips" role="tablist">
-        ${[['all', 'Все', c.total], ['new', 'Новые', c.new], ['learning', 'Изучаются', c.learning], ['mastery', 'На закреплении', c.mastery], ['learned', 'Изучены', c.learned], ['due', 'Повторить', c.due], ['known', 'Знаю', c.known]].map(([k, t, n]) => `<button class="chip ${filter === k ? 'on' : ''}" data-f="${k}">${t} <i>${n}</i></button>`).join('')}
+        ${[['all', 'Все', c.total], ['new', 'Новые', c.new], ['learning', 'Изучаются', c.learning], ['learned', 'Изучены', c.learned], ['due', 'Повторить', c.due], ['known', 'Знаю', c.known]].map(([k, t, n]) => `<button class="chip ${filter === k ? 'on' : ''}" data-f="${k}">${t} <i>${n}</i></button>`).join('')}
       </div>
       <label class="search">${icon('search')}<input id="q" placeholder="Поиск" value="${esc(query)}" aria-label="Поиск по словарю"></label>
     </div>
@@ -44,13 +44,15 @@ export function renderDictionary(main) {
     }
     list.innerHTML = words.map(w => {
       const st = G.wordStatus(w);
-      const modes = w.srs ? MODES_TO_MASTER : Math.min(MODES_TO_MASTER, completedPracticeModes(w));
+      const modes = w.srs || w.knownByTraining ? MODES_TO_MASTER : completedPracticeModes(w);
       const dots = Array.from({ length: MODES_TO_MASTER }, (_, i) => `<i class="${i < modes ? 'on' : ''}"></i>`).join('');
-      const progress = st === 'learning' ? `${modes} из ${MODES_TO_MASTER} тренировок с двумя верными ответами` : G.STATUS_LABEL[st];
+      const progress = st === 'learning'
+        ? `${modes} из ${MODES_TO_MASTER} тренировок${hasWritingPractice(w) ? '' : ' · нужно пройти «Напиши слово»'}`
+        : G.STATUS_LABEL[st];
       return `<li class="word ${st}" data-w="${esc(w.w)}">
         <button class="icon-btn say" title="Произнести" aria-label="Произнести ${esc(w.w)}">${icon('sound')}</button>
         <div class="wt"><b>${esc(w.w)}</b>${translitHtml(w.w)}${w.t ? `<span>${esc(w.t)}</span>` : `<span class="no-tr muted">Перевод не найден — <button type="button" class="link set-tr">впишите свой</button></span>`}${w.ctx ? `<small>${esc(w.ctx)}</small>` : ''}</div>
-        <div class="prog" title="${progress}"><span class="dots" role="img" aria-label="${progress}">${dots}</span><em>${G.STATUS_LABEL[st]}</em></div>
+        <div class="prog" title="${progress}"><span class="dots" role="img" aria-label="${progress}">${dots}</span><em>${st === 'learning' ? progress : G.STATUS_LABEL[st]}</em></div>
         ${w.known ? `<button class="icon-btn unknow" title="Вернуть в изучение" aria-label="Вернуть в изучение ${esc(w.w)}">${icon('x')}</button>` : `<button class="icon-btn know" title="Уже знаю — убрать из тренировок" aria-label="Уже знаю ${esc(w.w)}">${icon('check')}</button>`}
         <button class="icon-btn del" title="Удалить" aria-label="Удалить ${esc(w.w)}">${icon('trash')}</button>
       </li>`;

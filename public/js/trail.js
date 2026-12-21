@@ -115,7 +115,7 @@ export function pickTrack(lang, level, chosen) {
 }
 
 const drillsDone = w => practicedKinds(w).length;
-export const isTrailPracticed = w => !!w && !w.known && (!!(w.trailPracticed || w.learnedAt || w.srs || w.masteryCheck) || drillsDone(w) >= TRAIL_DRILLS);
+export const isTrailPracticed = w => !!w && !w.known && (!!(w.trailPracticed || w.learnedAt || w.srs) || drillsDone(w) >= TRAIL_DRILLS);
 
 export function wordStepProgress(keys, words, lower, knownWord = () => false) {
   const unique = new Set(Array.from(keys, lower));

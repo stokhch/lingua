@@ -264,6 +264,10 @@ export function wordGame(mode) {
     right(item) {
       correct.set(item.w, (correct.get(item.w) || 0) + 1);
       G.markTrained(item.w, mode);
+    },
+    wrong(item) {
+      G.resetTrainingProgress(item.w);
+      if (G.getWord(item.w)) correct.delete(item.w);
     }
   };
 }
@@ -313,7 +317,7 @@ function fall(main, replay) {
     G.recordAnswer(ok);
     $$('.opt', fo).forEach(b => { b.disabled = true; if (b.dataset.v === item.t) b.classList.add('right'); else if (b.dataset.v === val) b.classList.add('wrong'); });
     if (ok) { practice.right(item); score++; dur = Math.max(2600, dur * 0.94); fw.classList.add('ok'); fanfare('catch'); autoSpeak(item.w, store.state.rate); }
-    else { lives--; fw.classList.add('bad'); hearts(); }
+    else { practice.wrong(item); lives--; fw.classList.add('bad'); hearts(); }
     $('#fs').textContent = score;
     timer = setTimeout(nextWord, ok ? 500 : 1300);
   };
@@ -402,8 +406,17 @@ function cross(main) {
     for (const [k, cell] of Object.entries(cells)) { const v = inp(k).value; inp(k).parentElement.classList.toggle('bad', !!v && v !== cell.ch); }
     for (const p of cw.words) {
       const id = p.n + p.dir;
-      const good = [...p.w].every((ch, i) => inp(`${p.r + (p.dir === 'down' ? i : 0)}:${p.c + (p.dir === 'across' ? i : 0)}`).value === ch);
-      if (good && !solved.has(id)) { solved.add(id); fresh++; G.recordAnswer(true); G.markTrained(p.key, 'cross'); $(`.clues li[data-id="${p.n}-${p.dir}"]`)?.classList.add('done'); for (let i = 0; i < p.w.length; i++) inp(`${p.r + (p.dir === 'down' ? i : 0)}:${p.c + (p.dir === 'across' ? i : 0)}`).parentElement.classList.add('ok'); }
+      if (solved.has(id)) continue;
+      const inputs = [...p.w].map((_, i) => inp(`${p.r + (p.dir === 'down' ? i : 0)}:${p.c + (p.dir === 'across' ? i : 0)}`));
+      if (inputs.some(input => !input.value)) continue;
+      if (inputs.every((input, i) => input.value === p.w[i])) {
+        solved.add(id);
+        fresh++;
+        G.recordAnswer(true);
+        G.markTrained(p.key, 'cross');
+        $(`.clues li[data-id="${p.n}-${p.dir}"]`)?.classList.add('done');
+        for (const input of inputs) input.parentElement.classList.add('ok');
+      } else if (!final) G.resetTrainingProgress(p.key);
     }
     if (fresh && !final) G.addXp(fresh * 2, `${fresh} ${plural(fresh, 'слово', 'слова', 'слов')} в кроссворде`, 'chime');
     $('#cc').textContent = `${solved.size} / ${cw.words.length}`;

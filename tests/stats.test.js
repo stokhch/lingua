@@ -63,20 +63,20 @@ test('Сводка по языку берёт данные из byLang для н
   assert.equal(St.sumDays(state.days, 7, now).a, 4);
 });
 
-test('Прогресс разделяет зачёты тренировок, закрепление и отметки «Знаю»', () => {
+test('Прогресс отделяет выученные на тренировках слова от отметок «Знаю»', () => {
   const t = now.getTime();
   const words = {
     sugar: St.asKnown({ w: 'sugar', t: 'сахар' }, t),
     book: St.asKnown({ w: 'book', t: 'книга', srs: { due: t + 1 }, learnedAt: t }, t),
-    salt: { w: 'salt', t: 'соль', masteryCheck: { at: t } },
+    salt: { w: 'salt', t: 'соль', known: true, knownByTraining: true, learnedAt: t },
     door: { w: 'door', t: 'дверь', srs: { due: t - 1 }, learnedAt: t }
   };
   const counts = St.wordCounts(words, t);
   assert.equal(counts.marked, 2);
-  assert.equal(counts.mastery, 1);
+  assert.equal(counts.learned, 1);
   assert.equal(counts.due, 1);
-  assert.equal(counts.trained, 2);
-  assert.equal(St.wordTimeline([words], 1, now)[0].learned, 2);
+  assert.equal(counts.trained, 3);
+  assert.equal(St.wordTimeline([words], 1, now)[0].learned, 3);
 });
 
 test('Старые записи дневника удаляются', () => {

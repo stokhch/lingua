@@ -5,6 +5,7 @@
 // изменения копятся в копии с пометкой dirty и уходят на сервер, как только связь вернётся.
 import { scrubNotices } from './mt-notice.js';
 import { restoreCompletedWords } from './word-practice.js';
+import { applyWordPracticeChanges } from './word-practice-sync.js';
 import { fixKrcState } from './krc-renames.js';
 import { DEFAULT_DAILY_GOAL, normalizeDailyGoal } from './daily-goal.js';
 import { mergePhraseBuilds, mergePhraseSeen } from './phrase-builds.js';
@@ -220,6 +221,7 @@ export const store = {
       const dirty = JSON.stringify(this.state) !== snap;
       if (progress.phraseBuilds) this.state.phraseBuilds = mergePhraseBuilds(progress.phraseBuilds, this.state.phraseBuilds);
       if (progress.phraseSeen) this.state.phraseSeen = mergePhraseSeen(progress.phraseSeen, this.state.phraseSeen);
+      if (progress.wordPractice) applyWordPracticeChanges(this.state, progress.wordPractice);
       writeAccount(user, this.state, dirty);
       this.syncState = dirty ? 'saving' : 'saved';
     } catch (e) {
