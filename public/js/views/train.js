@@ -115,7 +115,7 @@ export function renderTrainings(main) {
     ${c.total >= 4 ? pleaBlock('train', { noButton: true, cls: 'wide' }) : ''}
     <p class="lead">Чтобы выучить слово, ответьте на него верно в пяти разных тренировках. Одна из них обязательно «Напиши слово». При ошибке или ответе «Не знаю» зачёты по слову обнуляются.</p>
     ${wordHint ? `<p class="note training-word-hint">${wordHint} <a class="link" href="#sets">Выбрать набор слов</a></p>` : ''}
-    ${hasWaitingWords ? `<p class="note">В каждой тренировке очередь из ${ACTIVE_WORD_LIMIT} слов. После двух верных ответов место в очереди занимает другое добавленное слово.</p>` : ''}
+    ${hasWaitingWords ? `<p class="note">В очереди каждой тренировки до ${ACTIVE_WORD_LIMIT} слов. После двух верных ответов место в очереди занимает другое добавленное слово.</p>` : ''}
     ${c.total ? focusBar() : ''}
     ${quiet ? quietNote() : ''}
     <div class="trainings">${cards.map(([, card]) => card).join('')}</div>

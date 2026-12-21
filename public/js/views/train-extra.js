@@ -278,7 +278,10 @@ export function wordGame(mode) {
       if (fallback.length) {
         const known = G.knownForTraining();
         active = fallback.filter(item => !known(item.w) && (correct.get(item.w) || 0) < MODE_LIMIT);
-      } else active = G.wordsFor(mode);
+      } else {
+        const eligible = new Set(G.wordsFor(mode));
+        active = [...active.filter(word => eligible.delete(word)), ...eligible];
+      }
       return active[Math.floor(Math.random() * active.length)];
     },
     right(item) {

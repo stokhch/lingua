@@ -502,7 +502,7 @@ test('Спринт и водопад подставляют следующее �
     assert.deepEqual(game.src, words.slice(0, 20));
     game.right(first);
     game.next();
-    assert.ok(game.src.includes(first));
+    assert.deepEqual(game.src, words.slice(0, 20));
     game.right(first);
     game.next();
     assert.deepEqual(game.src, words.slice(1, 21));
