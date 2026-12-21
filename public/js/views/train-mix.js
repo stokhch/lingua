@@ -93,6 +93,7 @@ export const MIX_QUESTIONS = {
         if (done === group.length) setTimeout(() => answer(word, mistakes <= 1, mistakes ? `<br><small>Ошибок: ${mistakes}</small>` : ''), 300);
       } else {
         mistakes++;
+        onPair(group[(a.dataset.side === 'l' ? a : b).dataset.k], false);
         [a, b].forEach(x => { x.classList.remove('miss'); void x.offsetWidth; x.classList.add('miss'); });
       }
     };

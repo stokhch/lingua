@@ -5,7 +5,7 @@
 //              опыт по языкам, тренировки, ответы, верные ответы, повторения карточек;
 //  • words   — у каждого слова есть added и learnedAt, из них строим историю слов.
 import { isDue } from './srs.js';
-import { practicedKinds } from './word-practice.js';
+import { practicedKinds, resetPractice } from './word-practice.js';
 
 export { TRAININGS } from './word-practice.js';
 const DAY = 86400000;
@@ -14,15 +14,15 @@ export const dayKey = (d = new Date()) => {
   const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
   return z.toISOString().slice(0, 10);
 };
+
 // Полдень нужного дня: так переход на летнее время не сдвигает даты
 const noon = d => { const x = new Date(d); x.setHours(12, 0, 0, 0); return x; };
 const addDays = (d, n) => { const x = noon(d); x.setDate(x.getDate() + n); return x; };
 
 // ---------- слова ----------
 export function wordStatus(w, now = Date.now()) {
-  if (w.known) return 'known';
+  if (w.known) return w.knownByTraining ? 'learned' : 'known';
   if (w.srs) return isDue(w.srs, now) ? 'due' : 'learned';
-  if (w.masteryCheck) return 'mastery';
   return practicedKinds(w).length ? 'learning' : 'new';
 }
 
@@ -39,6 +39,11 @@ export function asKnown(w, now = Date.now()) {
 // Снять отметку «знаю»: слово возвращается туда, где было до отметки (новое — снова в изучение).
 export function unKnown(w) {
   if (!w.known) return w;
+  if (w.knownByTraining) {
+    const { known, knownByTraining, learnedAt, ...rest } = w;
+    resetPractice(rest);
+    return rest;
+  }
   const { known, was, ...rest } = w;
   return { ...rest, srs: was?.srs || null, trained: was?.trained || {} };
 }

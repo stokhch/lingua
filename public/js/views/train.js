@@ -14,11 +14,11 @@ import { blip, fanfare, kirpiSay } from '../sfx.js';
 import { rightAnswer, floatText } from '../fx.js';
 import { cheer } from '../cheer.js';
 import { MIX_INFO, mixPlan, MIX_QUESTIONS } from './train-mix.js';
-import { lookAlike, setIndex, markHard, canBeHard, decoyLetters } from '../look-alike.js';
+import { lookAlike, setIndex, markHard, decoyLetters } from '../look-alike.js';
 import { SOUND_KINDS, isQuiet, quietMinutes, quietStep, stopQuiet } from '../quiet.js';
 import { trailPracticeSteps, wordStepProgress } from '../trail.js';
 import { translateSentence } from '../translate.js';
-import { ACTIVE_WORD_LIMIT, canCheckMastery, canPracticeWord, practiceQuestions, TRAINING_WORD_TARGET, wordReviewAt } from '../word-practice.js';
+import { ACTIVE_WORD_LIMIT, canPracticeWord, practiceQuestions, TRAINING_WORD_TARGET, wordReviewAt } from '../word-practice.js';
 import { withTrainingReplay } from './training-replay.js';
 import { phraseBuildComplete, recordPhraseAttempt, recordPhraseBuild } from '../phrase-builds.js';
 
@@ -32,7 +32,7 @@ export const TRAIN_INFO = {
   tw: { title: 'Напиши слово', desc: 'Вспомните и напишите слово по переводу', ic: 'pen' },
   au: { title: 'Аудирование', desc: 'Прослушайте слово и напишите его', ic: 'ear' },
   co: { title: 'Конструктор слов', desc: 'Соберите слово из букв', ic: 'puzzle' },
-  cards: { title: 'Карточки', desc: 'Проверка закрепления и интервальное повторение', ic: 'cards' },
+  cards: { title: 'Карточки', desc: 'Учите новые слова и повторяйте слова по расписанию', ic: 'cards' },
   sprint: { title: 'Спринт', desc: '60 секунд: верно или неверно?', ic: 'bolt' },
   trail: { title: 'Слова шага', ic: 'cards' },
   ...EXTRA_INFO,
@@ -54,18 +54,11 @@ function buildPlan(kind) {
   if (kind === 'cards') {
     pool = G.dueWords().slice(0, 20);
     if (pool.length) {
-      const steps = pool.map(word => word.masteryCheck
-        ? { word, q: 'recall', mastery: 'check' }
-        : { word, q: 'cards' });
+      const steps = pool.map(word => ({ word, q: 'cards' }));
       return { steps: shuffle(steps), practice };
     }
     pool = G.wordsFor(kind, 'recall').slice(0, SESSION);
     practice = 'learn';
-  } else if (kind === 'tw') {
-    const retries = G.masteryRetries().slice(0, SESSION).map(word => ({ word, q: 'recall', mastery: 'retry' }));
-    const newSteps = G.wordsFor(kind, 'recall').slice(0, SESSION - retries.length).map(word => ({ word, q: 'recall' }));
-    const steps = [...retries, ...shuffle(newSteps)];
-    return steps.length ? { steps } : null;
   } else {
     pool = wordPool(kind).slice(0, SESSION);
   }
@@ -74,7 +67,7 @@ function buildPlan(kind) {
 
 function trainingWordHint() {
   const now = Date.now();
-  const ready = G.focusedStudyWords().filter(word => (!word.srs && !word.masteryCheck) || canCheckMastery(word, 'retry') || wordReviewAt(word) <= now).length;
+  const ready = G.focusedStudyWords().filter(word => !word.srs || wordReviewAt(word) <= now).length;
   if (ready >= TRAINING_WORD_TARGET) return '';
   if (!ready) return `Добавьте хотя бы ${TRAINING_WORD_TARGET} слов для тренировок.`;
   const missing = TRAINING_WORD_TARGET - ready;
@@ -97,10 +90,9 @@ function hasTraining(kind) {
 export function renderTrainings(main) {
   const c = G.counts(), quiet = isQuiet();
   const wordHint = trainingWordHint();
-  const hasWaitingWords = G.focusedStudyWords().filter(word => !word.srs && !word.masteryCheck).length > ACTIVE_WORD_LIMIT;
+  const hasWaitingWords = G.focusedStudyWords().filter(word => !word.srs).length > ACTIVE_WORD_LIMIT;
   const n = k => {
     if (k === 'cards') return G.dueWords().length || G.wordsFor(k, 'recall').length;
-    if (k === 'tw') return G.masteryRetries().length + G.wordsFor(k, 'recall').length;
     if (G.TRAININGS.includes(k)) return wordPool(k).length;
     return k === 'storm' ? G.trainWords().filter(w => practiceQuestions(w, k).length).length : null;
   };
@@ -126,7 +118,7 @@ export function renderTrainings(main) {
   <section class="band">
     <h1>Тренировки <span class="muted small-h">· ${L().name}</span></h1>
     ${c.total >= 4 ? pleaBlock('train', { noButton: true, cls: 'wide' }) : ''}
-    <p class="lead">После двух верных ответов в каждой из трёх разных тренировок слово переходит на закрепление. Через сутки в «Карточках» нужно вспомнить его по переводу без вариантов ответа.</p>
+    <p class="lead">Чтобы выучить слово, ответьте на него верно в пяти разных тренировках. Одна из них обязательно «Напиши слово». При ошибке или ответе «Не знаю» зачёты по слову обнуляются.</p>
     ${wordHint ? `<p class="note training-word-hint">${wordHint} <a class="link" href="#sets">Выбрать набор слов</a></p>` : ''}
     ${hasWaitingWords ? `<p class="note">Одновременно изучаем до ${ACTIVE_WORD_LIMIT} слов. Остальные подключатся по мере изучения.</p>` : ''}
     ${c.total ? focusBar() : ''}
@@ -237,7 +229,7 @@ function renderTrainingRound(main, kind, replay) {
     return;
   }
   const { steps, practice, timeLimit } = plan;
-  if (!trail && kind !== 'phrase') markHard(steps, { can: step => !step.mastery && canBeHard(step) });
+  if (!trail && kind !== 'phrase') markHard(steps);
   let lives = plan.lives || 0; // в уроке-миксе ошибки отнимают сердечки
 
   const results = [];
@@ -273,12 +265,8 @@ function renderTrainingRound(main, kind, replay) {
     answered = true;
     results.push({ word, ok });
     G.recordAnswer(ok);
-    const step = steps[i], { q, mastery } = step;
+    const step = steps[i], { q } = step;
     const xp = G.TRAINING_ANSWER_XP;
-    if (mastery && G.finishMasteryCheck(word.w, mastery, ok)) {
-      if (mastery === 'check' && !ok) extra += '<br><small>Потренируйте слово ещё раз в <a href="#train-tw">«Напиши слово»</a>.</small>';
-      if (mastery === 'retry' && ok) extra += '<br><small>Следующая проверка в «Карточках» через сутки.</small>';
-    }
     if (kind === 'phrase') {
       recordPhraseAttempt(store.state, L().id, word.w);
       if (ok) {
@@ -290,13 +278,16 @@ function renderTrainingRound(main, kind, replay) {
     if (ok) {
       correct++;
       drawProgress();
-      if (!mastery && q !== 'cards' && !word.phrase && !word.group) G.markTrained(word.w, kind, q);
+      if (q !== 'cards' && !word.phrase && !word.group) G.markTrained(word.w, kind, q);
       G.addXp(xp);
     }
     if (!ok && lives) { lives--; hearts(); }
     const showExample = !ok && !word.phrase && !word.group;
-    if (showExample && !mastery && (q !== 'cards' || practice === 'learn')) {
-      if (q !== 'cards') G.bringReviewForward(word.w);
+    if (showExample && (q !== 'cards' || practice === 'learn')) {
+      if (q !== 'cards') {
+        G.resetTrainingProgress(word.w);
+        G.bringReviewForward(word.w);
+      }
       if (!step.again && !G.getWord(word.w)?.srs) {
         const retry = plan.retry ? plan.retry(step) : step;
         steps.push({ ...retry, word: { ...retry.word, hard: false }, hard: false, again: true });
@@ -341,13 +332,12 @@ function renderTrainingRound(main, kind, replay) {
     show();
   };
 
-  const stepAvailable = ({ word, q, mastery }) => {
+  const stepAvailable = ({ word, q }) => {
     if (word.group) return true;
     if (known(word.w)) return false;
     if (kind === 'phrase') return !phraseBuildComplete(store.state, L().id, word.w);
     if (word.phrase || q === 'cards' && practice !== 'learn') return true;
     const entry = G.getWord(word.w);
-    if (mastery) return canCheckMastery(entry, mastery);
     return q === 'intro' ? !!entry && !entry.srs && !entry.known : canPracticeWord(entry, kind, q === 'cards' ? 'recall' : q);
   };
 
@@ -378,8 +368,9 @@ function renderTrainingRound(main, kind, replay) {
     if (!left && matchedPairs < pairCount) finish(true);
   };
 
-  const onPair = word => {
+  const onPair = (word, ok = true) => {
     if (timeLimit && performance.now() >= deadline) return finish(true);
+    if (!ok) return G.resetTrainingProgress(word.w);
     G.markTrained(word.w, kind, 'pairs');
     if (!timeLimit) return;
     matchedPairs++;
@@ -396,7 +387,6 @@ function renderTrainingRound(main, kind, replay) {
     delete stage.dataset.done; // флаг «ответ дан» от прошлого шага (конструктор фраз, собери перевод)
     pim.idle();
     QUESTIONS[q](stage, word, answer, next, onPair);
-    if (steps[i].mastery) stage.insertAdjacentHTML('afterbegin', '<p class="muted center small">Закрепление</p>');
     if (steps[i].hard) stage.insertAdjacentHTML('afterbegin', hardTag());
   };
 
@@ -472,14 +462,22 @@ export const QUESTIONS = {
       if (btn.dataset.ch === target[pos]) {
         slots[filled++].textContent = btn.dataset.ch; btn.disabled = true; btn.classList.add('used'); pos++; skipSpaces();
         if (pos >= target.length) { document.removeEventListener('keydown', onType); answer(word, mistakes <= 1, mistakes ? `<br><small>Ошибок: ${mistakes}</small>` : ''); }
-      } else { mistakes++; btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake'); }
+      } else miss(btn);
+    };
+    const miss = btn => {
+      mistakes++;
+      G.resetTrainingProgress(word.w);
+      btn.classList.remove('shake');
+      void btn.offsetWidth;
+      btn.classList.add('shake');
     };
     $('.tiles', stage).onclick = e => { const b = e.target.closest('.tile'); if (b && !b.disabled) pick(b); };
     const onType = e => {
       if (!stage.isConnected) return document.removeEventListener('keydown', onType);
       const ch = lower(e.key); if (ch.length !== 1) return;
       const btn = $$('.tile:not([disabled])', stage).find(b => letters[b.dataset.k].ch === ch) || $$('.tile:not([disabled])', stage)[0];
-      if (btn) { if (letters[btn.dataset.k].ch !== ch) { mistakes++; btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake'); } else pick(btn); }
+      if (btn && letters[btn.dataset.k].ch !== ch) miss(btn);
+      else if (btn) pick(btn);
     };
     document.addEventListener('keydown', onType);
   },
@@ -588,7 +586,7 @@ function sprint(main, replay) {
       practice.right(item);
       $('#score').textContent = correct * G.TRAINING_ANSWER_XP;
       floatText($('#score'), `+${G.TRAINING_ANSWER_XP} XP`);
-    }
+    } else practice.wrong(item);
     combo = ok ? combo + 1 : 0;
     const milestone = combo > 0 && combo <= 12 && combo % 4 === 0;
     blip(milestone ? 'combo' : ok ? 'right' : 'wrong');

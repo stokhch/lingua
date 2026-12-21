@@ -8,7 +8,7 @@ import { lower, L } from './lang.js';
 import { isRetiredMedicalEntry } from './data/krc/retired-medical.js';
 import { TRAININGS, wordStatus, wordCounts, phraseMastered, asKnown, unKnown, dayKey, emptyDay, pruneDays, badgeTime } from './stats.js';
 import { chunkWords } from './trail.js';
-import { activeWordBatch, answerMasteryCheck, canCheckMastery, canPracticeWord, countPracticeAnswer, knownWordMatcher, wordReviewAt } from './word-practice.js';
+import { activeWordBatch, canPracticeWord, countPracticeAnswer, knownWordMatcher, resetPractice, wordReviewAt } from './word-practice.js';
 import { textMastered } from './text-known.js';
 import { bump } from './dayplan.js';
 import { fanfare, kirpiSay } from './sfx.js';
@@ -24,7 +24,7 @@ export const today = dayKey;
 const yesterday = () => today(new Date(Date.now() - 86400000));
 
 // ---------- слова ----------
-export const STATUS_LABEL = { new: 'Новое', learning: 'Изучается', mastery: 'На закреплении', learned: 'Изучено', due: 'Пора повторить', known: 'Знаю' };
+export const STATUS_LABEL = { new: 'Новое', learning: 'Изучается', learned: 'Изучено', due: 'Пора повторить', known: 'Знаю' };
 
 export function getWord(w) {
   const entry = S().words[lower(w)];
@@ -143,7 +143,6 @@ export function wordsFor(training, question = training) {
     .sort((a, b) => Number(!!a.trained?.[question]) - Number(!!b.trained?.[question]));
 }
 export const dueWords = (now = Date.now()) => focusedStudyWords().filter(w => wordReviewAt(w) <= now).sort((a, b) => wordReviewAt(a) - wordReviewAt(b));
-export const masteryRetries = () => focusedStudyWords().filter(w => canCheckMastery(w, 'retry'));
 
 // Ошибка в упражнении возвращает изученное слово в очередь карточек на сегодня.
 export function bringReviewForward(word, now = Date.now()) {
@@ -153,10 +152,13 @@ export function bringReviewForward(word, now = Date.now()) {
   store.save();
 }
 
-export function markTrained(word, training, question = training) {
+export function markTrained(word, training, question = training, now = Date.now()) {
   const entry = getWord(word);
-  if (!entry || knownForTraining()(word) || !countPracticeAnswer(entry, training, question)) return false;
-  if (entry.masteryCheck) toast(`«${entry.w}» на закреплении. Проверим через сутки`, 'learned');
+  if (!entry || knownForTraining()(word) || !countPracticeAnswer(entry, training, question, now)) return false;
+  if (entry.knownByTraining) {
+    toast(`«${entry.w}» — изучено!`, 'learned');
+    checkBadges();
+  }
   store.save();
   return true;
 }
@@ -165,17 +167,16 @@ export function gradeCard(word, grade, now = Date.now()) {
   const w = getWord(word); if (!w || w.known || knownForTraining()(word)) return;
   day().r++;
   if (w.srs) w.srs = review(w.srs, grade, now);
-  else if (grade >= 2 && markTrained(word, 'cards', 'recall')) return;
+  else if (grade >= 2) {
+    if (markTrained(word, 'cards', 'recall', now)) return;
+  } else resetPractice(w, now);
   store.save();
 }
 
-export function finishMasteryCheck(word, stage, ok, now = Date.now()) {
+export function resetTrainingProgress(word, now = Date.now()) {
   const entry = getWord(word);
-  if (knownForTraining()(word) || !answerMasteryCheck(entry, stage, ok, now)) return false;
-  if (stage === 'check') day().r++;
-  if (entry.srs) toast(`«${entry.w}» — изучено!`, 'learned');
+  if (!entry || knownForTraining()(word) || !resetPractice(entry, now)) return;
   store.save();
-  return true;
 }
 
 export function counts() {
@@ -293,7 +294,7 @@ export const BADGES = [
   { id: 'first-word', title: 'Первое слово', desc: 'Добавьте слово в словарь', test: s => Object.keys(s.words).length >= 1 },
   { id: 'words-50', title: 'Коллекционер', desc: '50 слов в словаре', test: s => Object.keys(s.words).length >= 50 },
   { id: 'words-200', title: 'Ходячий словарь', desc: '200 слов в словаре', test: s => Object.keys(s.words).length >= 200 },
-  { id: 'learned-10', title: 'Десятка', desc: 'Изучите 10 слов', test: s => Object.values(s.words).filter(w => w.srs).length >= 10 },
+  { id: 'learned-10', title: 'Десятка', desc: 'Изучите 10 слов', test: s => Object.values(s.words).filter(w => w.srs || w.knownByTraining).length >= 10 },
   { id: 'streak-3', title: 'Разгон', desc: '3 дня подряд', test: s => s.bestStreak >= 3 },
   { id: 'streak-7', title: 'Неделя без пропусков', desc: '7 дней подряд', test: s => s.bestStreak >= 7 },
   { id: 'streak-30', title: 'Железная воля', desc: '30 дней подряд', test: s => s.bestStreak >= 30 },

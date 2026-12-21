@@ -8,7 +8,7 @@
 //  • safePushEndpoint — уведомления уходят только на внешние https-адреса, не во внутреннюю сеть сервера.
 import crypto from 'node:crypto';
 import net from 'node:net';
-import { restoreCompletedWords } from './public/js/word-practice.js';
+import { mergeWordProgress, restoreCompletedWords } from './public/js/word-practice.js';
 import { normalizeDailyGoal } from './public/js/daily-goal.js';
 import { mergePhraseBuilds, mergePhraseSeen } from './public/js/phrase-builds.js';
 
@@ -129,20 +129,8 @@ export function sanitizeState(next, prev = null, now = Date.now()) {
     const mergeRecords = (a,b,fn) => Object.fromEntries(Object.keys(union(a,b)).map(k => [k, a?.[k] && b?.[k] ? fn(a[k],b[k]) : b?.[k] ?? a?.[k]]));
     const mergeLessons = (a,b) => mergeRecords(a,b,(x,y)=>({...x,...y,best:max(x.best,y.best),passed:!!(x.passed||y.passed)}));
     const mergeWords = (a, b) => {
-      const words = mergeRecords(a, b, (x, y) => {
-        const word = {
-          ...x, ...y, trained: union(x.trained, y.trained), known: !!(x.known || y.known),
-          srs: y.srs || x.srs, learnedAt: y.learnedAt || x.learnedAt
-        };
-        const previous = x.masteryCheck, incoming = y.masteryCheck;
-        if (word.srs || word.learnedAt) delete word.masteryCheck;
-        else if (previous && (!incoming || previous.at > incoming.at || (previous.at === incoming.at && previous.retry))) {
-          word.masteryCheck = previous;
-        }
-        return word;
-      });
-      // Три режима могут завершиться только при объединении ответов с разных устройств.
-      restoreCompletedWords(words, now);
+      const words = mergeRecords(a, b, mergeWordProgress);
+      restoreCompletedWords(words);
       return words;
     };
     const langA=prev.lang||'en', langB=next.lang||'en';

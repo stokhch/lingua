@@ -433,7 +433,7 @@ function renderHome(main) {
   <section class="band">
     <div class="grid-3 grid-4">
       <a class="action primary" href="${due ? '#train-cards' : '#train'}">
-        ${icon('cards')}<div><b>${due ? `Повторить ${due} ${plural(due, 'слово', 'слова', 'слов')}` : 'Тренировки'}</b><span>${due ? 'Слова, которые пора вспомнить' : ready ? `${ready} ${plural(ready, 'слово ждёт', 'слова ждут', 'слов ждут')} тренировки` : c.mastery ? 'Слова на закреплении' : 'Добавьте слова, чтобы начать'}</span></div>
+        ${icon('cards')}<div><b>${due ? `Повторить ${due} ${plural(due, 'слово', 'слова', 'слов')}` : 'Тренировки'}</b><span>${due ? 'Слова, которые пора вспомнить' : ready ? `${ready} ${plural(ready, 'слово ждёт', 'слова ждут', 'слов ждут')} тренировки` : 'Добавьте слова, чтобы начать'}</span></div>
       </a>
       <a class="action" href="#read-${nextText.id}">${icon('read')}<div><b>${esc(nextText.title)}</b><span>${nextText.level} · ${esc(nextText.topic)}</span></div></a>
       <a class="action" href="${gp.href}">${icon('grammar')}<div><b>${gp.kind === 'review' ? `Повторить ${gp.count} ${plural(gp.count, 'правило', 'правила', 'правил')}` : gp.kind === 'lesson' ? esc(gp.lesson.title) : 'Грамматика вперемешку'}</b><span>${gp.kind === 'review' ? `Грамматика · ${esc(gp.lesson.title)}${gp.count > 1 ? ' и др.' : ''}` : gp.kind === 'lesson' ? `Грамматика · ${g[gp.lesson.id] ? 'урок не сдан — попробуйте ещё раз' : 'следующий урок'}` : `Подтянуть: ${esc(gp.lesson.title)}`}</span></div></a>

@@ -265,7 +265,7 @@ export function renderPath(main) {
         if (!it.done) { location.hash = 'train-trail'; return; }
         const trainable = G.trainWords();
         location.hash = trainable.some(w => !w.srs) ? 'train-storm'
-          : G.dueWords().length ? 'train-cards' : G.masteryRetries().length ? 'train-tw' : 'train';
+          : G.dueWords().length ? 'train-cards' : 'train';
       }; });
     } else if (it.type === 'text') {
       modal(`<div class="node-sheet"><span class="kind">${icon('read')} ${TYPE_NAME.text}${it.level ? ' · ' + esc(it.level) : ''}</span><h2>${esc(it.title)}</h2><p class="muted">${it.done ? 'Прочитан. Можно перечитать и добавить новые слова.' : 'Прочитайте текст до конца: незнакомые слова переводятся по клику.'}</p><div class="row gap"><a class="btn" href="#read-${esc(it.ref)}" data-close>${icon('read')} ${it.done ? 'Перечитать' : 'Читать'}</a></div></div>`);

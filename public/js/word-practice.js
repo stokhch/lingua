@@ -5,34 +5,11 @@ export const TRAININGS = ['wt', 'tw-choice', 'tw', 'au', 'co'];
 const WORD_EXERCISES = [...TRAININGS, 'recall', 'ctx', 'lsel', 'speak', 'pairs', 'sprint', 'fall', 'cross'];
 const PRACTICE_MODES = [...TRAININGS, 'mix', 'storm', 'cards', 'trail', 'ctx', 'lsel', 'speak', 'pairs', 'sprint', 'fall', 'cross'];
 export const MODE_LIMIT = 2;
-export const MODES_TO_MASTER = 3;
+export const MODES_TO_MASTER = 5;
 export const TRAINING_WORD_TARGET = 10;
 export const ACTIVE_WORD_LIMIT = 20;
-const MASTERY_DELAY = 86_400_000;
-
 export function wordReviewAt(word) {
-  if (word.known) return Infinity;
-  if (word.srs) return word.srs.due;
-  const check = word.masteryCheck;
-  return check && !check.retry ? check.at + MASTERY_DELAY : Infinity;
-}
-
-export function canCheckMastery(word, stage, now = Date.now()) {
-  const check = word?.masteryCheck;
-  if (!check || word.known || word.srs) return false;
-  return stage === 'retry' ? check.retry === true : stage === 'check' && wordReviewAt(word) <= now;
-}
-
-export function answerMasteryCheck(word, stage, ok, now = Date.now()) {
-  if (!canCheckMastery(word, stage, now)) return false;
-  if (stage === 'retry') {
-    if (ok) word.masteryCheck = { at: Math.max(now, word.masteryCheck.at + 1) };
-  } else if (ok) {
-    word.learnedAt = now;
-    word.srs = newCard(now);
-    delete word.masteryCheck;
-  } else word.masteryCheck = { at: now, retry: true };
-  return true;
+  return word.known ? Infinity : word.srs?.due ?? Infinity;
 }
 
 const dictionaryKnownKeys = new WeakMap();
@@ -66,32 +43,36 @@ export const practicedKinds = word => WORD_EXERCISES.filter(question => word?.tr
 export function activeWordBatch(words) {
   const started = [], fresh = [];
   for (const word of words) {
-    if (word.srs || word.masteryCheck) continue;
+    if (word.known || word.srs) continue;
     (practicedKinds(word).length ? started : fresh).push(word);
   }
   const byAdded = (a, b) => (a.added || 0) - (b.added || 0);
   return [...started.sort(byAdded), ...fresh.sort(byAdded)].slice(0, ACTIVE_WORD_LIMIT);
 }
 
-export function completedPracticeModes(word) {
-  const trained = word?.trained;
-  return trained ? PRACTICE_MODES.filter(mode => trained[`pass:${mode}:1`] === true && trained[`pass:${mode}:2`] === true).length : 0;
+const practiceModes = word => word?.masteryPractice?.modes || {};
+export const hasWritingPractice = word => !!practiceModes(word).tw?.length;
+
+function creditedModes(modes) {
+  const credited = PRACTICE_MODES.filter(mode => Array.isArray(modes[mode]) && modes[mode].length);
+  return Math.min(credited.filter(mode => mode !== 'tw').length, MODES_TO_MASTER - 1)
+    + Number(credited.includes('tw'));
 }
 
-// Store each completed slot in trained so old clients and cross-device merging preserve it.
-function completedSlots(word) {
-  const slots = Object.keys(word.trained || {}).filter(key => key.startsWith('pass:') && word.trained[key] === true);
-  return slots.length ? slots : practicedKinds(word).map(question => `pass:${question}:1`);
+export function completedPracticeModes(word) {
+  return creditedModes(practiceModes(word));
 }
 
 export function remainingInMode(word, mode) {
-  const slots = completedSlots(word);
-  const used = Number(slots.includes(`pass:${mode}:1`)) + Number(slots.includes(`pass:${mode}:2`));
-  return MODE_LIMIT - used;
+  return MODE_LIMIT - (practiceModes(word)[mode]?.length || 0);
+}
+
+function validExercise(mode, question) {
+  return PRACTICE_MODES.includes(mode) && WORD_EXERCISES.includes(question) && (mode !== 'tw' || question === 'recall');
 }
 
 export function canPracticeWord(word, mode, question) {
-  return !!(word?.t && !word.known && !word.srs && !word.masteryCheck && PRACTICE_MODES.includes(mode) && WORD_EXERCISES.includes(question) && remainingInMode(word, mode));
+  return !!(word?.t && !word.known && !word.srs && validExercise(mode, question) && remainingInMode(word, mode) > 0);
 }
 
 export function practiceQuestions(word, mode) {
@@ -101,24 +82,94 @@ export function practiceQuestions(word, mode) {
   return candidates.filter(question => canPracticeWord(word, mode, question)).slice(0, remainingInMode(word, mode));
 }
 
+function lastAttempt(modes) {
+  return Math.max(0, ...PRACTICE_MODES.flatMap(mode => Array.isArray(modes?.[mode]) ? modes[mode] : [])
+    .map(attempt => attempt?.at).filter(Number.isFinite));
+}
+
 export function countPracticeAnswer(word, mode, question, now = Date.now()) {
   if (!canPracticeWord(word, mode, question)) return false;
-  const slots = completedSlots(word);
-  const ordinal = slots.includes(`pass:${mode}:1`) ? 2 : 1;
-  word.trained = { ...word.trained, ...Object.fromEntries(slots.map(key => [key, true])), [question]: true, [`pass:${mode}:${ordinal}`]: true };
-  finishPractice(word, now);
+  const modes = practiceModes(word), resetAt = word.masteryPractice?.resetAt || 0;
+  const at = Math.max(now, lastAttempt(modes) + 1, resetAt + 1);
+  word.masteryPractice = {
+    resetAt,
+    modes: { ...modes, [mode]: [...(modes[mode] || []), { at, question }] }
+  };
+  word.trained = { ...word.trained, [question]: true };
+  finishPractice(word);
   return true;
 }
 
-function finishPractice(word, now) {
-  if (word.learnedAt) word.srs = newCard(word.learnedAt);
-  else if (!word.masteryCheck && completedPracticeModes(word) >= MODES_TO_MASTER) word.masteryCheck = { at: now };
+export function resetPractice(word, now = Date.now()) {
+  if (!word || word.known || word.srs) return false;
+  const previous = word.masteryPractice;
+  const resetAt = Math.max(now, (previous?.resetAt || 0) + 1, lastAttempt(previous?.modes) + 1);
+  word.masteryPractice = { resetAt, modes: {} };
+  word.trained = {};
+  delete word.masteryCheck;
+  return true;
 }
 
-export function restoreCompletedWords(words, now = Date.now()) {
+function finishPractice(word) {
+  const modes = word.masteryPractice?.modes;
+  if (word.known || word.srs || !modes || creditedModes(modes) < MODES_TO_MASTER) return;
+  word.learnedAt = lastAttempt(modes);
+  word.known = true;
+  word.knownByTraining = true;
+  word.srs = null;
+  delete word.masteryCheck;
+}
+
+// Old snapshots can only contribute answers recorded after the latest reset.
+export function mergeWordProgress(x, y) {
+  const trained = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  const word = {
+    ...x, ...y, trained: { ...trained(x.trained), ...trained(y.trained) }, known: !!(x.known || y.known),
+    srs: y.srs || x.srs, learnedAt: y.learnedAt || x.learnedAt
+  };
+  const a = x.masteryPractice, b = y.masteryPractice;
+  if (!a && !b) return word;
+  const resetAt = Math.max(a?.resetAt || 0, b?.resetAt || 0);
+  const modes = {};
+  const records = [a, b].filter(Boolean);
+  for (const mode of PRACTICE_MODES) {
+    const attempts = records.flatMap(p => Array.isArray(p.modes?.[mode]) ? p.modes[mode] : [])
+      .filter(q => q && Number.isFinite(q.at) && q.at > resetAt && validExercise(mode, q.question));
+    const unique = new Map(attempts.map(q => [`${q.at}:${q.question}`, q]));
+    if (unique.size) modes[mode] = [...unique.values()].sort((a, b) => a.at - b.at).slice(-MODE_LIMIT);
+  }
+  word.masteryPractice = { resetAt, modes };
+  if ((a?.resetAt || 0) !== (b?.resetAt || 0)) {
+    const latest = (a?.resetAt || 0) > (b?.resetAt || 0) ? x : y;
+    word.trained = { ...latest.trained, ...Object.fromEntries(Object.values(modes).flat().map(q => [q.question, true])) };
+  }
+  const automatic = [x, y].filter(w => w.knownByTraining);
+  if (!automatic.length) return word;
+  const manual = (x.known && !x.knownByTraining) || (y.known && !y.knownByTraining);
+  const mastered = automatic.find(w => w.learnedAt > resetAt
+    && (w.masteryPractice?.resetAt || 0) >= resetAt);
+  if (mastered) {
+    word.known = true;
+    word.knownByTraining = true;
+    word.learnedAt = mastered.learnedAt;
+    word.srs = null;
+  } else {
+    delete word.knownByTraining;
+    word.known = !!manual;
+    word.learnedAt = (!y.knownByTraining && y.learnedAt) || (!x.knownByTraining && x.learnedAt) || undefined;
+  }
+  return word;
+}
+
+export function restoreCompletedWords(words) {
   for (const word of Object.values(words || {})) {
-    if (!word) continue;
-    if (word.srs || word.learnedAt) delete word.masteryCheck;
-    if (!word.known && !word.srs) finishPractice(word, now);
+    if (!word || typeof word !== 'object') continue;
+    if (word.masteryCheck) {
+      // Keep credit already given to this word on the Trail.
+      word.trailPracticed = true;
+      delete word.masteryCheck;
+    }
+    if (!word.known && !word.srs && word.learnedAt) word.srs = newCard(word.learnedAt);
+    else finishPractice(word);
   }
 }

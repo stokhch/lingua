@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sanitizeState } from '../security.js';
-import { canPracticeWord, completedPracticeModes, countPracticeAnswer, restoreCompletedWords } from '../public/js/word-practice.js';
+import { canPracticeWord, completedPracticeModes, countPracticeAnswer, resetPractice, restoreCompletedWords } from '../public/js/word-practice.js';
+import { applyWordPracticeChanges, wordPracticeChanges } from '../public/js/word-practice-sync.js';
 import { withTrainingReplay } from '../public/js/views/training-replay.js';
 import { lastPhraseAttempt, phraseBuildComplete, recordPhraseAttempt, recordPhraseBuild } from '../public/js/phrase-builds.js';
 
@@ -14,7 +15,7 @@ const { renderTrainings } = await import('../public/js/views/train.js');
 const { setTrainingFooter } = await import('../public/js/views/mysets.js');
 const { extraPlan, trainingCardContext, wordGame } = await import('../public/js/views/train-extra.js');
 const { mixPlan } = await import('../public/js/views/train-mix.js');
-const { markKnown, markTrained, bringReviewForward, dueWords, gradeCard, wordStatus, addSetWords, setWordsToAdd, setFocus, trainWords, wordsFor, dictPairs, finishMasteryCheck, masteryRetries } = await import('../public/js/game.js');
+const { markKnown, markTrained, bringReviewForward, dueWords, gradeCard, wordStatus, addSetWords, setWordsToAdd, setFocus, trainWords, wordsFor, dictPairs, resetTrainingProgress, unmarkKnown } = await import('../public/js/game.js');
 const { LANGS } = await import('../public/js/lang.js');
 const { answerExample, answerExampleTranslation, basicWords, bilingualExamples, buildCorpus, exampleWindow, indexCorpus } = await import('../public/js/ctx-pick.js');
 const { buildTrail, chunkWords, isTrailPracticed, pickTrack, trackContent } = await import('../public/js/trail.js');
@@ -63,7 +64,8 @@ test('Кнопка набора доступна для новых и ещё и�
   assert.match(missing, /Добавить неизвестные слова в тренировку/);
   assert.doesNotMatch(missing, /disabled/);
   assert.doesNotMatch(setTrainingFooter(['book', 'cat'], dictionary), /disabled/);
-  assert.match(setTrainingFooter(['cat', 'dog', 'bird'], dictionary), /disabled/);
+  assert.match(setTrainingFooter(['cat', 'dog'], dictionary), /disabled/);
+  assert.doesNotMatch(setTrainingFooter(['bird'], dictionary), /disabled/);
 });
 
 test('Отметка в наборе исключает словарную падежную форму из добавления, карточек и вариантов ответа', () => {
@@ -177,7 +179,7 @@ test('Меню отключает карточки без заданий и вк
   assert.match(main.innerHTML, /<a class="train-card pairs" href="#train-pairs">/);
 });
 
-test('Штурм позволяет получить два зачёта, когда оба типа заданий уже встречались', () => {
+test('Два верных ответа в штурме дают один зачёт по этому виду тренировки', () => {
   const cat = { w: 'cat', t: 'кот', trained: { wt: true, tw: true, co: true } };
   const long = { w: 'let the cat out of the bag', t: 'выдать секрет', trained: { wt: true, tw: true, au: true } };
   setWords([cat, long]);
@@ -266,7 +268,7 @@ test('Ошибка возвращает изученное слово в оче�
   assert.deepEqual(store.state.words.dog.srs, srs);
 });
 
-test('«Не помню» сохраняет отметки и назначает изученному слову повтор через 10 минут', () => {
+test('«Не помню» сбрасывает прогресс нового слова и назначает повтор ранее изученного', () => {
   const now = Date.now();
   const credited = { w: 'cat', t: 'кот', trained: { wt: true, recall: true }, srs: { due: now, lapses: 0, ef: 2.5 } };
   const incomplete = { w: 'dog', t: 'собака', trained: { wt: true } };
@@ -275,139 +277,129 @@ test('«Не помню» сохраняет отметки и назначае�
   gradeCard(incomplete.w, 0, now);
   assert.equal(credited.srs.due, now + 600000);
   assert.deepEqual(credited.trained, { wt: true, recall: true });
-  assert.deepEqual(incomplete.trained, { wt: true });
+  assert.deepEqual(incomplete.trained, {});
   assert.equal(wordStatus(credited, now), 'learned');
   assert.equal(isTrailPracticed(credited), true);
   assert.equal(isTrailPracticed(incomplete), false);
 });
 
-test('После двух зачётов в каждой из трёх тренировок слово переходит на закрепление на сутки', () => {
-  const word = { w: 'cat', t: 'кот', trained: {} };
-  const now = 1000000;
-  for (const [mode, questions] of [['wt', ['wt', 'wt']], ['storm', ['wt', 'recall']]]) {
-    for (const q of questions) assert.equal(countPracticeAnswer(word, mode, q, now), true);
-    assert.equal(canPracticeWord(word, mode, questions[0]), false);
-  }
-  assert.equal(completedPracticeModes(word), 2);
-  assert.equal(countPracticeAnswer(word, 'co', 'co', now), true);
-  assert.equal(wordStatus(word, now), 'learning');
-  assert.equal(countPracticeAnswer(word, 'co', 'co', now), true);
-  assert.equal(completedPracticeModes(word), 3);
-  assert.equal(wordStatus(word, now), 'mastery');
-  assert.deepEqual(word.masteryCheck, { at: now });
-  assert.equal(word.srs, undefined);
-  assert.equal(word.learnedAt, undefined);
-  assert.equal(countPracticeAnswer(word, 'ctx', 'ctx', now), false);
-  assert.equal(Object.keys(word.trained).filter(key => key.startsWith('pass:')).length, 6);
-});
+const practiceTime = new Date('2026-03-10T12:00:00').getTime();
+const fourModes = ['wt', 'tw-choice', 'au', 'co'];
+const passModes = (word, modes, now = practiceTime) => {
+  for (const mode of modes) assert.equal(countPracticeAnswer(word, mode, mode === 'tw' ? 'recall' : mode, now), true);
+};
 
-test('Ошибка при закреплении возвращает слово на написание, новая проверка доступна через сутки', () => {
-  const now = 1_700_000_000_000, day = 86_400_000;
-  const word = { w: 'cat', t: 'кот', trained: {} };
-  for (const q of ['wt', 'tw-choice', 'pairs']) for (let i = 0; i < 2; i++) countPracticeAnswer(word, q, q, now);
-  const trained = { ...word.trained };
+test('Пять разных тренировок с написанием слова сразу переводят слово в изученные', () => {
+  const word = { w: 'cat', t: 'кот' };
   setWords([word]);
-  assert.deepEqual(dueWords(now + day - 1), []);
+  passModes(word, fourModes);
+  passModes(word, ['wt', 'ctx']);
+  assert.equal(canPracticeWord(word, 'wt', 'wt'), false);
+  assert.equal(countPracticeAnswer(word, 'tw', 'tw', practiceTime), false);
+  assert.equal(completedPracticeModes(word), 4);
+  assert.equal(wordStatus(word, practiceTime), 'learning');
+  passModes(word, ['tw']);
+  assert.equal(completedPracticeModes(word), 5);
+  assert.equal(wordStatus(word, practiceTime), 'learned');
+  assert.equal(word.known, true);
+  assert.equal(word.knownByTraining, true);
+  assert.ok(word.learnedAt >= practiceTime);
+  assert.equal(word.srs, null);
   assert.deepEqual(trainWords(), []);
-  assert.deepEqual(masteryRetries(), []);
-  assert.equal(finishMasteryCheck(word.w, 'check', true, now + day - 1), false);
-  assert.deepEqual(dueWords(now + day), [word]);
-  assert.equal(finishMasteryCheck(word.w, 'check', false, now + day), true);
-  assert.deepEqual(dueWords(now + 2 * day), []);
-  assert.deepEqual(masteryRetries(), [word]);
-  assert.equal(finishMasteryCheck(word.w, 'retry', false, now + day + 1), true);
-  assert.equal(word.srs, undefined);
-  assert.equal(finishMasteryCheck(word.w, 'retry', true, now + day + 2), true);
-  assert.deepEqual(masteryRetries(), []);
-  assert.equal(finishMasteryCheck(word.w, 'check', true, now + 2 * day + 1), false);
-  assert.equal(finishMasteryCheck(word.w, 'check', true, now + 2 * day + 2), true);
-  assert.equal(wordStatus(word, now + 2 * day + 2), 'learned');
-  assert.equal(word.learnedAt, now + 2 * day + 2);
-  assert.equal(word.srs.due, now + 3 * day + 2);
-  assert.deepEqual(word.trained, trained);
-  assert.equal(word.masteryCheck, undefined);
+  assert.deepEqual(dueWords(practiceTime + 86_400_000), []);
+  assert.ok(!dictPairs().some(([w]) => w === word.w));
+  assert.equal(unmarkKnown(word.w), true);
+  assert.equal(wordStatus(store.state.words.cat), 'new');
+  assert.equal(store.state.words.cat.learnedAt, undefined);
 });
 
-test('Выбор слова по переводу засчитывается отдельно от написания и выбора перевода', () => {
-  const word = { w: 'cat', t: 'кот', trained: { recall: true, 'pass:tw:1': true, 'pass:tw:2': true } };
-  setWords([word]);
-  assert.deepEqual(wordsFor('tw', 'recall'), []);
-  assert.deepEqual(wordsFor('tw-choice'), [word]);
-  assert.equal(markTrained(word.w, 'tw-choice'), true);
-  assert.deepEqual(wordsFor('tw-choice'), [word]);
-  assert.equal(markTrained(word.w, 'tw-choice'), true);
-  assert.deepEqual(wordsFor('tw-choice'), []);
-  assert.equal(markTrained(word.w, 'tw-choice'), false);
-  assert.equal(completedPracticeModes(word), 2);
-  assert.deepEqual(wordsFor('wt'), [word]);
+test('Ошибка сбрасывает все зачёты только по ошибочному слову, отсчёт можно начать сразу', () => {
+  const word = { w: 'cat', t: 'кот' }, other = { w: 'dog', t: 'собака' };
+  setWords([word, other]);
+  passModes(word, [...fourModes.slice(0, 3), 'tw']);
+  passModes(other, ['tw-choice']);
+  resetTrainingProgress(word.w, practiceTime);
+  assert.equal(completedPracticeModes(word), 0);
+  assert.deepEqual(word.trained, {});
+  assert.equal(completedPracticeModes(other), 1);
+  passModes(word, ['co']);
+  assert.equal(word.known, undefined);
+  passModes(word, [...fourModes.slice(0, 3), 'tw']);
+  assert.equal(word.known, true);
 });
 
-test('В карточках засчитывается только уверенный ответ, самостоятельное задание остаётся на выбор', () => {
+test('Зачёты сохраняются до следующего занятия, ожидание перед последним ответом не требуется', () => {
+  const word = { w: 'cat', t: 'кот' };
+  const later = practiceTime + 2 * 86_400_000;
+  passModes(word, fourModes);
+  assert.equal(completedPracticeModes(word), 4);
+  passModes(word, ['tw'], later);
+  assert.equal(word.known, true);
+  assert.equal(word.learnedAt, later);
+  assert.equal(word.srs, null);
+});
+
+test('В карточках засчитывается только уверенный ответ и ошибка сбрасывает все зачёты', () => {
   const word = { w: 'cat', t: 'кот', trained: {} };
   setWords([word]);
-  gradeCard(word.w, 1);
+  passModes(word, ['wt'], practiceTime);
+  gradeCard(word.w, 1, practiceTime);
   assert.deepEqual(word.trained, {});
-  gradeCard(word.w, 2);
-  assert.equal(word.srs, undefined);
-  gradeCard(word.w, 2);
+  gradeCard(word.w, 2, practiceTime);
+  gradeCard(word.w, 2, practiceTime);
   assert.equal(completedPracticeModes(word), 1);
-  assert.equal(markTrained(word.w, 'ctx'), true);
-  assert.equal(markTrained(word.w, 'ctx'), true);
-  assert.equal(completedPracticeModes(word), 2);
-  assert.equal(word.srs, undefined);
-  assert.equal(markTrained(word.w, 'wt'), true);
-  assert.equal(markTrained(word.w, 'wt'), true);
-  assert.ok(word.masteryCheck);
   assert.equal(word.srs, undefined);
 });
 
-test('Новый порог сохраняет изученные слова и учитывает старые отметки как первые ответы', () => {
-  const base = { w: 'cat', t: 'кот', trained: {} };
+test('Прежние изученные слова сохраняют расписание, ожидавшие закрепления снова доступны', () => {
   const srs = { due: 800000, reps: 2, ivl: 6, ef: 2.5 };
-  const learned = { ...base, srs, learnedAt: 500000 };
-  const legacy = { w: 'dog', t: 'собака', trained: { wt: true, tw: true, co: true, au: true } };
-  restoreCompletedWords({ cat: learned, dog: legacy }, 1000000);
+  const learned = { w: 'cat', t: 'кот', srs, learnedAt: 500000 };
+  const pending = { w: 'dog', t: 'собака', masteryCheck: { at: 1 }, trained: { wt: true, 'pass:wt:1': true, 'pass:wt:2': true } };
+  setWords([learned, pending]);
+  restoreCompletedWords(store.state.words);
   assert.equal(learned.srs, srs);
   assert.equal(learned.learnedAt, 500000);
-  assert.equal(legacy.srs, undefined);
-  for (const [mode, q] of [['wt', 'wt'], ['tw', 'recall'], ['co', 'co']]) assert.equal(countPracticeAnswer(legacy, mode, q, 1000000), true);
-  assert.deepEqual(legacy.masteryCheck, { at: 1000000 });
+  assert.equal(pending.masteryCheck, undefined);
+  assert.equal(isTrailPracticed(pending), true);
+  assert.deepEqual(wordsFor('wt'), [pending]);
+  assert.equal(completedPracticeModes(pending), 0);
+  assert.deepEqual(dueWords(), [learned]);
 });
 
-test('Синхронизация сохраняет зачёты из всех режимов и назначает закрепление после третьей пары', () => {
-  const first = { lang: 'en', words: { cat: { w: 'cat', t: 'кот', trained: {} } } };
+test('Ответы двух устройств складываются и дают немедленный зачёт', () => {
+  const first = { lang: 'en', words: { cat: { w: 'cat', t: 'кот' } } };
   const second = structuredClone(first);
-  for (let i = 0; i < 2; i++) {
-    countPracticeAnswer(first.words.cat, 'wt', 'wt');
-    countPracticeAnswer(second.words.cat, 'ctx', 'ctx');
-  }
-  countPracticeAnswer(first.words.cat, 'co', 'co');
-  countPracticeAnswer(first.words.cat, 'cards', 'recall');
-  countPracticeAnswer(second.words.cat, 'co', 'co');
-  countPracticeAnswer(second.words.cat, 'co', 'co');
-  assert.ok(!first.words.cat.srs && !second.words.cat.srs);
-  sanitizeState(second, first, 1000000);
-  const cat = second.words.cat;
-  assert.equal(Object.keys(cat.trained).filter(key => key.startsWith('pass:')).length, 7);
-  assert.equal(completedPracticeModes(cat), 3);
-  assert.deepEqual(cat.masteryCheck, { at: 1000000 });
-  assert.equal(cat.srs, undefined);
+  passModes(first.words.cat, ['wt', 'co', 'tw']);
+  passModes(second.words.cat, ['au', 'tw-choice']);
+  const device = structuredClone(second);
+  sanitizeState(second, first, practiceTime + 100);
+  const changes = wordPracticeChanges(device, second);
+  assert.deepEqual(Object.keys(changes.en), ['cat']);
+  applyWordPracticeChanges(device, changes);
+  assert.equal(device.words.cat.knownByTraining, true);
+  assert.equal(completedPracticeModes(second.words.cat), 5);
+  assert.equal(second.words.cat.knownByTraining, true);
+  assert.equal(second.words.cat.srs, null);
 });
 
-test('Синхронизация не сбрасывает закрепление устаревшей копией', () => {
-  const old = { lang: 'en', words: { cat: { w: 'cat', t: 'кот', masteryCheck: { at: 1 } } } };
-  const current = structuredClone(old);
-  current.words.cat.masteryCheck = { at: 86_400_001, retry: true };
-  const stale = structuredClone(old);
-  sanitizeState(stale, current);
-  assert.deepEqual(stale.words.cat.masteryCheck, current.words.cat.masteryCheck);
-  const completed = structuredClone(old);
-  delete completed.words.cat.masteryCheck;
-  completed.words.cat.learnedAt = 172_800_001;
-  completed.words.cat.srs = { due: 259_200_001, last: 172_800_001 };
-  sanitizeState(stale, completed);
-  assert.equal(stale.words.cat.masteryCheck, undefined);
-  assert.deepEqual(stale.words.cat.srs, completed.words.cat.srs);
+test('Запоздалый снимок не возвращает зачёты до ошибки, даже если локально слово успели выучить', () => {
+  const old = { lang: 'en', words: { cat: { w: 'cat', t: 'кот' } } };
+  const latest = structuredClone(old), t = practiceTime;
+  passModes(old.words.cat, fourModes, t);
+  resetPractice(latest.words.cat, t + 10);
+  passModes(old.words.cat, ['tw'], t + 20);
+  assert.equal(old.words.cat.knownByTraining, true);
+  const staleDevice = structuredClone(old);
+  sanitizeState(old, latest, t + 30);
+  const changes = wordPracticeChanges(staleDevice, old);
+  applyWordPracticeChanges(staleDevice, changes);
+  assert.equal(staleDevice.words.cat.known, false);
+  assert.equal(completedPracticeModes(staleDevice.words.cat), 1);
+  assert.equal(completedPracticeModes(old.words.cat), 1);
+  assert.equal(old.words.cat.known, false);
+  assert.equal(old.words.cat.learnedAt, undefined);
+  passModes(old.words.cat, fourModes, t + 40);
+  assert.equal(old.words.cat.knownByTraining, true);
 });
 
 test('У нового набора своя очередь даже при заполненной общей очереди и старом фильтре', () => {
@@ -471,12 +463,9 @@ test('Разные режимы берут слова из очереди до �
   const storm = extraPlan('storm').steps.filter(step => step.q !== 'intro');
   assert.equal(new Set(storm.map(({ word }) => word.w)).size, 10);
   assert.deepEqual(dueWords().map(word => word.w), ['due']);
-  markTrained('word24', 'wt');
-  markTrained('word24', 'tw', 'recall');
-  markTrained('word24', 'tw', 'recall');
-  markTrained('word24', 'co');
+  for (const mode of fourModes) markTrained('word24', mode);
   assert.ok(!wordsFor('wt').some(word => word.w === 'word19'));
-  markTrained('word24', 'co');
+  markTrained('word24', 'tw', 'recall');
   assert.ok(wordsFor('wt').some(word => word.w === 'word19'));
   assert.ok(!wordsFor('wt').some(word => word.w === 'word24'));
 });

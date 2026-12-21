@@ -42,6 +42,7 @@ import { buildPrecache, fileEtag, pickEncoding } from './precache.js';
 import { avatarView, avatarPhoto, sanitizeStateAvatar } from './avatar.js';
 import { clientIp, RateLimit, securityHeaders, hashToken, migrateSessions, cleanName, sanitizeState } from './security.js';
 import { phraseProgressChanges } from './public/js/phrase-builds.js';
+import { wordPracticeChanges } from './public/js/word-practice-sync.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
@@ -388,12 +389,14 @@ async function api(req, res, url) {
     const { state } = await readJson(req);
     if (!state || typeof state !== 'object' || Array.isArray(state)) return send(res, 400, { error: 'state required' });
     const sentPhrases = { phraseBuilds: state.phraseBuilds, phraseSeen: state.phraseSeen };
+    const sentWords = { lang: state.lang, words: state.words, byLang: state.byLang };
     sanitizeStateAvatar(state);
     const fixes = sanitizeState(state, session.user.state);
     if (fixes.length) console.warn(`Прогресс поправлен (${session.user.id}): ${fixes.join(', ')}`);
     trackProgress(session.user, session.user.state, state); // новый уровень или серия дней — событие для ленты друзей
     session.user.state = state; persist();
-    return send(res, 200, { ok: true, ...phraseProgressChanges(sentPhrases, state) });
+    const wordPractice = wordPracticeChanges(sentWords, state);
+    return send(res, 200, { ok: true, ...phraseProgressChanges(sentPhrases, state), ...(Object.keys(wordPractice).length ? { wordPractice } : {}) });
   }
   if (await social.handle(route, req, res, session) !== false) return;
   if (await messages.handle(route, req, res, session, url) !== false) return;

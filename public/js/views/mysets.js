@@ -4,7 +4,6 @@ import { esc, $, icon, toast, modal, plural } from '../ui.js';
 import * as G from '../game.js';
 import { speak } from '../speech.js';
 import { L, lower } from '../lang.js';
-import { canCheckMastery } from '../word-practice.js';
 
 const MAX_SETS = 30;
 const S = () => store.state;
@@ -40,11 +39,9 @@ export function bindMySets() {
 }
 
 export function setTrainingFooter(words, dictionary, known = G.knownForTraining()) {
-  const now = Date.now();
   const available = G.setWordsToAdd(words, dictionary).size > 0 || words.some(w => {
     const saved = G.getWord(w);
-    return saved?.t?.trim() && !saved.srs && !known(w)
-      && (!saved.masteryCheck || canCheckMastery(saved, 'retry', now) || canCheckMastery(saved, 'check', now));
+    return saved?.t?.trim() && !saved.srs && !known(w);
   });
   return `<div class="set-footer"><button class="btn" id="add-all" type="button" ${available ? '' : 'disabled'}>${icon('plus')} Добавить неизвестные слова в тренировку</button></div>`;
 }
