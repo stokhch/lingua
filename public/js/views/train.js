@@ -405,8 +405,8 @@ function renderTrainingRound(main, kind, replay) {
   const show = () => {
     answered = false;
     // У аудирования свой беззвучный вариант: написание по переводу засчитывает то же упражнение.
-    if (isQuiet() && steps[i].q !== 'au') steps[i] = quietStep(steps[i]);
-    const { word, q } = steps[i];
+    const step = steps[i];
+    const { word, q } = isQuiet() && step.q !== 'au' ? quietStep(step) : step;
     stage.className = 'stage';
     delete stage.dataset.done; // флаг «ответ дан» от прошлого шага (конструктор фраз, собери перевод)
     pim.idle();

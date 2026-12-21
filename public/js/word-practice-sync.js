@@ -10,7 +10,9 @@ export function wordPracticeChanges(sent, saved) {
     const previousWords = Object.hasOwn(original, lang) ? original[lang]?.words : null;
     for (const [key, word] of Object.entries(bucket?.words || {})) {
       const previous = Object.hasOwn(previousWords || {}, key) ? previousWords[key] : null;
-      if (!previous || !word?.masteryPractice) continue;
+      if (!previous || !word) continue;
+      const newerReview = (word.srs?.last || 0) > (previous.srs?.last || 0);
+      if (!word.masteryPractice && !word.knownByTraining && !newerReview) continue;
       const fields = fieldsOf(word);
       if (JSON.stringify(fields) !== JSON.stringify(fieldsOf(previous))) (changes[lang] ||= Object.create(null))[key] = fields;
     }
