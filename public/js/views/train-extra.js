@@ -8,7 +8,7 @@ import { distractors, themeSets } from './train.js';
 import { buildCrossword } from '../crossword.js';
 import { resultBlock } from '../pimfx.js';
 import { fanfare } from '../sfx.js';
-import { ACTIVE_WORD_LIMIT, canPracticeWord, MODE_LIMIT, practiceQuestions, practicedKinds, TRAINING_WORD_TARGET } from '../word-practice.js';
+import { ACTIVE_WORD_LIMIT, MODE_LIMIT, practiceQuestions, practicedKinds, TRAINING_WORD_TARGET } from '../word-practice.js';
 import { myLevel } from './placement.js';
 import { PHRASE_ROUND_SIZE, pickPhrases, pickDecoys, decoyCount, phraseTokens, tileCase } from '../phrase-pick.js';
 import { lastPhraseAttempt, phraseBuildComplete } from '../phrase-builds.js';
@@ -54,35 +54,54 @@ export function trainingCardContext(word) {
   return trainingAnswerExample(word)?.sentence || '';
 }
 
+export const stormWords = () => G.practiceBatch(word => practiceQuestions(word, 'storm').length);
+
 export function extraPlan(kind) {
   if (kind === 'storm') {
-    const pending = G.trainWords().map(word => ({ word, kinds: practiceQuestions(word, kind) }))
-      .filter(p => p.kinds.length).slice(0, TRAINING_WORD_TARGET);
-    if (!pending.length) return null;
-    // Уровень примера учитывает и уровень ученика, и сложность слова.
+    const initialQueue = stormWords();
+    if (!initialQueue.length) return null;
     const level = exampleLevel(), used = new Set();
-    const intro = pending.filter(p => !practicedKinds(p.word).length).map(({ word: w }) => {
-      const ex = pickExample(w, corpusIdx(), L(), level, { basic: basic(), used });
-      if (ex) used.add(ex.sent);
-      return { word: { ...w, ex: ex?.sent || '' }, q: 'intro' };
-    });
-    const exercises = ['wt', 'recall'].flatMap(q => shuffle(pending.filter(p => p.kinds.includes(q))).map(({ word }) => ({ word, q })));
-    return { steps: [...intro, ...exercises] };
+    const makeSteps = words => {
+      const pending = words.map(word => ({ word, kinds: practiceQuestions(word, kind) }));
+      const intro = pending.filter(p => !practicedKinds(p.word).length).map(({ word: w }) => {
+        const ex = pickExample(w, corpusIdx(), L(), level, { basic: basic(), used });
+        if (ex) used.add(ex.sent);
+        return { word: { ...w, ex: ex?.sent || '' }, q: 'intro' };
+      });
+      const exercises = ['wt', 'recall'].flatMap(q => shuffle(pending.filter(p => p.kinds.includes(q))).map(({ word }) => ({ word, q })));
+      return [...intro, ...exercises];
+    };
+    return { steps: makeSteps(initialQueue.slice(0, TRAINING_WORD_TARGET)), initialQueue, queue: stormWords, makeSteps };
   }
   if (kind === 'ctx') {
-    const items = [], used = new Set();
-    for (const w of G.wordsFor(kind)) {
-      const f = ctxFor(w, { used });
-      if (f) { items.push({ ...w, ...f }); used.add(f.sent); }
-      if (items.length >= TRAINING_WORD_TARGET) break;
-    }
+    const queue = () => {
+      const examples = new Map(), sentences = new Set();
+      const words = G.wordsFor(kind, kind, word => {
+        const example = ctxFor(word, { used: sentences });
+        if (!example) return false;
+        sentences.add(example.sent);
+        examples.set(word.w, example);
+        return true;
+      });
+      return words.map(word => ({ ...word, ...examples.get(word.w) }));
+    };
+    const initialQueue = queue(), used = new Set();
+    const makeSteps = words => shuffle(words).map(word => {
+      const example = used.has(word.sent) ? ctxFor(word, { used }) : null;
+      const item = example ? { ...word, ...example } : word;
+      used.add(item.sent);
+      return { word: item, q: 'ctx' };
+    });
     // ошибка — слово вернётся в конце тренировки, по возможности в другом предложении
     const retry = step => {
       const f = ctxFor(step.word, { used, exclude: step.word.sent });
       if (f) used.add(f.sent);
       return { word: { ...step.word, ...(f || {}), again: true }, q: 'ctx' };
     };
-    return items.length ? { practice: false, retry, stay: true, steps: shuffle(items).map(word => ({ word, q: 'ctx' })) } : null;
+    return initialQueue.length ? {
+      practice: false, retry, stay: true, steps: makeSteps(initialQueue.slice(0, TRAINING_WORD_TARGET)),
+      initialQueue, queue, makeSteps
+    } : null;
   }
   if (kind === 'phrase' || kind === 'dict') {
     const fresh = G.freshPhrases();
@@ -245,29 +264,29 @@ export const EXTRA_QUESTIONS = {
   }
 };
 
-// В играх слова без личной карточки тоже имеют лимит внутри одной партии.
+// Личная очередь пополняется после исчерпания попыток по слову.
 export function wordGame(mode) {
   const personal = G.wordsFor(mode);
-  const fallback = personal.length || G.focusInfo() ? [] : shuffle(G.dictPairs().filter(([w]) => !G.hasWord(w))).slice(0, ACTIVE_WORD_LIMIT).map(([w, t]) => ({ w, t }));
-  const src = [...personal, ...fallback];
+  const fallback = personal.length || G.focusInfo() || G.focusedStudyWords().some(w => !w.srs)
+    ? [] : shuffle(G.dictPairs().filter(([w]) => !G.hasWord(w))).slice(0, ACTIVE_WORD_LIMIT).map(([w, t]) => ({ w, t }));
   const correct = new Map();
+  let active = fallback.length ? fallback : personal;
   return {
-    src, personal: fallback.length === 0,
+    get src() { return active; },
+    personal: !fallback.length,
     next() {
-      const known = G.knownForTraining();
-      const candidates = src.filter(item => {
-        const saved = G.getWord(item.w);
-        return !known(item.w) && (correct.get(item.w) || 0) < MODE_LIMIT && (!saved || canPracticeWord(saved, mode, mode));
-      });
-      return candidates[Math.floor(Math.random() * candidates.length)];
+      if (fallback.length) {
+        const known = G.knownForTraining();
+        active = fallback.filter(item => !known(item.w) && (correct.get(item.w) || 0) < MODE_LIMIT);
+      } else active = G.wordsFor(mode);
+      return active[Math.floor(Math.random() * active.length)];
     },
     right(item) {
-      correct.set(item.w, (correct.get(item.w) || 0) + 1);
+      if (fallback.length) correct.set(item.w, (correct.get(item.w) || 0) + 1);
       G.markTrained(item.w, mode);
     },
     wrong(item) {
       G.resetTrainingProgress(item.w);
-      if (G.getWord(item.w)) correct.delete(item.w);
     }
   };
 }
@@ -339,10 +358,18 @@ function crosswordWords() {
   const letterRe = new RegExp(`^[${L().letters}]{3,10}$`);
   const ok = w => letterRe.test(w) && w === lower(w);
   // в клетках — форма без ударений (для греческого), у остальных языков слово как есть
-  let cands = shuffle(G.wordsFor('cross').filter(w => ok(w.w))).map(w => ({ w: cellForm(w.w), key: w.w, t: w.t }));
-  if (!cands.length && !G.focusInfo()) cands = shuffle(G.dictPairs().filter(([w]) => ok(w) && !G.hasWord(w))).slice(0, ACTIVE_WORD_LIMIT).map(([w, t]) => ({ w: cellForm(w), key: w, t }));
   const unique = new Set();
-  return cands.filter(({ w }) => !unique.has(w) && unique.add(w));
+  const suitable = word => {
+    if (!ok(word)) return false;
+    const form = cellForm(word);
+    return !unique.has(form) && unique.add(form);
+  };
+  const personal = G.wordsFor('cross', 'cross', word => suitable(word.w));
+  if (personal.length || G.focusInfo() || G.focusedStudyWords().some(w => !w.srs && ok(w.w))) {
+    return personal.map(w => ({ w: cellForm(w.w), key: w.w, t: w.t }));
+  }
+  return shuffle(G.dictPairs().filter(([w]) => !G.hasWord(w) && suitable(w)))
+    .slice(0, ACTIVE_WORD_LIMIT).map(([w, t]) => ({ w: cellForm(w), key: w, t }));
 }
 
 export const hasCrosswordWords = () => crosswordWords().length > 0;
