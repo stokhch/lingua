@@ -38,7 +38,7 @@ export function mixPlan(kind) {
   if (!MIX_INFO[kind]) return undefined;
   const focused = G.focusInfo();
   const phrases = focused && kind !== 'trans' ? [] : phrasesFor();
-  if (kind === 'trans') return phrases.length ? { practice: false, steps: shuffle(phrases).slice(0, 8).map(p => ({ word: phraseWord(p), q: 'trans' })) } : null;
+  if (kind === 'trans') return phrases.length ? { steps: shuffle(phrases).slice(0, 8).map(p => ({ word: phraseWord(p), q: 'trans' })) } : null;
   if (kind === 'speak') {
     const queue = () => G.wordsFor(kind);
     const initialQueue = queue();
@@ -46,7 +46,7 @@ export function mixPlan(kind) {
     const wordSteps = makeSteps(initialQueue.slice(0, 4));
     const ph = focused ? [] : shuffle(phrasesFor(5)).slice(0, 8 - wordSteps.length).map(p => ({ word: phraseWord(p), q: 'speak' }));
     const steps = shuffle([...wordSteps, ...ph]);
-    return steps.length ? { practice: false, steps, initialQueue, queue, makeSteps } : null;
+    return steps.length ? { steps, initialQueue, queue, makeSteps } : null;
   }
   if (kind === 'pairs') {
     const queue = () => G.wordsFor(kind);

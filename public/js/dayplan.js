@@ -47,7 +47,7 @@ export function buildPlan({ date, goal = DEFAULT_DAILY_GOAL, track = null, words
   if (reviewKeys.length) {
     const keys = reviewKeys.slice(0, size.review);
     tasks.push({ id: 'review', target: keys.length, keys, title: `Повторить ${keys.length} ${pl(keys.length, 'слово', 'слова', 'слов')}`,
-      sub: 'Слова, которые пора освежить в памяти', href: '#train-cards', icon: 'cards' });
+      sub: 'Слова, которые пора освежить в памяти', href: '#train-tw', icon: 'cards' });
   }
 
   const odd = dayNo(date) % 2 === 1;

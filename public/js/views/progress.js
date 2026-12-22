@@ -261,7 +261,7 @@ function trainBlock(s, acc, now) {
     <div class="kpi">${icon('train')}<b>${n0(s.stats.trainings)}</b><span>тренировок пройдено</span></div>
     <div class="kpi">${icon('check')}<b>${n0(s.stats.answers)}</b><span>ответов · ${acc}% верных</span></div>
     <div class="kpi gold">${icon('trophy')}<b>${s.stats.perfect}</b><span>без единой ошибки</span></div>
-    <div class="kpi">${icon('cards')}<b>${week.r}</b><span>повторений карточек за неделю</span></div>
+    <div class="kpi">${icon('cards')}<b>${week.r}</b><span>повторений слов за неделю</span></div>
   </div>
   <div class="two-col tight">
     <div class="panel">

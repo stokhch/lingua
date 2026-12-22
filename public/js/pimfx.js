@@ -17,10 +17,10 @@ const reduced = () => matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 export const sat = () => satiety(pimLog(store.state.xpLog, store.state.applesBought, store.state.goal), store.state.goal);
 const hungry = s => s.state !== 'full' && s.state !== 'feast';
 
-// Куда вести, чтобы покормить: сначала карточки на повторение, потом тренировки
+// Куда вести, чтобы покормить: сначала слова на повторение, потом тренировки
 export function feedHref() {
   const c = G.counts();
-  return G.dueWords().length ? '#train-cards' : c.total >= 4 ? '#train' : '#sets';
+  return G.dueWords().length ? '#train-tw' : c.total >= 4 ? '#train' : '#sets';
 }
 
 // Кирпи с пузырём-репликой. actions — HTML кнопок под текстом.

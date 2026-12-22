@@ -257,7 +257,8 @@ function route() {
     feed: () => renderFeed(main, param),
     extension: () => renderExtension(main),
     exam: () => renderExam(main, param),
-    train: () => (param ? renderTraining(main, param) : renderTrainings(main)),
+    // #train-cards — из старых ссылок и сохранённых планов дня: повторение теперь в «Напиши слово»
+    train: () => (param === 'cards' ? location.replace('#train-tw') : param ? renderTraining(main, param) : renderTrainings(main)),
     texts: () => renderTexts(main),
     shelf: () => renderShelf(main, param),
     read: () => renderReader(main, param),
@@ -433,7 +434,7 @@ function renderHome(main) {
   ${reminderCard()}
   <section class="band">
     <div class="grid-3 grid-4">
-      <a class="action primary" href="${due ? '#train-cards' : '#train'}">
+      <a class="action primary" href="${due ? '#train-tw' : '#train'}">
         ${icon('cards')}<div><b>${due ? `Повторить ${due} ${plural(due, 'слово', 'слова', 'слов')}` : 'Тренировки'}</b><span>${due ? 'Слова, которые пора вспомнить' : ready ? `${ready} ${plural(ready, 'слово ждёт', 'слова ждут', 'слов ждут')} тренировки` : 'Добавьте слова, чтобы начать'}</span></div>
       </a>
       <a class="action" href="#read-${nextText.id}">${icon('read')}<div><b>${esc(nextText.title)}</b><span>${nextText.level} · ${esc(nextText.topic)}</span></div></a>
