@@ -11,9 +11,31 @@ test('Лавка: подарки разложены по полкам — куп
   assert.ok(sh.later.every(g => giftPrice(g) > 12));
   assert.deepEqual(sh.mine.map(g => g.id), ['leaf']);
   assert.ok(sh.rare.every(g => g.rare));
-  const all = [...sh.now, ...sh.later, ...sh.mine, ...sh.chest, ...sh.rare, ...sh.newYear].map(g => g.id).sort();
+  const all = [...sh.now, ...sh.later, ...sh.mine, ...sh.chest, ...sh.rare, ...sh.newYear, ...sh.premium].map(g => g.id).sort();
   assert.deepEqual(all, GIFTS.map(g => g.id).sort(), 'каждый подарок ровно на одной полке');
   assert.equal(shopShelves({ coins: 0 }).now.length, 0);
+});
+
+test('Особые подарки продаются круглый год на отдельной полке и не выпадают из сундуков', () => {
+  const shelves = shopShelves({}, end);
+  assert.deepEqual(shelves.premium.map(g => [g.id, giftPrice(g)]), [
+    ['north-star-brooch', 150], ['stargazer-hat', 250], ['aurora-mantle', 400],
+  ]);
+  const otherGifts = Object.fromEntries(GIFTS.filter(g => !g.premium).map(g => [g.id, 1]));
+  assert.equal(pickGift(otherGifts, 'premium', false), null);
+  assert.equal(pickGift(otherGifts, 'premium', true), null);
+
+  const id = 'aurora-mantle';
+  const state = { coins: 399 };
+  assert.equal(purchaseGift(state, id, end), 'funds');
+  assert.deepEqual(state, { coins: 399 });
+  state.coins = 400;
+  assert.equal(purchaseGift(state, id, end), 'bought');
+  assert.equal(purchaseGift(state, id, end), 'owned');
+  assert.deepEqual(state, { coins: 0, kirpiWear: id, gifts: { [id]: end } });
+  const restored = shopShelves(JSON.parse(JSON.stringify(state)), end);
+  assert.equal(restored.premium.some(g => g.id === id), false);
+  assert.deepEqual(restored.mine.map(g => g.id), [id]);
 });
 
 test('Шесть подарков Тропы выдаются сундуками и не предлагаются за монеты', () => {
