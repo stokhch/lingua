@@ -77,15 +77,19 @@ export function renderDictionary(main) {
   $$('.chip').forEach(b => b.onclick = () => { filter = b.dataset.f; $$('.chip').forEach(x => x.classList.toggle('on', x === b)); draw(); });
   $('#q').oninput = e => { query = e.target.value; draw(); };
 
+  const wordInput = $('#aw-word', main), translation = $('#aw-tr', main), hint = $('#aw-hint', main);
   let t;
-  $('#aw-word').oninput = e => {
+  wordInput.oninput = () => {
     clearTimeout(t);
-    const v = e.target.value.trim();
+    const v = wordInput.value.trim();
+    if (!v) { hint.textContent = ''; return; }
+    const current = () => wordInput.isConnected && wordInput.value.trim() === v;
     t = setTimeout(async () => {
-      if (!v) return ($('#aw-hint').textContent = '');
+      if (!current()) return;
       const r = await translateWord(v);
-      if (r.translation && !$('#aw-tr').value) $('#aw-tr').value = r.translation;
-      $('#aw-hint').textContent = G.hasWord(r.word) ? 'Это слово уже есть в словаре.' : r.translation ? `Подсказка: ${r.translation}` : '';
+      if (!current()) return;
+      if (r.translation && !translation.value) translation.value = r.translation;
+      hint.textContent = G.hasWord(r.word) ? 'Это слово уже есть в словаре.' : r.translation ? `Подсказка: ${r.translation}` : '';
     }, 300);
   };
   $('#add').onsubmit = e => {

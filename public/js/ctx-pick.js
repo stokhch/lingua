@@ -8,6 +8,8 @@ import { setLevel, trackOf } from './trail.js';
 import { knownWordMatcher } from './word-practice.js';
 
 const cleanSentence = s => String(s).replace(/\s+/g, ' ').trim();
+const exampleKey = sentence => cleanSentence(sentence).normalize('NFC').toLowerCase()
+  .replace(/[’‘]/g, "'").replace(/[.!?؟…;]+$/, '');
 const tokenMatcher = lang => new RegExp(lang.tokenRe.source, lang.tokenRe.flags.replace('g', '') + 'g');
 const splitSentences = s => s.trim().split(/(?<=[.!?;؟])\s+/);
 
@@ -176,14 +178,14 @@ export function exampleLevelFor(word, lang, level) {
   return exampleWindow(level).r > 1 && beginnerVocabulary(lang).has(word.w) ? 'A1' : level;
 }
 
-export function pickExample(word, idx, lang, level, { basic = new Set(), used = new Set(), rnd = Math.random, exclude = '', minWords = Math.max(2, [...word.w.matchAll(idx.re)].length + 1) } = {}) {
+export function pickExample(word, idx, lang, level, { basic = new Set(), used = new Set(), rnd = Math.random, exclude = '', omit, minWords = Math.max(2, [...word.w.matchAll(idx.re)].length + 1) } = {}) {
   const { r, lo, hi } = exampleWindow(exampleLevelFor(word, lang, level));
   const low = lang.lower || (x => x.toLowerCase());
   const easy = r <= 3;
   const beginner = easy ? beginnerVocabulary(lang).words : null;
   let best = null, bestSc = -Infinity;
   for (const c of candidates(word, idx, exclude, lang)) {
-    if (c.s === exclude) continue;
+    if (c.s === exclude || omit?.has(exampleKey(c.s))) continue;
     const spans = spansIn(c.s, word.w, idx, lang);
     if (!spans.length || c.n < minWords) continue;
     if (c.n > hi + (easy ? 0 : 4)) continue; // слишком длинное для уровня
@@ -214,17 +216,19 @@ export function pickExample(word, idx, lang, level, { basic = new Set(), used = 
 }
 
 // В пределах A0–B1 и для слов начальной тропы подсказка остаётся короткой во всех источниках.
-export function answerExample(word, idx, lang, level, basic) {
+export function answerExample(word, idx, lang, level, basic, used = []) {
   const starter = ANSWER_EXAMPLES.get(lang.id)?.get(word.w);
+  const omit = new Set(Array.from(used, exampleKey));
   const effective = exampleLevelFor(word, lang, level);
   const { r, hi } = exampleWindow(effective);
-  if (r > 3 && starter) return starter.sentence;
-  const options = { basic };
+  if (r > 3 && starter && !omit.has(exampleKey(starter.sentence))) return starter.sentence;
+  const options = { basic, omit };
   const picked = pickExample(word, idx, lang, effective, options);
   if (picked) return picked.sent;
   if (r > 3) return pickExample(word, idx, lang, 'C1', options)?.sent || '';
-  const short = SHORT_ANSWER_EXAMPLES.get(lang.id)?.get(word.w) || starter;
-  return short && [...short.sentence.matchAll(idx.re)].length <= hi ? short.sentence : '';
+  const fallback = [SHORT_ANSWER_EXAMPLES.get(lang.id)?.get(word.w), starter].find(item =>
+    item && !omit.has(exampleKey(item.sentence)) && [...item.sentence.matchAll(idx.re)].length <= hi);
+  return fallback?.sentence || '';
 }
 
 export function answerExampleTranslation(word, sentence, lang, translations = bilingualExamples(lang)) {

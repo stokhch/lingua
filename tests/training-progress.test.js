@@ -12,9 +12,9 @@ globalThis.window ||= stub;
 globalThis.document ||= stub;
 
 const { store, emptyState } = await import('../public/js/store.js');
-const { renderTrainings } = await import('../public/js/views/train.js');
+const { renderTraining, renderTrainings } = await import('../public/js/views/train.js');
 const { setTrainingFooter } = await import('../public/js/views/mysets.js');
-const { extraPlan, trainingCardContext, wordGame } = await import('../public/js/views/train-extra.js');
+const { extraPlan, trainingAnswerExamples, trainingCardContext, wordGame } = await import('../public/js/views/train-extra.js');
 const { mixPlan } = await import('../public/js/views/train-mix.js');
 const { markKnown, markTrained, bringReviewForward, dueWords, gradeCard, wordStatus, addSetWords, setWordsToAdd, setFocus, trainWords, wordsFor, dictPairs, resetTrainingProgress, unmarkKnown } = await import('../public/js/game.js');
 const { LANGS } = await import('../public/js/lang.js');
@@ -163,21 +163,46 @@ test('Следующий раунд подбирает новые фразы п�
   assert.equal(lastPhraseAttempt(store.state, 'de', first[0]), 0);
 });
 
-test('Меню отключает карточки без заданий и включает их, когда появляются подходящие слова', () => {
+test('Тренировка открывается с десяти подходящих слов и закрыта по прямой ссылке при девяти', () => {
   const main = { querySelector: () => null };
   setWords([]);
   renderTrainings(main);
   assert.match(main.innerHTML, /<div class="train-card cards" role="link" aria-disabled="true">/);
-  assert.match(main.innerHTML, /На сегодня больше нет заданий<\/em><span>Выберите другую тренировку или добавьте новые слова\./);
+  assert.match(main.innerHTML, /Доступно 0 из 10 слов/);
   assert.match(main.innerHTML, /<div class="train-card g-review" role="link" aria-disabled="true">/);
   assert.match(main.innerHTML, /<a class="train-card phrase" href="#train-phrase">/);
-  setWords([{ w: 'cat', t: 'кот' }]);
+
+  const words = ['apple', 'cat', 'dog', 'bird', 'book', 'school', 'friend', 'home', 'water', 'bread']
+    .map(w => ({ w, t: LANGS.en.DICT.get(w) || w }));
+  const known = { w: 'house', t: 'дом', known: true };
+  const shared = ['wt', 'tw', 'tw-choice', 'au', 'co', 'mix', 'storm', 'cards', 'sprint', 'fall', 'cross', 'lsel', 'speak', 'pairs'];
+  setWords([...words.slice(0, 9), known]);
   renderTrainings(main);
-  assert.match(main.innerHTML, /<a class="train-card wt" href="#train-wt">/);
-  assert.match(main.innerHTML, /<div class="train-card pairs" role="link" aria-disabled="true">/);
-  setWords([{ w: 'cat', t: 'кот' }, { w: 'dog', t: 'собака' }]);
+  for (const kind of shared) {
+    assert.match(main.innerHTML, new RegExp(`<div class="train-card ${kind}" role="link" aria-disabled="true">`));
+    const stop = renderTraining(main, kind);
+    assert.match(main.innerHTML, /Доступно [0-9] из 10 слов/);
+    stop();
+    renderTrainings(main);
+  }
+  assert.match(main.innerHTML, /Доступно 9 из 10 слов<\/em><span>Добавьте ещё 1 подходящее слово/);
+  setWords([...words, known]);
   renderTrainings(main);
-  assert.match(main.innerHTML, /<a class="train-card pairs" href="#train-pairs">/);
+  for (const kind of shared) assert.match(main.innerHTML, new RegExp(`<a class="train-card ${kind}" href="#train-${kind}">`));
+
+  markTrained(words[0].w, 'wt');
+  markTrained(words[0].w, 'wt');
+  renderTrainings(main);
+  assert.match(main.innerHTML, /<div class="train-card wt" role="link" aria-disabled="true">/);
+  assert.match(main.innerHTML, /<a class="train-card tw" href="#train-tw">/);
+});
+
+test('Одного слова со сроком повторения достаточно для открытия карточек', () => {
+  const main = { querySelector: () => null };
+  setWords([{ w: 'cat', t: 'кот', known: true, knownByTraining: true, learnedAt: Date.now() - 40 * 86_400_000 }]);
+  renderTrainings(main);
+  assert.match(main.innerHTML, /<a class="train-card cards" href="#train-cards">/);
+  assert.match(main.innerHTML, /1 слово готово/);
 });
 
 test('Два верных ответа в штурме дают один зачёт по этому виду тренировки', () => {
@@ -253,6 +278,20 @@ test('У карточки базового слова на C1 виден про�
   store.state.placement = { en: { level: 'C1', manual: true } };
   assert.equal(trainingCardContext(word), 'I want an apple.');
   assert.equal(word.ctx, 'Everyone had an apple at the end of our long and exhausting walk.');
+});
+
+test('Разбор ответа подбирает до трёх коротких примеров с независимыми переводами', () => {
+  const samples = { en: 'apple', tr: 'elma', de: 'apfel', el: 'ζάχαρη', ar: 'مَاء', krc: 'алма' };
+  for (const [id, w] of Object.entries(samples)) {
+    setWords([]);
+    store.state.lang = id;
+    const examples = trainingAnswerExamples({ w });
+    assert.equal(examples.length, 3, id);
+    assert.equal(new Set(examples.map(({ sentence }) => sentence.toLowerCase().replace(/[.!?؟…;]+$/, ''))).size, 3, id);
+    assert.ok(examples.every(({ sentence, translation }) => translation && sentence.match(LANGS[id].tokenRe).length <= 6), id);
+  }
+  setWords([]);
+  assert.deepEqual(trainingAnswerExamples({ w: 'unlisted-sample-word' }), []);
 });
 
 test('Ошибка возвращает изученное слово в очередь карточек с прежним интервалом и отметками', () => {
@@ -517,7 +556,7 @@ test('Игры и урок-микс остаются в выбранном на�
   assert.deepEqual(wordGame('fall').src, []);
   assert.equal(mixPlan('mix'), null);
   setFocus(null);
-  assert.ok(wordGame('sprint').src.length);
+  assert.deepEqual(wordGame('sprint').src, []);
 });
 
 test('Кнопка «Ещё раз» даёт два перезапуска и освобождает обработчики каждого раунда', () => {

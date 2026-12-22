@@ -7,6 +7,7 @@
 // Слова идут через «входящие», а не прямо в state: иначе открытая вкладка сайта перезаписала бы их своим состоянием.
 import fsp from 'node:fs/promises';
 import path from 'node:path';
+import { cleanWordTranslation } from './public/js/word-translation.js';
 import * as en from './public/js/data/dictionary.js';
 import * as tr from './public/js/data/tr/dictionary.js';
 import * as krc from './public/js/data/krc/dictionary.js';
@@ -22,7 +23,8 @@ const str = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 export function lookupWord(lang, q) {
   const d = DICTS[lang] || en;
   const r = d.lookup(q);
-  return { word: r.word || q.toLowerCase(), translation: r.translation || '' };
+  const word = r.word || q.toLowerCase();
+  return { word, translation: cleanWordTranslation(word, r.translation || '') };
 }
 
 // ---------- ZIP без сжатия (метод store), чтобы не тянуть зависимости ----------
@@ -72,7 +74,7 @@ export function createExtensionApi({ root, send, readJson, translate, persist })
       if (!q || !LETTERS[lang].test(q)) return send(res, 400, { error: 'bad word' });
       const r = lookupWord(lang, q);
       if (!r.translation && lang !== 'krc') {
-        try { r.translation = await translate(r.word.toLocaleLowerCase(lang), lang); r.source = r.translation ? 'online' : 'none'; }
+        try { r.translation = cleanWordTranslation(r.word, await translate(r.word.toLocaleLowerCase(lang), lang)); r.source = r.translation ? 'online' : 'none'; }
         catch { r.source = 'none'; }
       } else r.source = r.translation ? 'dict' : 'none';
       return send(res, 200, r);
@@ -97,7 +99,7 @@ export function createExtensionApi({ root, send, readJson, translate, persist })
     if (route === 'POST /api/inbox') {
       const b = await readJson(req);
       const lang = DICTS[b.lang] ? b.lang : 'en';
-      const word = str(b.word, 60), translation = str(b.translation, 120);
+      const word = str(b.word, 60), translation = cleanWordTranslation(word, str(b.translation, 120));
       if (!word || !translation) return send(res, 400, { error: 'Нужны слово и перевод' });
       u.inbox ||= [];
       if (u.inbox.length >= MAX_INBOX) return send(res, 429, { error: 'Откройте Лингву, чтобы забрать уже добавленные слова' });

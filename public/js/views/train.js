@@ -7,7 +7,7 @@ import { speak, autoSpeak, canSpeak } from '../speech.js';
 import { GRADES, intervalLabel } from '../srs.js';
 import { learnedReviewCard } from '../learned-word-review.js';
 import { L, lower, fold, same, lettersOnly, keysBar, translitHtml, dirAttr } from '../lang.js';
-import { EXTRA, EXTRA_INFO, extraPlan, EXTRA_QUESTIONS, hasCrosswordWords, renderNoGameWords, trainingAnswerExample, trainingCardContext, wordGame, stormWords } from './train-extra.js';
+import { EXTRA, EXTRA_INFO, extraPlan, EXTRA_QUESTIONS, crosswordWords, trainingAnswerExamples, trainingCardContext, wordGame } from './train-extra.js';
 import { focusBar, bindFocusBar } from './mysets.js';
 import { pleaBlock, resultBlock, say } from '../pimfx.js';
 import { grammarCardEntries } from './grammar-train.js';
@@ -19,7 +19,7 @@ import { lookAlike, setIndex, markHard, decoyLetters } from '../look-alike.js';
 import { SOUND_KINDS, isQuiet, quietMinutes, quietStep, stopQuiet } from '../quiet.js';
 import { trailPracticeSteps, wordStepProgress } from '../trail.js';
 import { translateSentence } from '../translate.js';
-import { ACTIVE_WORD_LIMIT, canPracticeWord, MODES_TO_MASTER, remainingInMode, TRAINING_WORD_TARGET, wordReviewAt } from '../word-practice.js';
+import { ACTIVE_WORD_LIMIT, canPracticeWord, MODES_TO_MASTER, remainingInMode, TRAINING_WORD_TARGET } from '../word-practice.js';
 import { withTrainingReplay } from './training-replay.js';
 import { phraseBuildComplete, recordPhraseAttempt, recordPhraseBuild } from '../phrase-builds.js';
 
@@ -62,8 +62,7 @@ function buildPlan(kind) {
 }
 
 function trainingWordHint() {
-  const now = Date.now();
-  const ready = G.focusedStudyWords().filter(word => !word.srs || wordReviewAt(word) <= now).length;
+  const ready = G.focusedStudyWords().filter(word => !word.srs).length;
   if (ready >= TRAINING_WORD_TARGET) return '';
   if (!ready) return `Добавьте хотя бы ${TRAINING_WORD_TARGET} слов для тренировок.`;
   const missing = TRAINING_WORD_TARGET - ready;
@@ -77,34 +76,46 @@ export function trainingCard(kind, info, label, href, paused = false) {
     : `<div class="${cls}" role="link" aria-disabled="true">${heading}${label}</div>`;
 }
 
-function hasTraining(kind) {
-  if (kind === 'cross') return hasCrosswordWords();
-  if (kind === 'sprint' || kind === 'fall') return wordGame(kind).src.length > 0;
-  return !!buildPlan(kind)?.steps.length;
+function trainingEntry(kind) {
+  if (kind === 'sprint' || kind === 'fall') {
+    const game = wordGame(kind);
+    return { game, count: game.src.length, available: game.src.length >= TRAINING_WORD_TARGET };
+  }
+  if (kind === 'cross') {
+    const candidates = crosswordWords();
+    return { candidates, count: candidates.length, available: candidates.length >= TRAINING_WORD_TARGET };
+  }
+  const plan = buildPlan(kind);
+  if (PHRASE_TRAININGS.includes(kind)) return { plan, available: !!plan?.steps.length };
+  if (kind === 'cards' && plan && plan.practice !== 'learn') {
+    return { plan, count: plan.steps.length, available: true };
+  }
+  const count = plan?.initialQueue?.length || 0;
+  return { plan, count, available: count >= TRAINING_WORD_TARGET };
 }
+
+const shortage = count => {
+  const missing = TRAINING_WORD_TARGET - count;
+  return `Добавьте ещё ${missing} ${plural(missing, 'подходящее слово', 'подходящих слова', 'подходящих слов')} или выберите другую тренировку.`;
+};
 
 export function renderTrainings(main) {
   const c = G.counts(), quiet = isQuiet();
   const wordHint = trainingWordHint();
   const hasWaitingWords = G.focusedStudyWords().filter(word => !word.srs).length > ACTIVE_WORD_LIMIT;
-  const n = k => {
-    if (k === 'cards') return G.dueWords().length || G.wordsFor(k, 'recall').length;
-    if (G.TRAININGS.includes(k)) return wordPool(k).length;
-    return k === 'storm' ? stormWords().length : null;
-  };
   const countFor = kind => Number(store.state.stats.byType?.[kind]) || 0;
   const cards = Object.entries(TRAIN_INFO).filter(([k]) => k !== 'trail').map(([k, t]) => {
-    const cnt = n(k);
-    if (!(cnt ?? hasTraining(k))) {
-      const label = PHRASE_TRAININGS.includes(k)
+    const { count, available } = trainingEntry(k);
+    if (!available) {
+      const label = count === undefined
         ? '<em>На сегодня фраз больше нет</em><span>Выберите другую тренировку.</span>'
-        : '<em>На сегодня больше нет заданий</em><span>Выберите другую тренировку или добавьте новые слова.</span>';
+        : `<em>Доступно ${count} из ${TRAINING_WORD_TARGET} слов</em><span>${shortage(count)}</span>`;
       return [k, trainingCard(k, t, label, null)];
     }
     const paused = quiet && SOUND_KINDS.includes(k);
     const label = paused ? `<em>со звуком · пауза ${quietMinutes()} мин</em>`
-      : cnt === null ? '<em>в любое время</em>'
-        : `<em class="${cnt ? 'ready' : ''}">${cnt ? `${cnt} ${plural(cnt, 'слово', 'слова', 'слов')} готово` : 'нет слов'}</em>`;
+      : count === undefined ? '<em>в любое время</em>'
+        : `<em class="ready">${count} ${plural(count, 'слово', 'слова', 'слов')} готово</em>`;
     return [k, trainingCard(k, t, label, `#train-${k}`, paused)];
   });
   if (L().id === 'en') cards.push(['irr', `<a class="train-card irr" href="#verbs">${icon('grammar')}<b>Неправильные глаголы</b><span>Напишите Past Simple и Past Participle</span><em>112 глаголов</em></a>`]);
@@ -178,7 +189,7 @@ export const hardTag = () => `<p class="hard-tag center">${icon('bolt')} Пос�
 
 function bindExampleTranslation(feedback, example) {
   const lang = L();
-  const button = $('.example-translate', feedback), output = $('#example-translation', feedback);
+  const button = $('.example-translate', feedback), output = $('[role="status"]', feedback);
   let translation = example.translation;
   button.onclick = async () => {
     if (translation && !output.hidden) {
@@ -210,9 +221,16 @@ function renderTrainingRound(main, kind, replay) {
   const trail = kind === 'trail', back = trail ? '#path' : '#train';
   const info = TRAIN_INFO[kind];
   if (!info) { location.hash = 'train'; return; }
-  if (kind === 'sprint') return sprint(main, replay);
-
-  if (EXTRA[kind]) return EXTRA[kind](main, replay);
+  const entry = trail ? null : trainingEntry(kind);
+  if (entry?.count !== undefined && !entry.available) {
+    main.innerHTML = `<section class="band narrow"><a class="back" href="#train">${icon('back')} Тренировки</a>
+      <h1>${info.title}</h1><p class="lead">Доступно ${entry.count} из ${TRAINING_WORD_TARGET} слов.</p>
+      <p>${shortage(entry.count)}</p><a class="btn" href="#sets">Выбрать набор слов</a></section>`;
+    return;
+  }
+  if (kind === 'sprint') return sprint(main, replay, entry.game);
+  if (kind === 'fall') return EXTRA.fall(main, replay, entry.game);
+  if (kind === 'cross') return EXTRA.cross(main, replay, entry.candidates);
   if (SOUND_KINDS.includes(kind) && isQuiet()) {
     main.innerHTML = `<section class="band narrow"><a class="back" href="#train">${icon('back')} Тренировки</a><h1>${info.title}</h1>${quietNote()}<div class="row gap"><a class="btn" href="#train-mix">Урок-микс без звука</a><a class="btn ghost" href="#train">Другие тренировки</a></div></section>`;
     bindQuietNote(main, replay.restart);
@@ -222,14 +240,12 @@ function renderTrainingRound(main, kind, replay) {
   const trailKeys = focus?.id.startsWith('trail:') ? focus.keys : [];
   const known = G.knownForTraining();
   const trailProgress = () => wordStepProgress(trailKeys, store.state.words, undefined, known);
-  const plan = trail ? { steps: trailPracticeSteps(G.trainWords(), trailProgress().remaining) } : buildPlan(kind);
+  const plan = trail ? { steps: trailPracticeSteps(G.trainWords(), trailProgress().remaining) } : entry.plan;
   if (trail && !plan.steps.length) { location.hash = 'path'; return; }
   if (!plan) {
-    const phraseTraining = PHRASE_TRAININGS.includes(kind);
-    const wordHint = phraseTraining ? '' : trainingWordHint();
-    const description = kind === 'cards' ? 'Слова появятся здесь, когда придёт время закрепить или повторить их.'
-      : phraseTraining ? 'Новых фраз для этой тренировки пока нет.' : 'Попробуйте другой вид задания или добавьте новые слова.';
-    main.innerHTML = `<section class="band narrow"><a class="back" href="#train">${icon('back')} Тренировки</a><h1>${info.title}</h1><div class="empty">${say('На сегодня здесь всё. Загляни и в другие тренировки!', { mood: 'calm', size: 80, cls: 'center' })}<p>${description}</p>${wordHint ? `<p class="training-word-hint">${wordHint}</p>` : ''}<div class="row gap center"><a class="btn" href="#train">Другие тренировки</a><a class="btn ghost" href="#sets">Выбрать набор слов</a></div></div></section>`;
+    main.innerHTML = `<section class="band narrow"><a class="back" href="#train">${icon('back')} Тренировки</a><h1>${info.title}</h1>
+      <div class="empty">${say('На сегодня здесь всё. Загляни и в другие тренировки!', { mood: 'calm', size: 80, cls: 'center' })}
+        <p>Новых фраз для этой тренировки пока нет.</p><a class="btn" href="#train">Другие тренировки</a></div></section>`;
     return;
   }
   const { steps, practice, timeLimit } = plan;
@@ -327,14 +343,18 @@ function renderTrainingRound(main, kind, replay) {
     }
     stage.classList.add(ok ? 'right' : 'wrong');
     pim.react(ok);
-    const example = showExample ? trainingAnswerExample(word) : null;
+    const examples = showExample ? trainingAnswerExamples(word) : [];
     const fb = document.createElement('div');
     fb.className = `feedback ${ok ? 'ok' : 'bad'}${showExample ? ' with-example' : ''}`;
     fb.innerHTML = `${icon(ok ? 'check' : 'x')}<div><b>${esc(word.w)}</b>${translitHtml(word.w)} — ${esc(word.t)}${extra}
-      ${example ? `<div class="feedback-example"><small>Пример употребления</small><p lang="${L().id}"${dirAttr()}>${esc(example.sentence)}</p>
-        <button class="link example-translate" type="button" aria-expanded="false" aria-controls="example-translation">Показать перевод</button>
-        <p id="example-translation" role="status" hidden></p></div>` : showExample ? '<p class="feedback-example muted small">Для этого слова пока нет примера.</p>' : ''}</div><button class="btn" id="next">Дальше</button>`;
-    if (example) bindExampleTranslation(fb, example);
+      ${examples.length ? `<div class="feedback-examples"><small>${examples.length > 1 ? 'Примеры употребления' : 'Пример употребления'}</small>
+        <ul>${examples.map(({ sentence }, i) => `<li class="feedback-example">
+          <p id="example-sentence-${i}" lang="${L().id}"${dirAttr()}>${esc(sentence)}</p>
+          <button class="link example-translate" type="button" aria-expanded="false" aria-describedby="example-sentence-${i}" aria-controls="example-translation-${i}">Показать перевод</button>
+          <p id="example-translation-${i}" role="status" hidden></p>
+        </li>`).join('')}</ul></div>` : showExample ? '<p class="feedback-examples muted small">Для этого слова пока нет примера.</p>' : ''}
+      </div><button class="btn" id="next">Дальше</button>`;
+    $$('.feedback-example', fb).forEach((item, i) => bindExampleTranslation(item, examples[i]));
     const options = !ok && $('.opts', stage);
     if (options) options.before(fb);
     else stage.append(fb);
@@ -590,15 +610,13 @@ function typedCheck(stage, word, answer) {
 }
 
 // ---------- Спринт ----------
-function sprint(main, replay) {
-  const practice = wordGame('sprint');
-  if (!practice.src.length) return renderNoGameWords(main, TRAIN_INFO.sprint.title);
+function sprint(main, replay, practice) {
   let correct = 0, combo = 0, time = 60, total = 0, item, truth, tick, finished = false;
   main.innerHTML = `
   <section class="band narrow trainer">
     <div class="train-top"><a class="back" href="#train">${icon('x')} <span>Закончить</span></a><b>Спринт</b><span class="count" id="time">60</span></div>
     <div class="sprint">
-      <p class="muted center">${practice.personal ? 'Слова из вашего словаря' : 'Слова из встроенного словаря'} · стрелки ← → на клавиатуре</p>
+      <p class="muted center">Слова из вашего словаря · стрелки ← → на клавиатуре</p>
       <div class="score"><b id="score">0</b><span>XP за раунд</span><span id="combo"></span></div>
       <div class="big-word" id="sw"></div><div class="sprint-tr" id="st"></div>
       <div class="row gap center"><button class="btn bad big" id="no">← Неверно</button><button class="btn good big" id="yes">Верно →</button></div>

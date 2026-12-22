@@ -1,4 +1,5 @@
 // Изучаемые языки. Весь контент (словарь, наборы, тексты, грамматика, фразы) берётся из текущего языка,
+import { cleanWordTranslation } from './word-translation.js';
 // который хранится в store.state.lang. Личный словарь, прочитанные тексты и уроки у каждого языка свои;
 // опыт, стрик и достижения — общие.
 import { store } from './store.js';
@@ -166,6 +167,13 @@ export const LANGS = {
     ...sights(krcSights)
   }
 };
+
+for (const { DICT } of Object.values(LANGS)) {
+  for (const [word, translation] of DICT) {
+    const cleaned = cleanWordTranslation(word, translation);
+    if (cleaned !== translation) DICT.set(word, cleaned);
+  }
+}
 
 export const LANG_IDS = Object.keys(LANGS);
 export const L = () => LANGS[store.state?.lang] || LANGS.en;
