@@ -4,6 +4,7 @@
 //   log  — счётчики дня по языку: train (тренировки по словам), grammar (уроки и тренировки правил);
 //   done — задания, за которые уже начислена награда; bonus — начислен ли бонус за весь план.
 import { wordReviewAt } from './word-practice.js';
+import { dueLearnedWords } from './learned-word-review.js';
 import { DEFAULT_DAILY_GOAL } from './daily-goal.js';
 
 export const TASK_XP = 3;   // за каждое выполненное задание
@@ -30,6 +31,9 @@ export function buildPlan({ date, goal = DEFAULT_DAILY_GOAL, track = null, words
   const list = Object.entries(words);
   const fresh = list.filter(([, w]) => !w.known && !w.srs).length;
   const due = list.filter(([, w]) => wordReviewAt(w) <= now).sort((a, b) => wordReviewAt(a[1]) - wordReviewAt(b[1]));
+  const keyOf = new Map(list.map(([k, w]) => [w, k]));
+  const learned = dueLearnedWords(keyOf.keys(), now, w => w.t);
+  const reviewKeys = [...due.map(([k]) => k), ...learned.map(w => keyOf.get(w))];
   const tasks = [];
 
   tasks.push(fresh
@@ -40,8 +44,8 @@ export function buildPlan({ date, goal = DEFAULT_DAILY_GOAL, track = null, words
       sub: 'Новых слов в словаре нет — начните с набора слов, а потом потренируйте их',
       href: '#sets', icon: 'sets' });
 
-  if (due.length) {
-    const keys = due.slice(0, size.review).map(([k]) => k);
+  if (reviewKeys.length) {
+    const keys = reviewKeys.slice(0, size.review);
     tasks.push({ id: 'review', target: keys.length, keys, title: `Повторить ${keys.length} ${pl(keys.length, 'слово', 'слова', 'слов')}`,
       sub: 'Слова, которые пора освежить в памяти', href: '#train-cards', icon: 'cards' });
   }
@@ -71,6 +75,7 @@ export function progressOf(task, { words = {}, readTexts = {}, log = {}, date })
     case 'learn': n = Object.values(words).filter(w => w.learnedAt >= from).length; break;
     case 'review': n = task.keys.filter(k => {
       const w = words[k];
+      if (w?.knownByTraining) return w.learnedReview?.last >= from;
       if (!w || w.known) return true;
       return !w.srs || (w.srs.last >= from && (w.srs.reps !== 0 || w.srs.last === w.learnedAt));
     }).length; break;

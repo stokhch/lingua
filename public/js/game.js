@@ -1,7 +1,7 @@
 // Игровая логика: личный словарь, статусы слов, опыт (XP), уровни, ударный режим (стрик), достижения.
 import { store } from './store.js';
-import { review, isDue } from './srs.js';
-import { reviewLearnedWord, sampleLearnedWords } from './learned-word-review.js';
+import { review, isDue, daysLabel } from './srs.js';
+import { dueLearnedWords, learnedReviewCard, nextLearnedReview, rememberedLong } from './learned-word-review.js';
 import { toast } from './ui.js';
 import { isRareBadge } from './kudos.js';
 import { badgeArt } from './badge-art.js';
@@ -152,8 +152,8 @@ export function wordsFor(training, question = training, eligible = () => true) {
 export function dueWords(now = Date.now()) {
   const scheduled = focusedStudyWords().filter(w => wordReviewAt(w) <= now).sort((a, b) => wordReviewAt(a) - wordReviewAt(b));
   const focus = focusInfo();
-  const occasional = sampleLearnedWords(allWords(), now, word => word.t && (!focus || focus.keys.has(word.w)));
-  return [...scheduled, ...occasional];
+  const learned = dueLearnedWords(allWords(), now, word => word.t && (!focus || focus.keys.has(word.w)));
+  return [...scheduled, ...learned];
 }
 
 // Ошибка в упражнении возвращает изученное слово в очередь карточек на сегодня.
@@ -178,8 +178,13 @@ export function markTrained(word, training, question = training, now = Date.now(
 export function gradeCard(word, grade, now = Date.now()) {
   const w = getWord(word);
   if (w?.knownByTraining) {
-    if (!dueWords(now).includes(w) || !reviewLearnedWord(w, grade, now)) return false;
+    if (!dueWords(now).includes(w)) return false;
+    const next = nextLearnedReview(w, grade, now), wasLong = rememberedLong(w);
     day().r++;
+    if (next) {
+      w.learnedReview = next;
+      if (!wasLong && rememberedLong(w)) toast(`«${w.w}» — запомнено надолго!`, 'learned');
+    } else S().words[lower(word)] = { ...unKnown(w, now), trailPracticed: true }; // шаг Тропы остаётся пройденным
     store.save();
     return true;
   }
@@ -196,6 +201,15 @@ export function resetTrainingProgress(word, now = Date.now()) {
   const entry = getWord(word);
   if (!entry || knownForTraining()(word) || !resetPractice(entry, now)) return;
   store.save();
+}
+
+// Подпись к выученному слову в словаре: когда следующее повторение
+export function reviewNote(word, now = Date.now()) {
+  const card = learnedReviewCard(word);
+  if (!card) return '';
+  const days = Math.round((new Date(card.due).setHours(12) - new Date(now).setHours(12, 0, 0, 0)) / 86400000);
+  const when = days <= 0 ? 'пора повторить' : days === 1 ? 'повтор завтра' : `повтор через ${daysLabel(days)}`;
+  return `${rememberedLong(word) ? 'Запомнено надолго' : STATUS_LABEL.learned} · ${when}`;
 }
 
 export function counts() {

@@ -55,6 +55,16 @@ test('План дня засчитывает изученное за день с
   assert.equal(progressOf(review, { date, words: after }), 0);
 });
 
+test('план дня включает повторение выученных слов и засчитывает его после ответа', () => {
+  const learned = { w: 'cat', t: 'кот', known: true, knownByTraining: true, learnedAt: now - 2 * DAY };
+  const words = { cat: learned, dog: { ...learned, w: 'dog', learnedAt: now } };
+  const review = buildPlan({ date, goal: 50, words, now }).tasks.find(t => t.id === 'review');
+  assert.deepEqual(review.keys, ['cat']);
+  assert.equal(progressOf(review, { date, words }), 0);
+  const after = { ...words, cat: { ...learned, learnedReview: { last: now, due: now + 3 * DAY, ivl: 3, reps: 2 } } };
+  assert.equal(progressOf(review, { date, words: after }), 1);
+});
+
 test('при цели 5 минут грамматика и чтение чередуются по дням', () => {
   const a = buildPlan({ date: '2026-03-10', goal: 20, words, gp, text, now }).tasks.map(t => t.id);
   const b = buildPlan({ date: '2026-03-11', goal: 20, words, gp, text, now }).tasks.map(t => t.id);
