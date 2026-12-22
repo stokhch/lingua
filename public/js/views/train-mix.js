@@ -1,12 +1,13 @@
 // Тренировки-задания: найди пары, послушай и выбери, собери перевод, скажи вслух и урок-микс,
 // где задания всех видов идут вперемешку, а ошибки отнимают сердечки.
 import { store } from '../store.js';
-import { practiceQuestions, TRAINING_WORD_TARGET } from '../word-practice.js';
+import { completedPracticeModes, practiceQuestions, TRAINING_WORD_TARGET } from '../word-practice.js';
 import { esc, $, $$, icon, shuffle } from '../ui.js';
 import * as G from '../game.js';
 import { speak, autoSpeak, canSpeak } from '../speech.js';
 import { L, lower, translitHtml, dirAttr } from '../lang.js';
-import { distractors } from './train.js';
+import { distractors, answerPool, themeSets } from './train.js';
+import { listenDecoys, listenLevel } from '../sound-alike.js';
 import { spokenMatch, cleanRu, ruTokens, sameTokens, similarTiles } from '../drill-check.js';
 import { fanfare } from '../sfx.js';
 import { startQuiet } from '../quiet.js';
@@ -15,7 +16,7 @@ const PAIRS_TIME_LIMIT = 90;
 export const MIX_INFO = {
   mix: { title: 'Урок-микс', desc: 'Все виды заданий вперемешку, три сердечка на ошибки', ic: 'star' },
   pairs: { title: 'Найди пары', desc: `Соедините слова с переводами за ${PAIRS_TIME_LIMIT} секунд`, ic: 'grid' },
-  lsel: { title: 'Послушай и выбери', desc: 'Узнайте слово на слух среди похожих', ic: 'ear' },
+  lsel: { title: 'Послушай и выбери', desc: 'Узнайте слово на слух среди похожих. Чем лучше знаете слово, тем труднее', ic: 'ear' },
   trans: { title: 'Собери перевод', desc: 'Переведите фразу на русский из слов-плиток', ic: 'swap' },
   speak: { title: 'Скажи вслух', desc: 'Произнесите слово или фразу в микрофон', ic: 'mic' }
 };
@@ -118,15 +119,18 @@ export const MIX_QUESTIONS = {
     };
   },
 
-  // Послушай и выбери: только звук, варианты — иностранные слова
+  // Послушай и выбери: только звук. Варианты похожи на слух, а трудность растёт вместе со знанием слова (sound-alike.js):
+  // у почти выученного слова нужно выбрать уже не написание, а значение услышанного
   lsel(stage, word, answer) {
     if (!canSpeak()) return MIX_QUESTIONS.fallback(stage, word, answer);
-    // похожие по звучанию и смыслу слова; посложнее — пять вариантов
-    const opts = shuffle([word.w, ...distractors(word, 'w', word.hard ? 4 : 3, { hard: word.hard })]);
+    const level = listenLevel(completedPracticeModes(G.getWord(word.w)), word.hard);
+    const byMeaning = level.field === 't', { ttsFallback } = L();
+    const voice = ttsFallback ? { lang: ttsFallback.voice, say: ttsFallback.ttsText } : { lang: L().id };
+    const opts = shuffle([word, ...listenDecoys(word, answerPool(), level, { ...voice, sets: themeSets() })]);
     stage.innerHTML = `
       <div class="row gap center"><button class="play say" aria-label="Прослушать">${icon('sound')}</button><button class="btn ghost" id="slow">Медленнее</button></div>
-      <p class="muted center">Какое слово прозвучало?</p>
-      <div class="opts"${dirAttr()}>${opts.map((o, k) => `<button class="opt" data-v="${esc(o)}"><i>${k + 1}</i>${esc(o)}${translitHtml(o)}</button>`).join('')}</div>`;
+      <p class="muted center">${byMeaning ? 'Что значит это слово?' : 'Какое слово прозвучало?'}</p>
+      <div class="opts"${byMeaning ? '' : dirAttr()}>${opts.map((o, k) => `<button class="opt" data-v="${esc(o.w)}"><i>${k + 1}</i>${byMeaning ? esc(o.t) : esc(o.w) + translitHtml(o.w)}</button>`).join('')}</div>`;
     autoSpeak(word.w, store.state.rate);
     $('.say', stage).onclick = () => speak(word.w, store.state.rate);
     $('#slow').onclick = () => speak(word.w, 0.6);

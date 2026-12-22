@@ -181,9 +181,9 @@ function trainerPim(el) {
 // по смыслу и форме (look-alike.js). hard — самые похожие.
 const setIdx = {};
 export const themeSets = () => (setIdx[L().id] ||= setIndex(L().SETS));
+export const answerPool = () => [...G.studyWords().map(w => ({ w: w.w, t: w.t, own: true })), ...G.dictPairs().map(([w, t]) => ({ w, t }))];
 export function distractors(word, field, n = 4, { hard = false } = {}) {
-  const pool = [...G.studyWords().map(w => ({ w: w.w, t: w.t, own: true })), ...G.dictPairs().map(([w, t]) => ({ w, t }))];
-  return lookAlike(word, pool, { n, field, hard, sets: themeSets() }).map(p => p[field]);
+  return lookAlike(word, answerPool(), { n, field, hard, sets: themeSets() }).map(p => p[field]);
 }
 // Пометка над сложным заданием
 export const hardTag = () => `<p class="hard-tag center">${icon('bolt')} Посложнее</p>`;
