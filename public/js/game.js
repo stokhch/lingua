@@ -6,6 +6,7 @@ import { toast } from './ui.js';
 import { isRareBadge } from './kudos.js';
 import { badgeArt } from './badge-art.js';
 import { lower, L } from './lang.js';
+import { cleanWordTranslation } from './word-translation.js';
 import { isRetiredMedicalEntry } from './data/krc/retired-medical.js';
 import { TRAININGS, wordStatus, wordCounts, phraseMastered, asKnown, unKnown, dayKey, emptyDay, pruneDays, badgeTime } from './stats.js';
 import { chunkWords } from './trail.js';
@@ -38,12 +39,11 @@ function newWord(w, t, ctx, src) {
 }
 
 export function addWord(word, translation, ctx = '', src = '') {
-  const key = lower(word.trim());
-  if (!key || !translation.trim()) return false;
-  if (hasWord(key)) return false;
+  const key = lower(word.trim()), t = cleanWordTranslation(key, translation.trim());
+  if (!key || !t || hasWord(key)) return false;
   const saved = S().words[key];
-  if (saved) Object.assign(saved, { t: translation.trim(), ctx: ctx.slice(0, 240), src });
-  else S().words[key] = newWord(key, translation.trim(), ctx, src);
+  if (saved) Object.assign(saved, { t, ctx: ctx.slice(0, 240), src });
+  else S().words[key] = newWord(key, t, ctx, src);
   store.save();
   checkBadges();
   return true;
@@ -55,7 +55,7 @@ export function setWordsToAdd(words, dictionary) {
   for (const word of words) {
     const key = lower(word.trim());
     const saved = S().words[key];
-    const translation = dictionary.get(word)?.trim();
+    const translation = cleanWordTranslation(key, dictionary.get(word)?.trim());
     if (key && translation && !saved?.known && !known(key) && !saved?.t?.trim()) pending.set(key, translation);
   }
   return pending;
@@ -102,7 +102,11 @@ export const knowsWholeText = t => !t.own && textMastered(t.body, L(), S().words
 export const freshTexts = (list = L().TEXTS) => list.filter(t => !knowsWholeText(t));
 export const isKnown = word => !!getWord(String(word).trim())?.known;
 export function removeWord(word) { delete S().words[word]; store.save(); }
-export function updateWord(word, patch) { Object.assign(S().words[word], patch); store.save(); }
+export function updateWord(word, patch) {
+  if (typeof patch.t === 'string') patch = { ...patch, t: cleanWordTranslation(word, patch.t) };
+  Object.assign(S().words[word], patch);
+  store.save();
+}
 export const allWords = () => Object.values(S().words).filter(entry => !isRetiredMedicalEntry(S().lang, entry));
 export const knownForTraining = () => knownWordMatcher(L(), allWords());
 

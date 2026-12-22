@@ -4,6 +4,7 @@
 // Офлайн-режим для аккаунта: копия прогресса лежит в браузере (lingva.account). Без сети учимся дальше,
 // изменения копятся в копии с пометкой dirty и уходят на сервер, как только связь вернётся.
 import { scrubNotices } from './mt-notice.js';
+import { cleanSavedTranslations } from './word-translation.js';
 import { restoreCompletedWords } from './word-practice.js';
 import { applyWordPracticeChanges } from './word-practice-sync.js';
 import { fixKrcState } from './krc-renames.js';
@@ -39,6 +40,7 @@ function normalize(s) {
   scrubNotices(s); // служебный ответ MyMemory о лимите мог сохраниться как перевод слова
   restoreCompletedWords(s?.words);
   for (const bucket of Object.values(s?.byLang || {})) restoreCompletedWords(bucket?.words);
+  cleanSavedTranslations(s);
   fixKrcState(s); // карачаевские слова, написание которых поправил носитель (ынна → ання и др.)
   const base = emptyState(s?.name);
   return { ...base, ...s, goal: normalizeDailyGoal(s?.goal), stats: { ...base.stats, ...(s?.stats || {}) } };

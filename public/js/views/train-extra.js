@@ -8,11 +8,12 @@ import { distractors, themeSets } from './train.js';
 import { buildCrossword } from '../crossword.js';
 import { resultBlock } from '../pimfx.js';
 import { fanfare } from '../sfx.js';
-import { ACTIVE_WORD_LIMIT, MODE_LIMIT, practiceQuestions, practicedKinds, TRAINING_WORD_TARGET } from '../word-practice.js';
+import { practiceQuestions, practicedKinds, TRAINING_WORD_TARGET } from '../word-practice.js';
 import { myLevel } from './placement.js';
 import { PHRASE_ROUND_SIZE, pickPhrases, pickDecoys, decoyCount, phraseTokens, tileCase } from '../phrase-pick.js';
 import { lastPhraseAttempt, phraseBuildComplete } from '../phrase-builds.js';
 import { buildCorpus, buildAnswerCorpus, bilingualExamples, indexCorpus, findContext, pickExample, exampleWindow, exampleLevelFor, answerExample, answerExampleTranslation, gapParts, pickDistractors, letterHint, basicWords, wordParts } from '../ctx-pick.js';
+import { MORE_ANSWER_EXAMPLES } from '../data/more-answer-examples.js';
 
 export const EXTRA_INFO = {
   storm: { title: 'Мозговой штурм', desc: 'До десяти слов за раз. Только оставшиеся упражнения для новых слов.', ic: 'brain' },
@@ -32,26 +33,34 @@ const basicIdx = {};
 const basic = () => (basicIdx[L().id] ||= basicWords(L()));
 const answerIdx = {};
 const bilingualIdx = {};
-export function trainingAnswerExample(word) {
+export function trainingAnswerExamples(word, limit = 3) {
   const lang = L(), level = exampleLevel(), easyWords = basic();
   let local = bilingualIdx[lang.id];
   if (!local) {
     const translations = bilingualExamples(lang);
     const corpus = indexCorpus([...translations.keys()].map(s => ({ s })), lang);
-    local = bilingualIdx[lang.id] = { translations, corpus };
+    const more = MORE_ANSWER_EXAMPLES[lang.id] || new Map();
+    const moreCorpus = indexCorpus([...more.keys()].map(s => ({ s })), lang);
+    local = bilingualIdx[lang.id] = { translations, corpus, more, moreCorpus };
   }
-  let sentence = answerExample(word, local.corpus, lang, level, easyWords)
-    || answerExample(word, corpusIdx(), lang, level, easyWords);
-  if (!sentence) {
-    const extra = (answerIdx[lang.id] ||= indexCorpus(buildAnswerCorpus(lang), lang));
-    sentence = answerExample(word, extra, lang, level, easyWords);
+  const examples = [], used = new Set();
+  const pick = idx => answerExample(word, idx, lang, level, easyWords, used);
+  for (let i = 0; i < limit; i++) {
+    let sentence = pick(local.corpus) || pick(local.moreCorpus) || pick(corpusIdx());
+    if (!sentence) {
+      const extra = (answerIdx[lang.id] ||= indexCorpus(buildAnswerCorpus(lang), lang));
+      sentence = pick(extra);
+    }
+    if (!sentence) break;
+    used.add(sentence);
+    examples.push({ sentence, translation: answerExampleTranslation(word, sentence, lang, local.translations) || local.more.get(sentence) || '' });
   }
-  return sentence ? { sentence, translation: answerExampleTranslation(word, sentence, lang, local.translations) } : null;
+  return examples;
 }
 
 export function trainingCardContext(word) {
   if (!word.ctx || exampleWindow(exampleLevelFor(word, L(), exampleLevel())).r > 3) return word.ctx;
-  return trainingAnswerExample(word)?.sentence || '';
+  return trainingAnswerExamples(word, 1)[0]?.sentence || '';
 }
 
 export const stormWords = () => G.practiceBatch(word => practiceQuestions(word, 'storm').length);
@@ -266,26 +275,15 @@ export const EXTRA_QUESTIONS = {
 
 // Личная очередь пополняется после исчерпания попыток по слову.
 export function wordGame(mode) {
-  const personal = G.wordsFor(mode);
-  const fallback = personal.length || G.focusInfo() || G.focusedStudyWords().some(w => !w.srs)
-    ? [] : shuffle(G.dictPairs().filter(([w]) => !G.hasWord(w))).slice(0, ACTIVE_WORD_LIMIT).map(([w, t]) => ({ w, t }));
-  const correct = new Map();
-  let active = fallback.length ? fallback : personal;
+  let active = G.wordsFor(mode);
   return {
     get src() { return active; },
-    personal: !fallback.length,
     next() {
-      if (fallback.length) {
-        const known = G.knownForTraining();
-        active = fallback.filter(item => !known(item.w) && (correct.get(item.w) || 0) < MODE_LIMIT);
-      } else {
-        const eligible = new Set(G.wordsFor(mode));
-        active = [...active.filter(word => eligible.delete(word)), ...eligible];
-      }
+      const eligible = new Set(G.wordsFor(mode));
+      active = [...active.filter(word => eligible.delete(word)), ...eligible];
       return active[Math.floor(Math.random() * active.length)];
     },
     right(item) {
-      if (fallback.length) correct.set(item.w, (correct.get(item.w) || 0) + 1);
       G.markTrained(item.w, mode);
     },
     wrong(item) {
@@ -294,15 +292,7 @@ export function wordGame(mode) {
   };
 }
 
-export function renderNoGameWords(main, title) {
-  main.innerHTML = `<section class="band narrow"><h1>${title}</h1>
-    <p>Для этой тренировки сейчас нет подходящих слов. Выберите другой вид тренировки или добавьте слова.</p>
-    <a class="btn" href="#train">Другие тренировки</a></section>`;
-}
-
-function fall(main, replay) {
-  const practice = wordGame('fall');
-  if (!practice.src.length) return renderNoGameWords(main, EXTRA_INFO.fall.title);
+function fall(main, replay, practice) {
   let lives = 3, score = 0, n = 0, dur = 6500, raf, item, t0, locked = false, timer;
   main.innerHTML = `
   <section class="band narrow trainer">
@@ -357,7 +347,7 @@ function fall(main, replay) {
 }
 
 // ---------- Кроссворд ----------
-function crosswordWords() {
+export function crosswordWords() {
   const letterRe = new RegExp(`^[${L().letters}]{3,10}$`);
   const ok = w => letterRe.test(w) && w === lower(w);
   // в клетках — форма без ударений (для греческого), у остальных языков слово как есть
@@ -367,21 +357,19 @@ function crosswordWords() {
     const form = cellForm(word);
     return !unique.has(form) && unique.add(form);
   };
-  const personal = G.wordsFor('cross', 'cross', word => suitable(word.w));
-  if (personal.length || G.focusInfo() || G.focusedStudyWords().some(w => !w.srs && ok(w.w))) {
-    return personal.map(w => ({ w: cellForm(w.w), key: w.w, t: w.t }));
-  }
-  return shuffle(G.dictPairs().filter(([w]) => !G.hasWord(w) && suitable(w)))
-    .slice(0, ACTIVE_WORD_LIMIT).map(([w, t]) => ({ w: cellForm(w), key: w, t }));
+  return G.wordsFor('cross', 'cross', word => suitable(word.w))
+    .map(w => ({ w: cellForm(w.w), key: w.w, t: w.t }));
 }
 
-export const hasCrosswordWords = () => crosswordWords().length > 0;
-
-function cross(main) {
-  const cands = crosswordWords();
+function cross(main, replay, cands) {
   let cw = null;
   for (let tries = 0; tries < 8; tries++) { const c = buildCrossword(shuffle(cands).slice(0, 16)); if (c && (!cw || c.words.length > cw.words.length)) cw = c; if (cw?.words.length >= 7) break; }
-  if (!cw) return renderNoGameWords(main, EXTRA_INFO.cross.title);
+  if (!cw) {
+    main.innerHTML = `<section class="band narrow"><h1>${EXTRA_INFO.cross.title}</h1>
+      <p>Из этих слов пока не получается составить кроссворд. Добавьте другие слова или выберите другую тренировку.</p>
+      <a class="btn" href="#train">Другие тренировки</a></section>`;
+    return;
+  }
   const cells = {};
   for (const p of cw.words) for (let i = 0; i < p.w.length; i++) {
     const r = p.r + (p.dir === 'down' ? i : 0), c = p.c + (p.dir === 'across' ? i : 0);
@@ -457,7 +445,7 @@ function cross(main) {
     G.countTraining('cross', solved.size > 0);
     $$('.cell input').forEach(x => { x.disabled = true; });
     $('.clues .row').innerHTML = `${resultBlock()}<p class="lead">${gaveUp ? `Разгадано ${solved.size} из ${cw.words.length}` : 'Кроссворд разгадан!'}</p><button class="btn" id="again">Новый кроссворд</button><a class="btn ghost" href="#train">Другие тренировки</a>`;
-    $('#again').onclick = () => cross(main);
+    $('#again').onclick = replay.restart;
   };
   $('#check').onclick = () => check();
   $('#hint').onclick = () => {

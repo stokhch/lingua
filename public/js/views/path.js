@@ -12,6 +12,7 @@ import { fanfare } from '../sfx.js';
 import { cheer } from '../cheer.js';
 import { hasPlacement, levelUpBanner, bindLevelUp } from './placement.js';
 import { sat } from '../pimfx.js';
+import { practiceQuestions, TRAINING_WORD_TARGET } from '../word-practice.js';
 import { ensureDefs, chestSvg, bigItem, smallItem, use, stream, rnd } from '../trail-art.js';
 
 const ROW = 112, HEAD = 190, PAD = 30;
@@ -263,8 +264,8 @@ export function renderPath(main) {
         if (n) toast(`Добавлено ${n} ${plural(n, 'слово', 'слова', 'слов')} — тренируем только этот шаг`);
         close();
         if (!it.done) { location.hash = 'train-trail'; return; }
-        const trainable = G.trainWords();
-        location.hash = trainable.some(w => !w.srs) ? 'train-storm'
+        const trainable = G.practiceBatch(word => practiceQuestions(word, 'storm').length);
+        location.hash = trainable.length >= TRAINING_WORD_TARGET ? 'train-storm'
           : G.dueWords().length ? 'train-cards' : 'train';
       }; });
     } else if (it.type === 'text') {
