@@ -139,6 +139,10 @@ a.train-card:hover{transform:translateY(-2px);border-color:var(--brand)}
 .training-guide ol{margin:10px 0;padding-inline-start:24px}
 .training-guide li+li{margin-block-start:6px}
 .training-guide p{margin:0}
+.trail-check-passage{white-space:pre-line;margin-top:12px;padding:14px;color:var(--ink);font-size:16px;line-height:1.55}
+.trail-check #skip-check{margin-top:8px}
+.trail-check details summary{cursor:pointer;font-weight:800}
+.trail-check details+.row{margin-top:14px}
 .stage{display:grid;gap:16px;padding:28px 0;justify-items:center}
 .big-word{font-size:clamp(30px,6vw,46px);font-weight:900;text-align:center;line-height:1.15;background:none;border:0;color:var(--ink);font-family:inherit;display:inline-flex;align-items:center;gap:10px;cursor:default}
 button.big-word{cursor:pointer}.big-word .ic{width:28px;height:28px;color:var(--brand-ink)}

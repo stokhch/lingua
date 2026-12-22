@@ -46,6 +46,7 @@ import { flagsFor } from './flags.js';
 import { dayPlanHtml } from './views/dayplan.js';
 import { renderHolidayCard } from './holiday-card.js';
 import { renderPlacement, placementBanner, myLevel, hasPlacement, levelUpBanner, bindLevelUp } from './views/placement.js';
+import { renderTrailLevelCheck } from './views/trail-level-check.js';
 import { TRACKS, LEVEL_GUIDE, trackOf } from './trail.js';
 import { BOARDS, standing, nudgeText, reminderFor, podium } from './rating.js';
 import { avatarHtml, ownAvatar } from './avatar.js';
@@ -267,7 +268,7 @@ function route() {
     profile: () => renderProfile(main, param),
     progress: () => renderProgress(main),
     path: () => renderPath(main),
-    test: () => renderPlacement(main)
+    test: () => param === 'trail' ? renderTrailLevelCheck(main) : renderPlacement(main)
   };
   cleanup = (views[view] || views.home)() || null;
   onRoute(views[view] ? view : 'home', param);

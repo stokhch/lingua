@@ -6,7 +6,8 @@ import { speak } from '../speech.js';
 import { L } from '../lang.js';
 import { BANKS, LEVEL_NAMES, PURPOSES, PACES } from '../data/leveltest.js';
 import { BLOCK, PASS, nextStep, pickByLevel, levelRank } from '../placement.js';
-import { levelUp, TRACKS, grammarByLevel, lessonLevel } from '../trail.js';
+import { TRACKS, grammarByLevel, lessonLevel } from '../trail.js';
+import { trailPromotion } from '../trail-level-check.js';
 
 export const myLevel = () => store.state.placement?.[L().id]?.level || null;
 export const hasPlacement = () => !!BANKS[L().id];
@@ -23,7 +24,7 @@ export function placementBanner() {
 const SNOOZE_DAYS = 3;
 export function levelUpInfo() {
   const s = store.state, lang = L();
-  const r = levelUp(lang, s.words, s.placement?.[lang.id], s.trailTrack?.[lang.id]);
+  const r = trailPromotion(lang, s);
   if (!r) return null;
   const sn = s.levelUpSnooze?.[lang.id];
   if (sn && sn.track === r.track && sn.until > Date.now()) return null;
@@ -37,25 +38,23 @@ export function levelUpBanner() {
   return `<section class="band"><div class="level-up" role="status">
     ${mascot('happy', 84)}
     <div class="lu-text"><b>Вы знаете ${pct}% слов уровня ${cur.label}!</b>
-      <span>${r.known} из ${r.total} слов этой тропы уже выучены или отмечены «Уже знаю». Похоже, этот уровень вам уже мал: пройдите тест за 3 минуты или сразу переходите на тропу ${nx.label}.</span>
+      <span>${r.known} из ${r.total} слов этой тропы уже выучены или отмечены «Уже знаю». Пройдите проверку этого уровня, чтобы перейти на Тропу ${nx.label}.</span>
       <i class="bar"><i style="width:${pct}%"></i></i>
-      <div class="row gap"><a class="btn" href="#test">${icon('bolt')} Пройти тест</a><button class="btn ghost" data-lu="go">Перейти на ${nx.label}</button><button class="link" data-lu="later">Напомнить позже</button></div>
+      <div class="row gap"><a class="btn" href="#test-trail">${icon('bolt')} Пройти проверку</a><button class="link" data-lu="later">Напомнить позже</button></div>
     </div></div></section>`;
 }
 // Кнопки приглашения; after — что сделать после нажатия (перерисовать экран)
 export function bindLevelUp(root, after) {
-  root.querySelectorAll('[data-lu]').forEach(b => b.onclick = () => {
-    const r = levelUpInfo(); if (!r) return;
+  const button = root.querySelector('[data-lu="later"]');
+  if (!button) return;
+  button.onclick = () => {
+    const r = levelUpInfo();
+    if (!r) return;
     const s = store.state, id = L().id;
-    if (b.dataset.lu === 'go') {
-      s.placement = { ...(s.placement || {}), [id]: { level: r.level, at: Date.now(), manual: true } };
-      toast(`Новый уровень: ${r.level}. Открыта тропа ${TRACKS.find(t => t.id === r.next).label}`);
-    } else {
-      s.levelUpSnooze = { ...(s.levelUpSnooze || {}), [id]: { track: r.track, until: Date.now() + SNOOZE_DAYS * 864e5 } };
-    }
+    s.levelUpSnooze = { ...(s.levelUpSnooze || {}), [id]: { track: r.track, until: Date.now() + SNOOZE_DAYS * 864e5 } };
     store.save();
     after?.();
-  });
+  };
 }
 
 export function renderPlacement(main) {
