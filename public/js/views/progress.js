@@ -1,6 +1,6 @@
 // Страница «Прогресс»: слова, опыт по дням, календарь занятий, стрик, тренировки и языки.
 import { store } from '../store.js';
-import { esc, $, $$, icon, plural, toast, mascot } from '../ui.js';
+import { esc, $, icon, plural, toast, mascot } from '../ui.js';
 import * as G from '../game.js';
 import * as St from '../stats.js';
 import { L, LANGS, switchLang } from '../lang.js';
@@ -46,7 +46,7 @@ export function renderProgress(main) {
 
   <section class="band">
     <div class="sec-head"><h2>Опыт по дням</h2>
-      <div class="seg" role="tablist" aria-label="Период">${[[7, 'Неделя'], [30, 'Месяц']].map(([v, t]) => `<button role="tab" data-p="${v}" aria-selected="${v === period}">${t}</button>`).join('')}</div>
+      <div class="seg" id="xp-period" role="tablist" aria-label="Период">${[[7, 'Неделя'], [30, 'Месяц']].map(([v, t]) => `<button role="tab" data-p="${v}" aria-selected="${v === period}">${t}</button>`).join('')}</div>
     </div>
     <div id="xp-block"></div>
   </section>
@@ -84,12 +84,21 @@ export function renderProgress(main) {
     <div class="lang-cards">${langs.map(langCard).join('')}</div>
   </section>`;
 
+  const xpPeriod = main.querySelector('#xp-period');
   const paintXp = () => {
     $('#xp-block').innerHTML = xpBlock(s, period, now);
-    $$('.seg button').forEach(b => b.setAttribute('aria-selected', String(Number(b.dataset.p) === period)));
+    xpPeriod.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(Number(b.dataset.p) === period)));
   };
-  $('.seg').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { period = Number(b.dataset.p); paintXp(); } };
+  xpPeriod.onclick = e => { const b = e.target.closest('[data-p]'); if (b) { period = Number(b.dataset.p); paintXp(); } };
   paintXp();
+
+  const wordDaysToggle = main.querySelector('#word-days-toggle');
+  const olderWordDays = main.querySelector('#older-word-days');
+  wordDaysToggle.onclick = () => {
+    olderWordDays.hidden = !olderWordDays.hidden;
+    wordDaysToggle.setAttribute('aria-expanded', String(!olderWordDays.hidden));
+    wordDaysToggle.textContent = olderWordDays.hidden ? 'Показать все 30 дней' : 'Показать последние 7 дней';
+  };
 
   const cal = $('#cal');
   const paintCal = () => { cal.innerHTML = calendar(s.xpLog, s.goal, cal.clientWidth < 520 ? 17 : 26, now); };
@@ -198,11 +207,21 @@ function wordsBlock(words, now) {
 function wordTimeline(days) {
   const max = Math.max(1, ...days.map(d => Math.max(d.added, d.learned)));
   const added = days.reduce((a, d) => a + d.added, 0), learned = days.reduce((a, d) => a + d.learned, 0);
+  const dayRows = [...days].reverse().map(d => `<tr><th scope="row"><time datetime="${d.key}">${fmtDay(d.date)}</time></th><td>${n0(d.learned)}</td><td>${n0(d.added)}</td></tr>`);
   return `
   <div class="wt-legend"><span class="k added"></span>добавлено <b>${added}</b><span class="k learned"></span>изучено <b>${learned}</b></div>
   <div class="wt-chart" role="img" aria-label="Добавлено ${added}, изучено ${learned} слов за 30 дней">
     ${days.map((d, i) => `<div class="col" title="${fmtDay(d.date)}: добавлено ${d.added}, изучено ${d.learned}"><div class="pair"><i class="added" style="height:${(d.added / max) * 100}%"></i><i class="learned" style="height:${(d.learned / max) * 100}%"></i></div><span>${i % 5 === 4 || i === days.length - 1 ? d.date.getDate() : ''}</span></div>`).join('')}
-  </div>`;
+  </div>
+  <div class="sec-head word-days-head">
+    <h3 id="word-days-title">Слова по дням</h3>
+    <button type="button" class="link" id="word-days-toggle" aria-controls="older-word-days" aria-expanded="false">Показать все 30 дней</button>
+  </div>
+  <table class="tbl" aria-labelledby="word-days-title">
+    <thead><tr><th scope="col">Дата</th><th scope="col">Изучено в тренировках</th><th scope="col">Добавлено</th></tr></thead>
+    <tbody>${dayRows.slice(0, 7).join('')}</tbody>
+    <tbody id="older-word-days" hidden>${dayRows.slice(7).join('')}</tbody>
+  </table>`;
 }
 
 // ---------- грамматика ----------
