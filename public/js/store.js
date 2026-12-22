@@ -92,7 +92,13 @@ export const store = {
       return true;
     }
     const local = ls.get(LS_LOCAL);
-    if (local) { this.mode = 'local'; this.state = normalize(JSON.parse(local)); return true; }
+    if (local) {
+      this.mode = 'local';
+      const saved = JSON.parse(local);
+      this.state = normalize(saved);
+      if (saved?.goal !== this.state.goal) this.saveNow();
+      return true;
+    }
     if (!this.serverAvailable) { this.startLocal(); return true; }
     return false; // нужен вход или регистрация
   },

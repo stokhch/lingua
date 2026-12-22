@@ -105,9 +105,9 @@ function persist() {
 {
   let changed = migrateSessions(db.sessions);
   for (const u of Object.values(db.users || {})) if (u.state && typeof u.state === 'object') {
-    const before = JSON.stringify([u.state.xp, u.state.streak, u.state.bestStreak]);
+    const before = JSON.stringify([u.state.xp, u.state.streak, u.state.bestStreak, u.state.goal]);
     sanitizeState(u.state, u.state);
-    if (JSON.stringify([u.state.xp, u.state.streak, u.state.bestStreak]) !== before) changed = true;
+    if (JSON.stringify([u.state.xp, u.state.streak, u.state.bestStreak, u.state.goal]) !== before) changed = true;
   }
   if (changed) persist();
 }

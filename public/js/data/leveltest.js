@@ -1,6 +1,6 @@
 // Банк слов для теста на уровень (составлен вручную для этого проекта).
 // Для каждого уровня — 12 слов «слово|перевод»; в тесте на уровень даётся 4 случайных слова.
-import { DEFAULT_DAILY_GOAL, MAX_DAILY_GOAL } from '../daily-goal.js';
+import { DEFAULT_DAILY_GOAL, MAX_DAILY_GOAL, MIN_DAILY_GOAL } from '../daily-goal.js';
 
 const parse = block => block.trim().split('\n').map(l => l.split('|').map(s => s.trim()));
 
@@ -364,9 +364,7 @@ export const PURPOSES = [
 
 // Сколько минут в день — какая дневная цель в XP
 export const PACES = [
-  { goal: 20, title: '5 минут', desc: 'спокойно' },
-  { goal: 50, title: '10 минут', desc: 'обычно' },
-  { goal: 100, title: '20 минут', desc: 'серьёзно' },
+  { goal: MIN_DAILY_GOAL, title: 'Минимальная цель' },
   { goal: 150, title: '30 минут', desc: 'интенсив' },
   { goal: DEFAULT_DAILY_GOAL, title: 'Стандартная цель' },
   { goal: MAX_DAILY_GOAL, title: 'Максимальная цель' }

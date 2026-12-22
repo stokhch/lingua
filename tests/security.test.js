@@ -9,14 +9,16 @@ import { sanitizeState, RateLimit, clientIp, safePushEndpoint, hashToken, migrat
 
 const NOW = Date.parse('2026-12-06T12:00:00Z');
 
-test('Дневная цель по умолчанию — 200 XP, а максимум — 500 XP', () => {
+test('Дневная цель от 100 до 500 XP, по умолчанию 200 XP', () => {
   for (const [next, prev, expected] of [
     [{}, null, 200],
-    [{ goal: 0 }, null, 200],
+    [{ goal: 0 }, null, 100],
     [{ goal: 800 }, null, 500],
     [{ goal: '500' }, null, 500],
-    [{ goal: 30 }, null, 30],
-    [{}, { goal: 50 }, 50]
+    [{ goal: 30 }, null, 100],
+    [{ goal: 175 }, null, 175],
+    [{ goal: '20' }, null, 100],
+    [{}, { goal: 50 }, 100]
   ]) {
     sanitizeState(next, prev, NOW);
     assert.equal(next.goal, expected);
