@@ -3,6 +3,7 @@
 // поэтому его можно «надеть» на ёжика: край шапки прикрывает верх лба, очки ложатся на глаза.
 // Обычный сундук даёт обычный подарок, золотой — редкий. Когда подарки кончились, сундук даёт горсть яблок сверху.
 import { BOOKWORM_OUTFIT, NEW_YEAR_GIFTS } from './gift-costumes.js';
+import { PREMIUM_GIFTS } from './gift-premium.js';
 import { TRAIL_TREASURES } from './gift-treasures.js';
 
 export const BONUS_XP = 10;
@@ -50,6 +51,7 @@ export const GIFTS = [
   { id: 'mask', name: 'Маска супер-ёжика', slot: 'face', rare: true, svg: `<path fill-rule="evenodd" d="M56 84Q90 72 124 84Q127 100 108 101Q98 101 90 95Q82 101 72 101Q53 100 56 84ZM76 82a8 8 0 1 0 0.1 0ZM104 82a8 8 0 1 0 0.1 0Z" fill="#7e57c2" stroke="#4527a0" stroke-width="2.5" stroke-linejoin="round"/><path d="M124 84l12-6-4 10 8 4-15 0" fill="#7e57c2" stroke="#4527a0" stroke-width="2" stroke-linejoin="round"/>` },
   { id: 'medal', name: 'Медаль отличника', slot: 'neck', rare: true, svg: `<path d="M74 122l12 22h8l12-22" fill="none" stroke="#1e88e5" stroke-width="7" stroke-linejoin="round"/><path d="M80 122l8 16M100 122l-8 16" stroke="#e53935" stroke-width="2.5"/><circle cx="90" cy="150" r="11" fill="#ffc928" stroke="#b07d00" stroke-width="2.5"/><path d="M90 143l2.2 4.6 5 .6-3.7 3.4 1 5-4.5-2.5-4.5 2.5 1-5-3.7-3.4 5-.6z" fill="#fff3b0" stroke="#b07d00" stroke-width="1"/>` },
   BOOKWORM_OUTFIT,
+  ...PREMIUM_GIFTS,
   ...TRAIL_TREASURES,
   ...NEW_YEAR_GIFTS,
 ];
@@ -135,8 +137,9 @@ export function shopShelves(s = {}, now = Date.now()) {
   return {
     coins,
     newYear: newYearOpen(now) ? NEW_YEAR_GIFTS.filter(g => !owned[g.id]) : [],
-    now: forSale.filter(g => giftPrice(g) <= coins),
-    later: forSale.filter(g => giftPrice(g) > coins),
+    premium: forSale.filter(g => g.premium),
+    now: forSale.filter(g => !g.premium && giftPrice(g) <= coins),
+    later: forSale.filter(g => !g.premium && giftPrice(g) > coins),
     mine: GIFTS.filter(g => owned[g.id]),
     chest: TRAIL_TREASURES.filter(g => !g.rare && !owned[g.id]),
     rare: GIFTS.filter(g => g.rare && !owned[g.id])

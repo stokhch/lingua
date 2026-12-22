@@ -1521,12 +1521,19 @@ a.avatar.av-link{display:inline-grid;flex:none;padding:0;margin:0 2px;width:auto
 }
 .shop-new-year h3{margin:0 0 4px;font-size:21px;color:light-dark(#294d72,#bbdefa)}
 .shop-new-year .shop-hint{margin-bottom:12px;max-width:52ch;color:var(--muted)}
+.shop-premium{
+  margin:16px 0;padding:14px;border:1px solid light-dark(#c9bbe4,#655180);border-radius:20px;
+  background:linear-gradient(150deg,light-dark(#f5eeff,#312447),light-dark(#fcf8ee,#292537))
+}
+.shop-premium h3{margin:0 0 10px;color:light-dark(#493268,#efdaff)}
 .shop-card{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 8px;border:2px solid var(--line);border-radius:16px;background:var(--card);text-align:center;font-size:13px;line-height:1.2}
 .shop-card:has(.shop-outfit){padding:6px;gap:8px;border-width:1px}
 .shop-card.season{border-color:light-dark(#cad9e4,#40546a);box-shadow:0 2px 6px #203b550d}
 .shop-card.season b{min-height:2.4em;padding-inline:2px;text-wrap:balance}
-.shop-card.season .btn{min-height:36px;margin-top:auto;padding:5px 4px;gap:4px;font-size:13px}
-.shop-card.season .coin-ic{width:13px;height:13px;flex:none}
+.shop-card:is(.season,.premium) .btn{min-height:36px;margin-top:auto;padding:5px 4px;gap:4px;font-size:13px}
+.shop-card:is(.season,.premium) .coin-ic{width:13px;height:13px;flex:none}
+.shop-card.premium{border:1px solid light-dark(#d5c7e9,#685580);padding:10px 6px}
+.shop-card.premium .gift-ic{width:100%;height:64px}
 .shop-outfit{
   display:grid;place-items:center;align-self:stretch;position:relative;overflow:hidden;
   aspect-ratio:1;border-radius:11px;background:var(--look-bg);
@@ -1557,10 +1564,10 @@ a.avatar.av-link{display:inline-grid;flex:none;padding:0;margin:0 2px;width:auto
 .gift-offer .row-btns .link{align-self:center}
 @media (max-width:520px){.shop-grid{grid-template-columns:repeat(2,1fr)}.shop-head .mascot{width:64px;height:64px}.shop .row-btns .btn{flex:1}}
 @media (max-width:380px){
-  .shop-new-year{padding:10px}
-  .shop-new-year .shop-grid{gap:6px}
-  .shop-card.season .btn{gap:3px;padding-inline:3px;font-size:12px}
-  .shop-card.season .coin-ic{width:12px;height:12px}
+  .shop-new-year,.shop-premium{padding:10px}
+  :is(.shop-new-year,.shop-premium) .shop-grid{gap:6px}
+  .shop-card:is(.season,.premium) .btn{gap:3px;padding-inline:3px;font-size:12px}
+  .shop-card:is(.season,.premium) .coin-ic{width:12px;height:12px}
 }
 .modal:has(.shop){width:min(720px,100%);max-height:calc(100dvh - 32px);overflow-y:auto;overflow-x:hidden;padding-bottom:0}
 .shop .row-btns{position:sticky;bottom:0;padding:12px 0 18px;background:linear-gradient(transparent,var(--card) 30%)}

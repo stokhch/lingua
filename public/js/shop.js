@@ -27,7 +27,7 @@ export function openShop({ onChange = () => {}, note = '' } = {}) {
   const card = (g, kind) => {
     const p = giftPrice(g), on = s.kirpiWear === g.id;
     const need = p > sh.coins;
-    const btn = kind === 'now' || kind === 'season' ? `<button class="btn small" data-buy="${g.id}"${need ? ' disabled' : ''}>Купить за ${COIN} ${p}</button>${need ? `<span class="need">Ещё ${COIN} ${p - sh.coins}</span>` : ''}`
+    const btn = kind === 'now' || kind === 'season' || kind === 'premium' ? `<button class="btn small" data-buy="${g.id}"${need ? ' disabled' : ''}>Купить за ${COIN} ${p}</button>${need ? `<span class="need">Ещё ${COIN} ${p - sh.coins}</span>` : ''}`
       : kind === 'later' ? `<span class="need">Ещё ${COIN} ${p - sh.coins}</span>`
       : kind === 'mine' ? `<button class="btn small ${on ? '' : 'ghost'}" data-wear="${g.id}">${on ? 'Снять' : 'Надеть'}</button>`
       : `<span class="need">${g.rare && g.chestOnly ? 'Из золотого сундука' : 'Из сундука Тропы'}</span>`;
@@ -53,8 +53,12 @@ export function openShop({ onChange = () => {}, note = '' } = {}) {
     </section>` : ''}
     <div class="apple-shop">${apple(1, 40)}<div><b>Яблоко для Кирпи</b><span class="muted">${canApple ? 'Сразу в миску, если Кирпи голоден' : pim.xp >= pim.goal ? 'Миска сегодня уже полная' : `Нужно ${APPLE_PRICE} ${coinsWord(APPLE_PRICE)}`}</span></div>
       <button class="btn small" data-apple${canApple ? '' : ' disabled'}>Купить за ${COIN} ${APPLE_PRICE}</button></div>
+    ${sh.premium.length ? `<section class="shop-premium" aria-labelledby="shop-premium-title">
+      <h3 id="shop-premium-title">Особые подарки</h3>
+      <div class="shop-grid">${sh.premium.map(g => card(g, 'premium')).join('')}</div>
+    </section>` : ''}
     ${sh.now.length ? shelf('Можно купить сейчас', sh.now, 'now')
-      : sh.newYear.length ? '' : `<p class="shop-empty">${cheapest ? `На подарок пока не хватает: самый недорогой стоит ${COIN} ${giftPrice(cheapest)}, нужно ещё ${giftPrice(cheapest) - sh.coins} ${coinsWord(giftPrice(cheapest) - sh.coins)}.` : 'Все подарки из лавки уже у Кирпи!'}</p>`}
+      : sh.newYear.length || (!cheapest && sh.premium.length) ? '' : `<p class="shop-empty">${cheapest ? `На подарок пока не хватает: самый недорогой стоит ${COIN} ${giftPrice(cheapest)}, нужно ещё ${giftPrice(cheapest) - sh.coins} ${coinsWord(giftPrice(cheapest) - sh.coins)}.` : 'Все подарки из лавки уже у Кирпи!'}</p>`}
     ${shelf('Копим монетки', sh.later, 'later')}
     ${shelf('Подарки Кирпи', sh.mine, 'mine', 'Нажмите «Надеть», чтобы Кирпи носил подарок, или «Снять».')}
     ${shelf('Только из сундуков', sh.chest, 'trail-only')}
