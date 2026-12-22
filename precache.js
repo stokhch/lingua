@@ -9,6 +9,8 @@ import crypto from 'node:crypto';
 
 // Служебное, что не нужно для работы без сети
 const SKIP = new Set(['sw.js']);
+// Загружается только при открытии текста: фотографии достопримечательностей и вопросы к текстам
+const ON_DEMAND = ['img/landmarks/', 'js/data/questions/'];
 
 async function walk(dir, base = dir) {
   const out = [];
@@ -36,8 +38,7 @@ export function pickEncoding(accept = '') {
 }
 
 export async function buildPrecache(publicDir) {
-  // Фотографии достопримечательностей загружаются при открытии текста.
-  const files = (await walk(publicDir)).filter(f => !SKIP.has(f) && !f.startsWith('img/landmarks/')).sort();
+  const files = (await walk(publicDir)).filter(f => !SKIP.has(f) && !ON_DEMAND.some(d => f.startsWith(d))).sort();
   const hash = crypto.createHash('sha1'), etags = {};
   for (const f of files) {
     const data = await fsp.readFile(path.join(publicDir, f));

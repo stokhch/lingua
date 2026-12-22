@@ -1601,3 +1601,14 @@ a.avatar.av-link{display:inline-grid;flex:none;padding:0;margin:0 2px;width:auto
 .theory .alphabet-grid .ab-name{display:block;font-weight:700;font-size:13px}
 .theory .alphabet-grid .ab-sound{display:block;color:var(--muted);font-size:12px;line-height:1.2}
 @media (max-width:600px){.theory .alphabet-grid .ab-letter{font-size:24px}.theory .alphabet-grid .ab-name{font-size:12px}.theory .alphabet-grid .ab-sound{font-size:11px}}
+
+/* Читалка: «Сначала послушать» и вопросы на понимание */
+.listen-panel{margin:14px 0;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.listen-panel p{margin:0 0 12px}.listen-panel .row{flex-wrap:wrap}
+.listen-panel[hidden],.done-row[hidden],#listen-first[hidden],#done[hidden]{display:none}
+#text-open{scroll-margin-top:90px}
+.text-quiz{margin-top:28px;padding-top:20px;border-top:1px solid var(--line)}
+.text-quiz h2{margin:0 0 14px}
+.tq{margin-bottom:20px}.tq p{margin:0 0 10px}
+.tq-opts{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.tq .opt{font-size:16px}.tq-hint{min-height:1.4em;margin:8px 0 0!important}

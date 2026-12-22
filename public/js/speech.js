@@ -44,12 +44,15 @@ function stopAll() {
   try { speechSynthesis.cancel(); } catch {}
 }
 
+// Длинный текст идёт в очередь по предложениям: одну долгую фразу Chrome обрывает примерно через 15 секунд
 function speakBrowser(text, rate, lang, voice) {
   try {
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = voice?.lang || lang; if (voice) u.voice = voice;
-    u.rate = rate;
-    speechSynthesis.speak(u);
+    for (const part of ttsChunks(text)) {
+      const u = new SpeechSynthesisUtterance(part);
+      u.lang = voice?.lang || lang; if (voice) u.voice = voice;
+      u.rate = rate;
+      speechSynthesis.speak(u);
+    }
     return true;
   } catch { return false; }
 }

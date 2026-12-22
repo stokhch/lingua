@@ -2,7 +2,7 @@
 import { store } from '../store.js';
 import { esc, $, $$, icon, toast, youtubePlayer } from '../ui.js';
 import * as G from '../game.js';
-import { speak, autoSpeak } from '../speech.js';
+import { speak, autoSpeak, hush } from '../speech.js';
 import { cheer } from '../cheer.js';
 import { listenBtn, bindListen } from '../listen-ex.js';
 import { translateWord, translateSentence } from '../translate.js';
@@ -12,6 +12,8 @@ import { KINDS, SHELVES, youtubeId } from '../materials.js';
 import { openMaterialEditor, deleteMaterial } from './materials.js';
 import { allTexts, sightTexts, getLv, levelChips, bindLevelChips } from './library.js';
 import { textArt } from '../text-art.js';
+import { loadQuiz } from '../text-quiz.js';
+import { listenFirstHtml, bindListenFirst, bindQuiz } from './text-quiz.js';
 import { LANDMARK_PHOTOS } from '../data/landmark-photos.js';
 import { landmarkPhotoCredit } from '../landmark-photo-credit.js';
 import { unmarkedWords } from '../text-known.js';
@@ -63,6 +65,8 @@ export function renderReader(main, id) {
       </figure>` : ''}
       <h1 dir="auto">${esc(t.title)}</h1>
       ${t.titleRu ? `<p class="title-ru">${esc(t.titleRu)}</p>` : ''}
+      ${listenFirstHtml(t)}
+      <div id="text-open">
       ${t.note ? `<p class="text-note">${esc(t.note)}${t.link ? ` <a href="${esc(t.link.href)}" target="_blank" rel="noopener">${esc(t.link.label)}</a>` : ''}</p>` : ''}
       ${t.lesson && lessonById(t.lesson) ? `<p class="text-note"><b>Задания к тексту:</b> <a href="#lesson-${esc(t.lesson)}">${esc(lessonById(t.lesson).title)}</a></p>` : ''}
       ${listen ? `<p class="text-note listen"><b>Слушать:</b> <a href="${esc(listen.href)}" target="_blank" rel="noopener">${icon('sound')} ${esc(listen.label)} ↗</a></p>` : ''}
@@ -78,6 +82,8 @@ export function renderReader(main, id) {
       <div class="legend"><span class="mine">в словаре</span><span class="known">изучено</span><span>нажмите на слово — перевод слова и всего предложения</span></div>
       ${grammarInText(t.body)}
       <div class="body" id="body"${dirAttr()}>${tokenized}</div>
+      </div>
+      <section class="text-quiz" id="quiz" hidden></section>
       <div class="done-row">${store.state.readTexts[t.id] ? readRow : '<button class="btn big" id="done">Я прочитал(а) текст · +10 XP</button>'}</div>
     </article>
   </section>`;
@@ -179,7 +185,10 @@ export function renderReader(main, id) {
     $('.done-row').innerHTML = readRow;
     offerKnown($('.done-row'), t, looked, paint, terms);
   });
-  return () => { closePop(); document.removeEventListener('click', outside); };
+  const listening = bindListenFirst(main, t, closePop);
+  let left = false;
+  loadQuiz(L().id, t).then(items => { if (!left && items) bindQuiz(main, items, listening); });
+  return () => { left = true; closePop(); if (listening.used) hush(); document.removeEventListener('click', outside); };
 }
 
 // После чтения: слова текста, которых нет в словаре, — предложить отметить «знаю» (один раз на текст).
