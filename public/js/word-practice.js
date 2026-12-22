@@ -3,6 +3,7 @@ import { sameMeaning } from './look-alike.js';
 
 export const TRAININGS = ['wt', 'tw-choice', 'tw', 'au', 'co'];
 const WORD_EXERCISES = [...TRAININGS, 'recall', 'ctx', 'lsel', 'speak', 'pairs', 'sprint', 'fall', 'cross'];
+// 'cards' — убранная тренировка «Карточки»: её прежние зачёты у слов сохраняются.
 const PRACTICE_MODES = [...TRAININGS, 'mix', 'storm', 'cards', 'trail', 'ctx', 'lsel', 'speak', 'pairs', 'sprint', 'fall', 'cross'];
 export const MODE_LIMIT = 2;
 export const MODES_TO_MASTER = 5;

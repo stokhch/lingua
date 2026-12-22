@@ -1,12 +1,6 @@
 // Интервальные повторения: вариант алгоритма SM-2 (SuperMemo 2) с четырьмя оценками,
-// как в карточках Anki: 0 — «Не помню», 1 — «Трудно», 2 — «Помню», 3 — «Легко».
+// как в Anki: 0 — «Не помню», 1 — «Трудно», 2 — «Помню», 3 — «Легко».
 const DAY = 86400000;
-export const GRADES = [
-  { id: 0, label: 'Не помню', key: '1' },
-  { id: 1, label: 'Трудно', key: '2' },
-  { id: 2, label: 'Помню', key: '3' },
-  { id: 3, label: 'Легко', key: '4' }
-];
 
 export function newCard(now = Date.now()) {
   return { due: now + DAY, ivl: 1, ef: 2.5, reps: 0, lapses: 0, last: now };

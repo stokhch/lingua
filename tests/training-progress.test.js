@@ -14,7 +14,7 @@ globalThis.document ||= stub;
 const { store, emptyState } = await import('../public/js/store.js');
 const { renderTraining, renderTrainings } = await import('../public/js/views/train.js');
 const { setTrainingFooter } = await import('../public/js/views/mysets.js');
-const { extraPlan, trainingAnswerExamples, trainingCardContext, wordGame } = await import('../public/js/views/train-extra.js');
+const { extraPlan, trainingAnswerExamples, wordGame } = await import('../public/js/views/train-extra.js');
 const { mixPlan } = await import('../public/js/views/train-mix.js');
 const { markKnown, markTrained, bringReviewForward, dueWords, gradeCard, wordStatus, addSetWords, setWordsToAdd, setFocus, trainWords, wordsFor, dictPairs, resetTrainingProgress, unmarkKnown } = await import('../public/js/game.js');
 const { LANGS } = await import('../public/js/lang.js');
@@ -167,7 +167,7 @@ test('Тренировка открывается с десяти подходя
   const main = { querySelector: () => null };
   setWords([]);
   renderTrainings(main);
-  assert.match(main.innerHTML, /<div class="train-card cards" role="link" aria-disabled="true">/);
+  assert.match(main.innerHTML, /<div class="train-card tw" role="link" aria-disabled="true">/);
   assert.match(main.innerHTML, /Доступно 0 из 10 слов/);
   assert.match(main.innerHTML, /<div class="train-card g-review" role="link" aria-disabled="true">/);
   assert.match(main.innerHTML, /<a class="train-card phrase" href="#train-phrase">/);
@@ -175,7 +175,7 @@ test('Тренировка открывается с десяти подходя
   const words = ['apple', 'cat', 'dog', 'bird', 'book', 'school', 'friend', 'home', 'water', 'bread']
     .map(w => ({ w, t: LANGS.en.DICT.get(w) || w }));
   const known = { w: 'house', t: 'дом', known: true };
-  const shared = ['wt', 'tw', 'tw-choice', 'au', 'co', 'mix', 'storm', 'cards', 'sprint', 'fall', 'cross', 'lsel', 'speak', 'pairs'];
+  const shared = ['wt', 'tw', 'tw-choice', 'au', 'co', 'mix', 'storm', 'sprint', 'fall', 'cross', 'lsel', 'speak', 'pairs'];
   setWords([...words.slice(0, 9), known]);
   renderTrainings(main);
   for (const kind of shared) {
@@ -197,11 +197,12 @@ test('Тренировка открывается с десяти подходя
   assert.match(main.innerHTML, /<a class="train-card tw" href="#train-tw">/);
 });
 
-test('Одного слова со сроком повторения достаточно для открытия карточек', () => {
+test('Одного слова со сроком повторения достаточно для открытия «Напиши слово», отдельных карточек нет', () => {
   const main = { querySelector: () => null };
   setWords([{ w: 'cat', t: 'кот', known: true, knownByTraining: true, learnedAt: Date.now() - 40 * 86_400_000 }]);
   renderTrainings(main);
-  assert.match(main.innerHTML, /<a class="train-card cards" href="#train-cards">/);
+  assert.match(main.innerHTML, /<a class="train-card tw" href="#train-tw">/);
+  assert.doesNotMatch(main.innerHTML, /train-cards|Карточк/);
   assert.match(main.innerHTML, /1 слово готово/);
 });
 
@@ -272,14 +273,6 @@ test('Для каждого слова английской Тропы нача�
   }
 });
 
-test('У карточки базового слова на C1 виден простой пример даже при длинном контексте из текста', () => {
-  const word = { w: 'apple', t: 'яблоко', ctx: 'Everyone had an apple at the end of our long and exhausting walk.' };
-  setWords([word]);
-  store.state.placement = { en: { level: 'C1', manual: true } };
-  assert.equal(trainingCardContext(word), 'I want an apple.');
-  assert.equal(word.ctx, 'Everyone had an apple at the end of our long and exhausting walk.');
-});
-
 test('Разбор ответа подбирает до трёх коротких примеров с независимыми переводами', () => {
   const samples = { en: 'apple', tr: 'elma', de: 'apfel', el: 'ζάχαρη', ar: 'مَاء', krc: 'алма' };
   for (const [id, w] of Object.entries(samples)) {
@@ -294,7 +287,7 @@ test('Разбор ответа подбирает до трёх коротки�
   assert.deepEqual(trainingAnswerExamples({ w: 'unlisted-sample-word' }), []);
 });
 
-test('Ошибка возвращает изученное слово в очередь карточек с прежним интервалом и отметками', () => {
+test('Ошибка возвращает изученное слово в очередь повторения с прежним интервалом и отметками', () => {
   const now = Date.now();
   const srs = { due: now + 40 * 86400000, ivl: 40, reps: 3, ef: 2.5, last: now - 86400000 };
   const word = { w: 'cat', t: 'кот', srs, trained: { wt: true, tw: true, au: true, co: true } };
@@ -308,16 +301,16 @@ test('Ошибка возвращает изученное слово в оче�
   assert.deepEqual(store.state.words.dog.srs, srs);
 });
 
-test('«Не помню» сбрасывает прогресс нового слова и назначает повтор ранее изученного', () => {
+test('«Не помню» назначает повтор ранее изученного слова, новое слово так не оценивается', () => {
   const now = Date.now();
   const credited = { w: 'cat', t: 'кот', trained: { wt: true, recall: true }, srs: { due: now, lapses: 0, ef: 2.5 } };
   const incomplete = { w: 'dog', t: 'собака', trained: { wt: true } };
   setWords([credited, incomplete]);
   gradeCard(credited.w, 0, now);
-  gradeCard(incomplete.w, 0, now);
+  assert.equal(gradeCard(incomplete.w, 0, now), false);
   assert.equal(credited.srs.due, now + 600000);
   assert.deepEqual(credited.trained, { wt: true, recall: true });
-  assert.deepEqual(incomplete.trained, {});
+  assert.deepEqual(incomplete.trained, { wt: true });
   assert.equal(wordStatus(credited, now), 'learned');
   assert.equal(isTrailPracticed(credited), true);
   assert.equal(isTrailPracticed(incomplete), false);
@@ -464,16 +457,14 @@ test('Зачёты сохраняются до следующего заняти
   assert.equal(word.srs, null);
 });
 
-test('В карточках засчитывается только уверенный ответ и ошибка сбрасывает все зачёты', () => {
-  const word = { w: 'cat', t: 'кот', trained: {} };
-  setWords([word]);
-  passModes(word, ['wt'], practiceTime);
-  gradeCard(word.w, 1, practiceTime);
-  assert.deepEqual(word.trained, {});
-  gradeCard(word.w, 2, practiceTime);
-  gradeCard(word.w, 2, practiceTime);
-  assert.equal(completedPracticeModes(word), 1);
-  assert.equal(word.srs, undefined);
+test('Зачёт из убранных «Карточек» сохраняется и считается одной из пяти тренировок', () => {
+  const word = { w: 'cat', t: 'кот', trained: { recall: true }, masteryPractice: { resetAt: 0, modes: { cards: [{ at: practiceTime - 1000, question: 'recall' }] } } };
+  const state = { lang: 'en', words: { cat: word } };
+  sanitizeState(state, structuredClone(state), practiceTime);
+  const saved = state.words.cat;
+  assert.equal(completedPracticeModes(saved), 1);
+  passModes(saved, [...fourModes.slice(0, 3), 'tw']);
+  assert.equal(saved.knownByTraining, true);
 });
 
 test('Прежние изученные слова сохраняют расписание, два старых ответа закрывают тот же вид тренировки', () => {

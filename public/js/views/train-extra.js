@@ -12,7 +12,7 @@ import { practiceQuestions, practicedKinds, TRAINING_WORD_TARGET } from '../word
 import { myLevel } from './placement.js';
 import { PHRASE_ROUND_SIZE, pickPhrases, pickDecoys, decoyCount, phraseTokens, tileCase } from '../phrase-pick.js';
 import { lastPhraseAttempt, phraseBuildComplete } from '../phrase-builds.js';
-import { spansIn, buildCorpus, buildAnswerCorpus, bilingualExamples, indexCorpus, findContext, pickExample, exampleWindow, exampleLevelFor, answerExample, answerExampleTranslation, gapParts, pickDistractors, letterHint, basicWords, wordParts } from '../ctx-pick.js';
+import { spansIn, buildCorpus, buildAnswerCorpus, bilingualExamples, indexCorpus, findContext, pickExample, answerExample, answerExampleTranslation, gapParts, pickDistractors, letterHint, basicWords, wordParts } from '../ctx-pick.js';
 import { MORE_ANSWER_EXAMPLES } from '../data/more-answer-examples.js';
 
 export const EXTRA_INFO = {
@@ -56,11 +56,6 @@ export function trainingAnswerExamples(word, limit = 3) {
     examples.push({ sentence, translation: answerExampleTranslation(word, sentence, lang, local.translations) || local.more.get(sentence) || '' });
   }
   return examples;
-}
-
-export function trainingCardContext(word) {
-  if (!word.ctx || exampleWindow(exampleLevelFor(word, L(), exampleLevel())).r > 3) return word.ctx;
-  return trainingAnswerExamples(word, 1)[0]?.sentence || '';
 }
 
 // Предложение с этим словом для пропуска; лучше то, у которого есть перевод
@@ -116,7 +111,7 @@ export function extraPlan(kind) {
       return { word: { ...step.word, ...(f || {}), again: true }, q: 'ctx' };
     };
     return initialQueue.length ? {
-      practice: false, retry, stay: true, steps: makeSteps(initialQueue.slice(0, TRAINING_WORD_TARGET)),
+      retry, stay: true, steps: makeSteps(initialQueue.slice(0, TRAINING_WORD_TARGET)),
       initialQueue, queue, makeSteps
     } : null;
   }
@@ -128,7 +123,7 @@ export function extraPlan(kind) {
       ? pickPhrases(fresh.filter(p => !phraseBuildComplete(state, lang, p.en)), myLevel(),
         PHRASE_ROUND_SIZE, Math.random, phrase => lastPhraseAttempt(state, lang, phrase))
       : shuffle(fresh).slice(0, 6);
-    return phrases.length ? { practice: false, steps: phrases.map(p => ({ word: { w: p.en, t: p.ru, phrase: true }, q: kind })) } : null;
+    return phrases.length ? { steps: phrases.map(p => ({ word: { w: p.en, t: p.ru, phrase: true }, q: kind })) } : null;
   }
   return undefined;
 }
