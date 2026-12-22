@@ -7,7 +7,7 @@ import { speak, autoSpeak, canSpeak } from '../speech.js';
 import { GRADES, daysLabel, intervalLabel } from '../srs.js';
 import { learnedReviewCard, nextLearnedReview } from '../learned-word-review.js';
 import { L, lower, fold, same, lettersOnly, keysBar, translitHtml, dirAttr } from '../lang.js';
-import { EXTRA, EXTRA_INFO, extraPlan, EXTRA_QUESTIONS, crosswordWords, trainingAnswerExamples, trainingCardContext, wordGame } from './train-extra.js';
+import { EXTRA, EXTRA_INFO, extraPlan, EXTRA_QUESTIONS, crosswordWords, trainingAnswerExamples, trainingCardContext, trainingGap, wordGame } from './train-extra.js';
 import { focusBar, bindFocusBar } from './mysets.js';
 import { pleaBlock, resultBlock, say } from '../pimfx.js';
 import { grammarCardEntries } from './grammar-train.js';
@@ -18,6 +18,8 @@ import { MIX_INFO, mixPlan, MIX_QUESTIONS } from './train-mix.js';
 import { lookAlike, setIndex, markHard, decoyLetters } from '../look-alike.js';
 import { SOUND_KINDS, isQuiet, quietMinutes, quietStep, stopQuiet } from '../quiet.js';
 import { trailPracticeSteps, wordStepProgress } from '../trail.js';
+import { checkRecall, recallGrade } from '../recall-check.js';
+import { gapParts, letterHint } from '../ctx-pick.js';
 import { translateSentence } from '../translate.js';
 import { ACTIVE_WORD_LIMIT, canPracticeWord, MODES_TO_MASTER, remainingInMode, TRAINING_WORD_TARGET } from '../word-practice.js';
 import { withTrainingReplay } from './training-replay.js';
@@ -33,7 +35,7 @@ export const TRAIN_INFO = {
   tw: { title: 'Напиши слово', desc: 'Вспомните и напишите слово по переводу', ic: 'pen' },
   au: { title: 'Аудирование', desc: 'Прослушайте слово и напишите его', ic: 'ear' },
   co: { title: 'Конструктор слов', desc: 'Соберите слово из букв', ic: 'puzzle' },
-  cards: { title: 'Карточки', desc: 'Учите новые слова и повторяйте слова по расписанию', ic: 'cards' },
+  cards: { title: 'Карточки', desc: 'Вспоминайте слова по расписанию и учите новые', ic: 'cards' },
   sprint: { title: 'Спринт', desc: '60 секунд: верно или неверно?', ic: 'bolt' },
   trail: { title: 'Слова шага', ic: 'cards' },
   ...EXTRA_INFO,
@@ -129,7 +131,7 @@ export function renderTrainings(main) {
       <ol>
         <li>Добавьте слово через <a href="#dictionary">«Мой словарь»</a> или нажмите «Добавить неизвестные слова в тренировку» в <a href="#sets">наборе слов</a>.</li>
         <li>Ответьте на это слово верно по одному разу в <b>${MODES_TO_MASTER} разных тренировках</b>. Обязательная — <b>«${TRAIN_INFO.tw.title}»</b>. Для остальных подойдут «${TRAIN_INFO.wt.title}», «${TRAIN_INFO['tw-choice'].title}», «${TRAIN_INFO.au.title}» и «${TRAIN_INFO.co.title}».</li>
-        <li>После последнего зачёта слово сразу получит статус <b>«Изучено»</b>. Дальше оно вернётся в «Карточки» примерно через 1, 3, 8, 19 и 47 дней: такие перерывы закрепляют память надолго. Счётчик зачётов виден рядом со словом в <a href="#dictionary">словаре</a>.</li>
+        <li>После последнего зачёта слово сразу получит статус <b>«Изучено»</b>. Дальше оно вернётся в «Карточки» примерно через 1, 3, 8, 19 и 47 дней: там нужно вспомнить его по переводу и написать. Такие перерывы закрепляют память надолго. Счётчик зачётов виден рядом со словом в <a href="#dictionary">словаре</a>.</li>
       </ol>
       <p>Зачёты сохраняются между занятиями. Во время изучения ошибка или ответ «Не знаю» обнуляет зачёты по слову. Если забыть выученное слово на повторении, оно вернётся на следующий день, а после двух ошибок подряд — в изучение.</p>
     </details>
@@ -305,7 +307,7 @@ function renderTrainingRound(main, kind, replay) {
   };
 
   let streak = 0, oopsSaid = false; // Кирпи говорит не на каждый ответ: на каждом 5-м верном подряд и один раз после ошибки
-  const answer = (word, ok, extra = '') => {
+  const answer = (word, ok, extra = '', { stay = plan.stay } = {}) => {
     if (finished || answered || !stage.isConnected) return;
     answered = true;
     results.push({ word, ok });
@@ -368,7 +370,7 @@ function renderTrainingRound(main, kind, replay) {
     nextButton.focus({ preventScroll: !ok });
     if (!ok) fb.scrollIntoView({ block: 'nearest' });
     nextButton.onclick = next;
-    if (ok && !plan.stay) timer = setTimeout(next, cheer ? 2300 : 1100); // stay: ученик сам жмёт «Дальше» (прочитать и послушать предложение)
+    if (ok && !stay) timer = setTimeout(next, cheer ? 2300 : 1100); // stay: ученик сам жмёт «Дальше» (прочитать и послушать предложение)
   };
 
   const next = () => {
@@ -536,17 +538,11 @@ export const QUESTIONS = {
     document.addEventListener('keydown', onType);
   },
 
+  // Слово на повторении ученик вспоминает и пишет сам, новое — изучает на карточке с переводом.
   cards(stage, word, answer, next) {
-    const learned = learnedReviewCard(word);
-    const card = learned || word.srs;
-    const nextTime = grade => {
-      if (!learned) return intervalLabel(card, grade);
-      const next = nextLearnedReview(word, grade);
-      return next ? daysLabel(next.ivl) : 'учить снова';
-    };
+    if (learnedReviewCard(word) || word.srs) return recallReview(stage, word, answer, next);
     const context = trainingCardContext(word);
     stage.innerHTML = `
-      ${learned ? '<p class="muted center small">Повторение выученного слова</p>' : ''}
       <div class="flash">
         <button class="big-word say" type="button" aria-label="Произнести ${esc(word.w)}">${esc(word.w)}${translitHtml(word.w)} ${icon('sound')}</button>
         <div id="card-answer" class="flash-answer" hidden>
@@ -554,7 +550,7 @@ export const QUESTIONS = {
         </div>
       </div>
       <button class="btn big" id="flip" type="button" aria-controls="card-answer">Показать перевод</button>
-      <div class="grades" hidden>${GRADES.map(g => `<button class="opt grade g${g.id}" data-g="${g.id}"><b>${g.label}</b>${card ? `<span>${nextTime(g.id)}</span>` : ''}</button>`).join('')}</div>`;
+      <div class="grades" hidden>${GRADES.map(g => `<button class="opt grade g${g.id}" data-g="${g.id}"><b>${g.label}</b></button>`).join('')}</div>`;
     autoSpeak(word.w, store.state.rate);
     $('.say', stage).onclick = () => speak(word.w, store.state.rate);
     const flip = $('#flip', stage);
@@ -569,13 +565,66 @@ export const QUESTIONS = {
       const g = Number(b.dataset.g);
       if (G.gradeCard(word.w, g) === false) { next(); return; }
       $$('.grade', stage).forEach(x => (x.disabled = true));
-      const feedback = g === 0 && card
-        ? learned ? `<br><small>${G.isKnown(word.w) ? 'Слово вернётся в карточки завтра' : 'Слово вернулось в изучение'}</small>` : '<br><small>Следующий повтор через 10 минут</small>'
-        : '';
-      answer(word, g >= (card ? 1 : 2), feedback);
+      answer(word, g >= 2);
     };
   }
 };
+
+// Повторение: перевод → слово. Примерно каждое третье слово нужно вставить в предложение.
+const GAP_SHARE = 1 / 3;
+function recallReview(stage, word, answer, next) {
+  const gap = Math.random() < GAP_SHARE ? trainingGap(word) : null;
+  const parts = gap ? gapParts(gap.sentence, gap.spans) : [];
+  let hinted = false;
+  stage.innerHTML = `
+    <p class="muted center small">${learnedReviewCard(word) ? 'Повторение выученного слова' : 'Повторение слова'}</p>
+    <div class="big-word">${esc(word.t)}</div>
+    ${gap ? `<p class="ctx-sent"${dirAttr()}>${parts.map(p => p.gap ? '<span class="gap-fill">___</span>' : esc(p.text)).join('')}</p>
+      ${gap.translation ? `<p class="muted center">${esc(gap.translation)}</p>` : ''}` : ''}
+    <p class="muted center">${gap ? 'Вспомните слово и вставьте его в предложение' : 'Вспомните слово и напишите его'}</p>
+    <form class="type-form"><input id="typed" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Слово"><button class="btn">Проверить</button></form>
+    ${keysBar()}
+    <p class="recall-note center" role="status" hidden></p>
+    <div class="recall-help row gap center"><button class="link" id="letter" type="button">Первая буква</button><button class="link" id="dunno" type="button">Не помню</button></div>`;
+  const input = $('#typed', stage), note = $('.recall-note', stage);
+  const letters = `<b class="ctx-letters"${dirAttr()}>${esc(letterHint((L().coForm || (x => x))(word.w)))}</b>`;
+  const showNote = html => { note.innerHTML = html; note.hidden = false; $('#letter', stage)?.remove(); input.focus(); };
+  const finish = (result, typed = '') => {
+    const grade = recallGrade(result, hinted);
+    const when = nextReviewText(word, grade);
+    if (G.gradeCard(word.w, grade) === false) { next(); return; }
+    input.disabled = true;
+    $('.type-form button', stage).disabled = true;
+    $('.recall-help', stage).remove();
+    note.remove();
+    $$('.gap-fill', stage).forEach((el, i) => { el.textContent = gap.spans[i].form; el.classList.add(grade ? 'ok' : 'bad'); });
+    const remark = result === 'typo' ? `Почти верно, есть опечатка: ${esc(typed)} → ${esc(word.w)}`
+      : result === 'close' ? `Засчитано. Обратите внимание на буквы: ${esc(typed)} → ${esc(word.w)}`
+        : result === 'wrong' && typed ? `Вы написали: ${esc(typed)}` : '';
+    const form = gap && lower(gap.spans[0].form) !== lower(word.w) ? `В предложении — форма «${esc(gap.spans[0].form)}»` : '';
+    answer(word, grade > 0, [remark, form, when].filter(Boolean).map(x => `<br><small>${x}</small>`).join(''), { stay: !!(remark || form) });
+  };
+  $('#letter', stage).onclick = () => { hinted = true; showNote(letters); };
+  $('#dunno', stage).onclick = () => finish('wrong');
+  $('.type-form', stage).onsubmit = e => {
+    e.preventDefault();
+    const typed = input.value.trim();
+    if (!typed) return;
+    const result = checkRecall(typed, word, { form: gap?.spans[0].form, own: G.allWords() });
+    if (result !== 'synonym') return finish(result, typed);
+    // Перевод подходит к нескольким словам: это не ошибка, просим вспомнить другое.
+    input.value = '';
+    showNote(`«${esc(typed)}» тоже подходит, но сейчас повторяем другое слово: ${letters}`);
+  };
+  input.focus();
+}
+
+function nextReviewText(word, grade) {
+  if (!learnedReviewCard(word)) return `Следующее повторение через ${intervalLabel(word.srs, grade)}`;
+  const next = nextLearnedReview(word, grade);
+  if (!next) return 'Слово вернулось в изучение';
+  return Math.round(next.ivl) <= 1 ? 'Следующее повторение завтра' : `Следующее повторение через ${daysLabel(next.ivl)}`;
+}
 
 Object.assign(QUESTIONS, EXTRA_QUESTIONS, MIX_QUESTIONS);
 

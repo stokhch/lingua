@@ -12,7 +12,7 @@ import { practiceQuestions, practicedKinds, TRAINING_WORD_TARGET } from '../word
 import { myLevel } from './placement.js';
 import { PHRASE_ROUND_SIZE, pickPhrases, pickDecoys, decoyCount, phraseTokens, tileCase } from '../phrase-pick.js';
 import { lastPhraseAttempt, phraseBuildComplete } from '../phrase-builds.js';
-import { buildCorpus, buildAnswerCorpus, bilingualExamples, indexCorpus, findContext, pickExample, exampleWindow, exampleLevelFor, answerExample, answerExampleTranslation, gapParts, pickDistractors, letterHint, basicWords, wordParts } from '../ctx-pick.js';
+import { spansIn, buildCorpus, buildAnswerCorpus, bilingualExamples, indexCorpus, findContext, pickExample, exampleWindow, exampleLevelFor, answerExample, answerExampleTranslation, gapParts, pickDistractors, letterHint, basicWords, wordParts } from '../ctx-pick.js';
 import { MORE_ANSWER_EXAMPLES } from '../data/more-answer-examples.js';
 
 export const EXTRA_INFO = {
@@ -61,6 +61,14 @@ export function trainingAnswerExamples(word, limit = 3) {
 export function trainingCardContext(word) {
   if (!word.ctx || exampleWindow(exampleLevelFor(word, L(), exampleLevel())).r > 3) return word.ctx;
   return trainingAnswerExamples(word, 1)[0]?.sentence || '';
+}
+
+// Предложение с этим словом для пропуска; лучше то, у которого есть перевод
+export function trainingGap(word) {
+  const found = trainingAnswerExamples(word)
+    .map(example => ({ ...example, spans: spansIn(example.sentence, word.w, corpusIdx(), L()) }))
+    .filter(example => example.spans.length);
+  return found.find(example => example.translation) || found[0] || null;
 }
 
 export const stormWords = () => G.practiceBatch(word => practiceQuestions(word, 'storm').length);
