@@ -304,6 +304,7 @@ button.big-word{cursor:pointer}.big-word .ic{width:28px;height:28px;color:var(--
 .ctx-w{all:unset;cursor:pointer;text-decoration:underline dotted var(--muted);text-decoration-thickness:2px;text-underline-offset:5px}.ctx-w:hover,.ctx-w.on{color:var(--brand-ink);text-decoration-color:var(--brand)}.ctx-w:focus-visible{outline:2px solid var(--brand);border-radius:4px}
 .ctx-tip{max-width:620px;margin:-4px 0 0;min-height:1.4em}
 .ctx-hints{flex-wrap:wrap}.ctx-hints .link{padding:4px 8px;font-size:14px}
+.recall-note{margin:0;max-width:520px}
 .ctx-hint{margin:0;color:var(--brand-ink);font-weight:700}.ctx-letters{letter-spacing:.08em;font-size:20px}
 .phrase-ru{font-size:clamp(22px,4vw,30px)}
 .phrase-line{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;min-height:64px;width:100%;max-width:620px;padding:8px;border-bottom:3px solid var(--line)}
