@@ -48,6 +48,12 @@ test('Статусы слов, прочность памяти и история
   assert.equal(tl.reduce((a, d) => a + d.added, 0), 3);
 });
 
+test('Прочность памяти учитывает слова, выученные в тренировках', () => {
+  const t = now.getTime(), base = { known: true, knownByTraining: true, learnedAt: t - 200 * 86400000 };
+  const words = { a: { ...base, w: 'a' }, b: { ...base, w: 'b', learnedReview: { last: t, due: t + 1, ivl: 117, reps: 6 } } };
+  assert.deepEqual(St.strength(words), { fresh: 1, growing: 0, strong: 0, solid: 1 });
+});
+
 test('Сводка по языку берёт данные из byLang для неактивного языка', () => {
   const state = {
     lang: 'en', words: { x: { w: 'x', trained: {}, srs: null } }, readTexts: {}, grammar: {},

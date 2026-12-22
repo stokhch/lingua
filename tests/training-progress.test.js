@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sanitizeState } from '../security.js';
 import { canPracticeWord, completedPracticeModes, countPracticeAnswer, resetPractice, restoreCompletedWords } from '../public/js/word-practice.js';
-import { learnedReviewCard } from '../public/js/learned-word-review.js';
+import { DAILY_LIMIT, learnedReviewCard, nextLearnedReview, rememberedLong } from '../public/js/learned-word-review.js';
 import { applyWordPracticeChanges, wordPracticeChanges } from '../public/js/word-practice-sync.js';
 import { withTrainingReplay } from '../public/js/views/training-replay.js';
 import { lastPhraseAttempt, phraseBuildComplete, recordPhraseAttempt, recordPhraseBuild } from '../public/js/phrase-builds.js';
@@ -346,53 +346,86 @@ test('Пять разных тренировок с написанием сло�
   assert.ok(word.learnedAt >= practiceTime);
   assert.equal(word.srs, null);
   assert.deepEqual(trainWords(), []);
-  assert.deepEqual(dueWords(practiceTime + 86_400_000), []);
   assert.ok(!dictPairs().some(([w]) => w === word.w));
   assert.equal(unmarkKnown(word.w), true);
   assert.equal(wordStatus(store.state.words.cat), 'new');
   assert.equal(store.state.words.cat.learnedAt, undefined);
 });
 
-test('Случайная проверка не нужна для статуса «Изучено» и впервые доступна через 14–35 дней', () => {
+const DAY = 86_400_000;
+const learnedWord = (w, learnedAt, extra = {}) => ({ w, t: 'перевод', known: true, knownByTraining: true, learnedAt, ...extra });
+
+test('Изученное слово возвращается на следующий день и дальше с растущими интервалами', () => {
   const word = { w: 'cat', t: 'кот' };
-  const day = 86_400_000;
   setWords([word]);
   passModes(word, [...fourModes, 'tw']);
-  const card = learnedReviewCard(word);
-  assert.equal(wordStatus(word, word.learnedAt), 'learned');
-  assert.ok(card.due >= word.learnedAt + 14 * day && card.due <= word.learnedAt + 35 * day);
-  assert.deepEqual(dueWords(card.due - 1), []);
-  assert.deepEqual(dueWords(card.due), [word]);
+  const gaps = [];
+  let last = word.learnedAt;
+  for (let i = 0; i < 6; i++) {
+    const { due } = learnedReviewCard(word);
+    assert.deepEqual(dueWords(due - 1), []);
+    assert.deepEqual(dueWords(due), [word]);
+    gaps.push(Math.round((new Date(due).setHours(12) - new Date(last).setHours(12)) / DAY));
+    assert.ok(gradeCard(word.w, 2, due + 3_600_000));
+    assert.equal(wordStatus(word, due), 'learned');
+    assert.equal(rememberedLong(word), i >= 4);
+    last = due;
+  }
+  assert.deepEqual(gaps, [1, 3, 8, 19, 47, 118]);
   assert.deepEqual(wordsFor('wt'), []);
-  assert.ok(gradeCard(word.w, 2, card.due));
-  assert.equal(wordStatus(word, card.due), 'learned');
-  assert.ok(word.learnedReview.due > card.due + 14 * day);
   assert.equal(word.srs, null);
-  assert.deepEqual(dueWords(card.due + day), []);
+  assert.equal(gradeCard(word.w, 2, last + 7_200_000), false);
 });
 
-test('До двух выборочных карточек за день, пропускаются отмеченные «Знаю», ошибка приносит более раннюю проверку', () => {
-  const t = practiceTime, day = 86_400_000;
-  const words = ['apple', 'cat', 'dog', 'bird', 'book'].map(w => ({ w, t: 'перевод', known: true, knownByTraining: true, learnedAt: t - 40 * day }));
-  const manual = { w: 'salt', t: 'соль', known: 1, learnedAt: t - 40 * day };
-  setWords([...words, manual]);
-  const names = items => items.map(w => w.w);
-  const initial = dueWords(t);
-  assert.equal(initial.length, 2);
-  assert.deepEqual(names(dueWords(t + 100)), names(initial));
-  const [forgotten, recalled] = initial;
-  assert.ok(gradeCard(forgotten.w, 0, t));
-  assert.equal(wordStatus(forgotten, t), 'learned');
-  assert.equal(forgotten.learnedReview.due, t + day);
-  assert.deepEqual(dueWords(t), [recalled]);
-  assert.ok(gradeCard(recalled.w, 2, t));
+test('Опоздавшее повторение с верным ответом удлиняет интервал, с трудным — нет', () => {
+  const word = learnedWord('cat', practiceTime - 20 * DAY);
+  assert.equal(nextLearnedReview(word, 2, practiceTime).ivl, 50);
+  assert.equal(nextLearnedReview(word, 1, practiceTime).ivl, 1.2);
+});
+
+test('Забытое слово возвращается завтра, а после второй ошибки подряд — в изучение, в том числе на сервере', () => {
+  const t = practiceTime, word = learnedWord('cat', t - 2 * DAY);
+  setWords([word]);
+  assert.ok(gradeCard('cat', 0, t));
+  assert.equal(wordStatus(word, t), 'learned');
   assert.deepEqual(dueWords(t), []);
-  assert.equal(dueWords(t + day)[0], forgotten);
-  assert.equal(learnedReviewCard(manual), null);
-  assert.equal(gradeCard(manual.w, 2, t), false);
+  const saved = structuredClone(store.state);
+  const { due } = word.learnedReview;
+  assert.deepEqual(dueWords(due), [word]);
+  assert.ok(gradeCard('cat', 0, due));
+  const again = store.state.words.cat;
+  assert.equal(wordStatus(again, due), 'new');
+  assert.equal(isTrailPracticed(again), true);
+  assert.equal(canPracticeWord(again, 'wt', 'wt'), true);
+  sanitizeState(store.state, saved, due);
+  assert.ok(!store.state.words.cat.known);
+  passModes(store.state.words.cat, [...fourModes, 'tw'], due + 1000);
+  assert.equal(learnedReviewCard(store.state.words.cat).ivl, 1);
 });
 
-test('Синхронизация не отменяет более свежий случайный повтор изученного слова', () => {
+test('После верного ответа ошибка снова считается первой', () => {
+  const word = learnedWord('cat', practiceTime - 2 * DAY);
+  setWords([word]);
+  for (const grade of [0, 2, 0]) assert.ok(gradeCard('cat', grade, Math.max(practiceTime, learnedReviewCard(word).due)));
+  assert.equal(wordStatus(word), 'learned');
+});
+
+test('За день не больше лимита изученных слов: сначала забытые, потом с коротким интервалом, без отмеченных «Знаю»', () => {
+  const t = practiceTime;
+  const fresh = Array.from({ length: DAILY_LIMIT + 5 }, (_, i) => learnedWord(`zq${i}`, t - 3 * DAY));
+  const strong = learnedWord('book', t - 90 * DAY, { learnedReview: { last: t - 50 * DAY, due: t - DAY, ivl: 47, reps: 4, lapses: 0, ef: 2.5 } });
+  const forgotten = learnedWord('dog', t - 90 * DAY, { learnedReview: { last: t - DAY, due: t, ivl: 1, reps: 0, lapses: 1, ef: 2.3 } });
+  setWords([strong, ...fresh, forgotten, { w: 'salt', t: 'соль', known: 1, learnedAt: t - 40 * DAY }]);
+  const due = dueWords(t);
+  assert.equal(due.length, DAILY_LIMIT);
+  assert.equal(due[0], forgotten);
+  assert.ok(!due.includes(strong));
+  assert.ok(gradeCard('dog', 2, t));
+  assert.equal(dueWords(t).length, DAILY_LIMIT - 1);
+  assert.equal(gradeCard('salt', 2, t), false);
+});
+
+test('Синхронизация не отменяет более свежий повтор изученного слова', () => {
   const t = practiceTime, day = 86_400_000;
   const word = { w: 'cat', t: 'кот', known: true, knownByTraining: true, learnedAt: t - 40 * day };
   const older = { lang: 'en', words: { cat: { ...word, learnedReview: { last: t - day, due: t, reps: 0, ivl: 1, ef: 2.3 } } } };

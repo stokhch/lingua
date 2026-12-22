@@ -5,6 +5,7 @@
 //              опыт по языкам, тренировки, ответы, верные ответы, повторения карточек;
 //  • words   — у каждого слова есть added и learnedAt, из них строим историю слов.
 import { isDue } from './srs.js';
+import { learnedReviewCard, LONG_TERM } from './learned-word-review.js';
 import { practicedKinds, resetPractice } from './word-practice.js';
 
 export { TRAININGS } from './word-practice.js';
@@ -37,11 +38,11 @@ export function asKnown(w, now = Date.now()) {
   return { ...w, known: now, srs: null, trained: {}, was: { srs: w.srs || null, trained: w.trained || {} } };
 }
 // Снять отметку «знаю»: слово возвращается туда, где было до отметки (новое — снова в изучение).
-export function unKnown(w) {
+export function unKnown(w, now = Date.now()) {
   if (!w.known) return w;
   if (w.knownByTraining) {
     const { known, knownByTraining, learnedAt, learnedReview, ...rest } = w;
-    resetPractice(rest);
+    resetPractice(rest, now);
     return rest;
   }
   const { known, was, ...rest } = w;
@@ -63,14 +64,15 @@ export function wordCounts(words, now = Date.now()) {
 export const STRENGTH = [
   { id: 'fresh', title: 'Только что выучены', hint: 'интервал до 3 дней', max: 3 },
   { id: 'growing', title: 'Закрепляются', hint: 'от 3 дней до 2 недель', max: 14 },
-  { id: 'strong', title: 'Прочные', hint: 'от 2 недель до 2 месяцев', max: 60 },
+  { id: 'strong', title: 'Прочные', hint: 'от 2 недель до 2 месяцев', max: LONG_TERM },
   { id: 'solid', title: 'В долгой памяти', hint: 'больше 2 месяцев', max: Infinity }
 ];
 export function strength(words) {
   const out = Object.fromEntries(STRENGTH.map(s => [s.id, 0]));
   for (const w of Object.values(words || {})) {
-    if (!w.srs) continue;
-    out[STRENGTH.find(s => (w.srs.ivl || 0) < s.max).id]++;
+    const card = learnedReviewCard(w) || w.srs;
+    if (!card) continue;
+    out[STRENGTH.find(s => (card.ivl || 0) < s.max).id]++;
   }
   return out;
 }

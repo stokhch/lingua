@@ -34,8 +34,10 @@ export function review(card, grade, now = Date.now()) {
 export function isDue(card, now = Date.now()) { return !!card && card.due <= now; }
 
 export function intervalLabel(card, grade, now = Date.now()) {
-  const n = review(card, grade, now);
-  const d = (n.due - now) / DAY;
+  return daysLabel((review(card, grade, now).due - now) / DAY);
+}
+
+export function daysLabel(d) {
   if (d < 1 / 24) return '10 мин';
   if (d < 1) return Math.round(d * 24) + ' ч';
   if (d < 31) return Math.round(d) + ' дн';

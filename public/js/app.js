@@ -445,7 +445,7 @@ function renderHome(main) {
   <section class="band">
     <h2>Мой словарь</h2>
     <div class="dict-meter">
-      ${[['new', 'Новые'], ['learning', 'Изучаются'], ['learned', 'Изучены'], ['due', 'На повторение']].map(([k, t]) => `<a href="#dictionary" class="m ${k}"><b>${c[k]}</b><span>${t}</span></a>`).join('')}
+      ${[['new', 'Новые'], ['learning', 'Изучаются'], ['learned', 'Изучены'], ['due', 'На повторение']].map(([k, t]) => `<a href="#dictionary" class="m ${k}"><b>${k === 'due' ? due : c[k]}</b><span>${t}</span></a>`).join('')}
     </div>
     ${c.total === 0 ? `<div class="empty"><p>В словаре пока пусто. Начните с набора «${SET_INFO[firstSet].title}» или откройте текст и нажимайте на незнакомые слова.</p><a class="btn" href="#set-${firstSet}">Открыть набор</a></div>` : ''}
   </section>`;
