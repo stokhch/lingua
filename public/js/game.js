@@ -156,7 +156,7 @@ export function dueWords(now = Date.now()) {
   return [...scheduled, ...learned];
 }
 
-// Ошибка в упражнении возвращает изученное слово в очередь карточек на сегодня.
+// Ошибка в упражнении возвращает изученное слово в очередь повторения на сегодня.
 export function bringReviewForward(word, now = Date.now()) {
   const w = S().words[word];
   if (!w?.srs || w.known || isDue(w.srs, now) || knownForTraining()(word)) return;
@@ -188,13 +188,11 @@ export function gradeCard(word, grade, now = Date.now()) {
     store.save();
     return true;
   }
-  if (!w || w.known || knownForTraining()(word)) return false;
+  if (!w?.srs || w.known || knownForTraining()(word)) return false;
   day().r++;
-  if (w.srs) w.srs = review(w.srs, grade, now);
-  else if (grade >= 2) {
-    if (markTrained(word, 'cards', 'recall', now)) return;
-  } else resetPractice(w, now);
+  w.srs = review(w.srs, grade, now);
   store.save();
+  return true;
 }
 
 export function resetTrainingProgress(word, now = Date.now()) {

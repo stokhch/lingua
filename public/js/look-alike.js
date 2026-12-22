@@ -88,8 +88,8 @@ export function lookAlike(word, pool, { n = 3, field = 't', hard = false, sets, 
 
 // ---------- задания посложнее ----------
 export const HARD_SHARE = 0.2;
-// Не усложняем карточки, знакомство со словом, конструктор фраз, повтор после ошибки и произношение фраз.
-export const canBeHard = s => !['cards', 'intro', 'phrase'].includes(s.q) && !s.again && !(s.q === 'speak' && s.word?.phrase);
+// Не усложняем повторение по расписанию, знакомство со словом, конструктор фраз, повтор после ошибки и произношение фраз.
+export const canBeHard = s => !['review', 'intro', 'phrase'].includes(s.q) && !s.again && !(s.q === 'speak' && s.word?.phrase);
 // Сколько заданий из total сделать сложнее: около 20%, хотя бы одно в тренировке от трёх заданий
 export const hardCount = (total, eligible, share = HARD_SHARE) => Math.min(eligible, total >= 3 ? Math.max(1, Math.round(total * share)) : 0);
 

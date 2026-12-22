@@ -1,13 +1,14 @@
-// Тренировки: выбор перевода или слова, написание слова, аудирование, конструктор слов, карточки (SRS) и спринт.
+// Тренировки: выбор перевода или слова, написание слова, аудирование, конструктор слов и спринт.
+// Повторение слов по расписанию (SRS) идёт в «Напиши слово».
 // Урок-микс, пары, «Послушай и выбери», «Собери перевод» и «Скажи вслух» — в train-mix.js.
 import { store } from '../store.js';
 import { esc, $, $$, icon, shuffle, plural, mascot } from '../ui.js';
 import * as G from '../game.js';
 import { speak, autoSpeak, canSpeak } from '../speech.js';
-import { GRADES, daysLabel, intervalLabel } from '../srs.js';
+import { daysLabel, intervalLabel } from '../srs.js';
 import { learnedReviewCard, nextLearnedReview } from '../learned-word-review.js';
 import { L, lower, fold, same, lettersOnly, keysBar, translitHtml, dirAttr } from '../lang.js';
-import { EXTRA, EXTRA_INFO, extraPlan, EXTRA_QUESTIONS, crosswordWords, trainingAnswerExamples, trainingCardContext, trainingGap, wordGame } from './train-extra.js';
+import { EXTRA, EXTRA_INFO, extraPlan, EXTRA_QUESTIONS, crosswordWords, trainingAnswerExamples, trainingGap, wordGame } from './train-extra.js';
 import { focusBar, bindFocusBar } from './mysets.js';
 import { pleaBlock, resultBlock, say } from '../pimfx.js';
 import { grammarCardEntries } from './grammar-train.js';
@@ -32,10 +33,9 @@ export const TRAIN_INFO = {
   mix: MIX_INFO.mix,
   wt: { title: 'Слово — перевод', desc: 'Выберите правильный перевод слова', ic: 'swap' },
   'tw-choice': { title: 'Перевод — слово', desc: 'Выберите правильное слово по переводу', ic: 'swap' },
-  tw: { title: 'Напиши слово', desc: 'Вспомните и напишите слово по переводу', ic: 'pen' },
+  tw: { title: 'Напиши слово', desc: 'Вспомните и напишите слово по переводу. Здесь же повторяются изученные слова', ic: 'pen' },
   au: { title: 'Аудирование', desc: 'Прослушайте слово и напишите его', ic: 'ear' },
   co: { title: 'Конструктор слов', desc: 'Соберите слово из букв', ic: 'puzzle' },
-  cards: { title: 'Карточки', desc: 'Вспоминайте слова по расписанию и учите новые', ic: 'cards' },
   sprint: { title: 'Спринт', desc: '60 секунд: верно или неверно?', ic: 'bolt' },
   trail: { title: 'Слова шага', ic: 'cards' },
   ...EXTRA_INFO,
@@ -52,15 +52,16 @@ function buildPlan(kind) {
   if (extra !== undefined) return extra;
   const mixed = mixPlan(kind);
   if (mixed !== undefined) return mixed;
-  const review = kind === 'cards' ? G.dueWords().slice(0, ACTIVE_WORD_LIMIT) : [];
-  if (review.length) return { steps: shuffle(review).map(word => ({ word, q: 'cards' })) };
-  const queue = kind === 'cards' ? () => G.wordsFor(kind, 'recall') : () => wordPool(kind);
+  const queue = () => wordPool(kind);
   const makeSteps = words => shuffle(words).map(word => ({ word, q: questionFor(kind) }));
   const words = queue();
-  return words.length ? {
-    steps: makeSteps(words.slice(0, SESSION)), practice: kind === 'cards' ? 'learn' : false,
-    queue, makeSteps, initialQueue: words
-  } : null;
+  // Сначала слова, которые пора повторить; если их мало — добавляем изучаемые.
+  const review = kind === 'tw' ? G.dueWords().slice(0, ACTIVE_WORD_LIMIT) : [];
+  if (review.length) {
+    const fresh = words.length >= SESSION ? words.slice(0, Math.max(0, SESSION - review.length)) : [];
+    return { steps: [...shuffle(review).map(word => ({ word, q: 'review' })), ...makeSteps(fresh)], review: true };
+  }
+  return words.length ? { steps: makeSteps(words.slice(0, SESSION)), queue, makeSteps, initialQueue: words } : null;
 }
 
 function trainingWordHint() {
@@ -89,9 +90,7 @@ function trainingEntry(kind) {
   }
   const plan = buildPlan(kind);
   if (PHRASE_TRAININGS.includes(kind)) return { plan, available: !!plan?.steps.length };
-  if (kind === 'cards' && plan && plan.practice !== 'learn') {
-    return { plan, count: plan.steps.length, available: true };
-  }
+  if (plan?.review) return { plan, count: plan.steps.length, available: true };
   const count = plan?.initialQueue?.length || 0;
   return { plan, count, available: count >= TRAINING_WORD_TARGET };
 }
@@ -131,7 +130,7 @@ export function renderTrainings(main) {
       <ol>
         <li>Добавьте слово через <a href="#dictionary">«Мой словарь»</a> или нажмите «Добавить неизвестные слова в тренировку» в <a href="#sets">наборе слов</a>.</li>
         <li>Ответьте на это слово верно по одному разу в <b>${MODES_TO_MASTER} разных тренировках</b>. Обязательная — <b>«${TRAIN_INFO.tw.title}»</b>. Для остальных подойдут «${TRAIN_INFO.wt.title}», «${TRAIN_INFO['tw-choice'].title}», «${TRAIN_INFO.au.title}» и «${TRAIN_INFO.co.title}».</li>
-        <li>После последнего зачёта слово сразу получит статус <b>«Изучено»</b>. Дальше оно вернётся в «Карточки» примерно через 1, 3, 8, 19 и 47 дней: там нужно вспомнить его по переводу и написать. Такие перерывы закрепляют память надолго. Счётчик зачётов виден рядом со словом в <a href="#dictionary">словаре</a>.</li>
+        <li>После последнего зачёта слово сразу получит статус <b>«Изучено»</b>. Дальше оно вернётся в «${TRAIN_INFO.tw.title}» примерно через 1, 3, 8, 19 и 47 дней: там нужно вспомнить его по переводу и написать. Такие перерывы закрепляют память надолго. Счётчик зачётов виден рядом со словом в <a href="#dictionary">словаре</a>.</li>
       </ol>
       <p>Зачёты сохраняются между занятиями. Во время изучения ошибка или ответ «Не знаю» обнуляет зачёты по слову. Если забыть выученное слово на повторении, оно вернётся на следующий день, а после двух ошибок подряд — в изучение.</p>
     </details>
@@ -250,7 +249,7 @@ function renderTrainingRound(main, kind, replay) {
         <p>Новых фраз для этой тренировки пока нет.</p><a class="btn" href="#train">Другие тренировки</a></div></section>`;
     return;
   }
-  const { steps, practice, timeLimit } = plan;
+  const { steps, timeLimit } = plan;
   if (!trail && kind !== 'phrase') markHard(steps);
   let lives = plan.lives || 0; // в уроке-миксе ошибки отнимают сердечки
 
@@ -263,7 +262,6 @@ function renderTrainingRound(main, kind, replay) {
     <div class="train-top"><a class="back" href="${back}">${icon('x')} <span>Закончить</span></a><b>${info.title}</b><span class="count" id="cnt" aria-live="polite">0 / ${questionCount} верно</span></div>
     <i class="bar"><i id="progress" style="width:0"></i></i>
     ${timeLimit ? '<p class="count center" id="pair-clock" role="timer"></p>' : ''}
-    ${practice === 'learn' ? '<p class="note">Повторять пока нечего — учим новые слова карточками.</p>' : ''}
     ${PIM_KINDS.includes(kind) ? `<div class="trainer-pim" id="tpim" aria-hidden="true"><div class="tp-body">${mascot('calm', 84)}</div><span class="tp-say"></span></div>` : ''}
     ${plan.lives ? '<div class="lives center" id="lives"></div>' : ''}
     <div id="stage" class="stage"></div>
@@ -325,7 +323,7 @@ function renderTrainingRound(main, kind, replay) {
     if (ok) {
       correct++;
       if (!word.phrase && !word.group) {
-        if (q !== 'cards') G.markTrained(word.w, kind, q);
+        if (q !== 'review') G.markTrained(word.w, kind, q);
         refill(word);
       }
       drawProgress();
@@ -333,11 +331,9 @@ function renderTrainingRound(main, kind, replay) {
     }
     if (!ok && lives) { lives--; hearts(); }
     const showExample = !ok && !word.phrase && !word.group;
-    if (showExample && (q !== 'cards' || practice === 'learn')) {
-      if (q !== 'cards') {
-        G.resetTrainingProgress(word.w);
-        G.bringReviewForward(word.w);
-      }
+    if (showExample && q !== 'review') {
+      G.resetTrainingProgress(word.w);
+      G.bringReviewForward(word.w);
       if (!step.again && !G.getWord(word.w)?.srs) {
         const retry = plan.retry ? plan.retry(step) : step;
         steps.push({ ...retry, word: { ...retry.word, hard: false }, hard: false, again: true });
@@ -388,12 +384,12 @@ function renderTrainingRound(main, kind, replay) {
 
   const stepAvailable = ({ word, q }) => {
     if (word.group) return true;
-    if (q === 'cards' && word.knownByTraining) return G.dueWords().some(entry => entry.w === word.w);
+    if (q === 'review') return G.dueWords().some(entry => entry.w === word.w);
     if (known(word.w)) return false;
     if (kind === 'phrase') return !phraseBuildComplete(store.state, L().id, word.w);
-    if (word.phrase || q === 'cards' && practice !== 'learn') return true;
+    if (word.phrase) return true;
     const entry = G.getWord(word.w);
-    return q === 'intro' ? !!entry && !entry.srs && !entry.known : canPracticeWord(entry, kind, q === 'cards' ? 'recall' : q);
+    return q === 'intro' ? !!entry && !entry.srs && !entry.known : canPracticeWord(entry, kind, q);
   };
 
   const finish = (timedOut = false) => {
@@ -538,36 +534,7 @@ export const QUESTIONS = {
     document.addEventListener('keydown', onType);
   },
 
-  // Слово на повторении ученик вспоминает и пишет сам, новое — изучает на карточке с переводом.
-  cards(stage, word, answer, next) {
-    if (learnedReviewCard(word) || word.srs) return recallReview(stage, word, answer, next);
-    const context = trainingCardContext(word);
-    stage.innerHTML = `
-      <div class="flash">
-        <button class="big-word say" type="button" aria-label="Произнести ${esc(word.w)}">${esc(word.w)}${translitHtml(word.w)} ${icon('sound')}</button>
-        <div id="card-answer" class="flash-answer" hidden>
-          <div class="tr">${esc(word.t)}</div>${context ? `<p class="ctx"${dirAttr()}>${esc(context)}</p>` : ''}
-        </div>
-      </div>
-      <button class="btn big" id="flip" type="button" aria-controls="card-answer">Показать перевод</button>
-      <div class="grades" hidden>${GRADES.map(g => `<button class="opt grade g${g.id}" data-g="${g.id}"><b>${g.label}</b></button>`).join('')}</div>`;
-    autoSpeak(word.w, store.state.rate);
-    $('.say', stage).onclick = () => speak(word.w, store.state.rate);
-    const flip = $('#flip', stage);
-    flip.onclick = () => {
-      $('#card-answer', stage).hidden = false;
-      flip.remove();
-      $('.grades', stage).hidden = false;
-      $('.grade.g2', stage).focus();
-    };
-    $('.grades', stage).onclick = e => {
-      const b = e.target.closest('.grade'); if (!b) return;
-      const g = Number(b.dataset.g);
-      if (G.gradeCard(word.w, g) === false) { next(); return; }
-      $$('.grade', stage).forEach(x => (x.disabled = true));
-      answer(word, g >= 2);
-    };
-  }
+  review: recallReview
 };
 
 // Повторение: перевод → слово. Примерно каждое третье слово нужно вставить в предложение.
