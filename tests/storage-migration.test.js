@@ -197,6 +197,9 @@ test('PostgreSQL cutover, atomic writes, stale writers, rollback and re-migratio
 
   await t.test('server storage survives restart and fences a previous instance', { timeout: 30_000 }, async subtest => {
     const old = await open();
+    old.snapshot.users.a.state.goal = 30;
+    old.snapshot.users.b.state = { ...old.snapshot.users.b.state, goal: 175 };
+    await old.store.save(old.snapshot);
     const app = await startServer(subtest);
     await assert.rejects(old.store.save(old.snapshot), StorageConflict);
     const register = await app.api('register', {
@@ -217,11 +220,14 @@ test('PostgreSQL cutover, atomic writes, stale writers, rollback and re-migratio
     const secondSave = await app.api('state', { method: 'PUT', token, data: { state: fromSecondDevice } });
     assert.deepEqual(await secondSave.json(), { ok: true, phraseBuilds: { [phrase]: ['first', 'second'] }, phraseSeen: { [phrase]: 2000 } });
     await app.stop();
+    const persisted = (await open()).snapshot;
+    assert.equal(persisted.users.a.state.goal, 100, 'цель существующего аккаунта исправлена при запуске');
+    assert.equal(persisted.users.b.state.goal, 175, 'цель выше минимума сохранена');
     const next = await startServer(subtest);
     const response = await next.api('state', { token });
     assert.equal(response.status, 200);
     const { state } = await response.json();
-    assert.equal(state.goal, 30);
+    assert.equal(state.goal, 100);
     assert.deepEqual(state.phraseBuilds[phrase], ['first', 'second']);
     assert.equal(state.phraseSeen[phrase], 2000);
     assert.equal((await next.api('logout', { method: 'POST', token })).status, 200);

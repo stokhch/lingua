@@ -2,7 +2,7 @@
 import { fernRow } from './jungle.js';
 import { sideScenery, postcard } from './scenery.js';
 import { store } from './store.js';
-import { DAILY_GOAL_PRESETS, normalizeDailyGoal } from './daily-goal.js';
+import { DAILY_GOAL_PRESETS, MIN_DAILY_GOAL, normalizeDailyGoal } from './daily-goal.js';
 import { esc, $, $$, icon, mascot, toast, modal, plural, setMascotWear } from './ui.js';
 import { hush, praise } from './speech.js';
 import { cheerHtml, pickCheer } from './kirpi-says.js';
@@ -569,7 +569,7 @@ function renderProfile(main, param = '') {
     <h2>Настройки</h2>
     <form class="settings" id="settings">
       <label>Имя<input name="name" value="${esc(s.name)}" maxlength="40"></label>
-      <label>Дневная цель<select name="goal">${goals.map(g => `<option value="${g}" ${g === s.goal ? 'selected' : ''}>${g} XP — ${g <= 20 ? 'спокойно' : g <= 50 ? 'обычно' : g <= 100 ? 'серьёзно' : 'интенсив'}</option>`).join('')}</select></label>
+      <label>Дневная цель<select name="goal">${goals.map(g => `<option value="${g}" ${g === s.goal ? 'selected' : ''}>${g} XP — ${g === MIN_DAILY_GOAL ? 'минимум' : 'интенсив'}</option>`).join('')}</select></label>
       <label>Изучаемый язык<select name="lang">${Object.values(LANGS).map(l => `<option value="${l.id}" ${l.id === L().id ? 'selected' : ''}>${l.name}</option>`).join('')}</select></label>
       <label>Скорость озвучки<select name="rate">${[[0.7, 'медленно'], [0.9, 'обычно'], [1.1, 'быстро']].map(([v, t]) => `<option value="${v}" ${v === s.rate ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       <label class="check"><input type="checkbox" name="sound" ${s.mute ? '' : 'checked'}> Звук: фанфары, песенка и возгласы Кирпи, музыка и автоматическая озвучка слов</label>
