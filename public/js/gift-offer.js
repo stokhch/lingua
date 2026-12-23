@@ -37,7 +37,7 @@ export function bindGiftOffer(root, onDone = () => {}, shop = () => {}) {
   $('[data-offer-buy]', card).onclick = e => {
     const g = giftOffer(s);
     if (!g || g.id !== card.dataset.offer || purchaseGift(s, g.id) !== 'bought') return onDone();
-    setMascotWear(wearSvg(g.id));
+    setMascotWear(wearSvg(s.kirpiWear));
     store.save();
     fanfare('chest'); ring(e.currentTarget, { size: 200 }); starShower(e.currentTarget, { count: 28, gold: true }); praise('Подарок для Кирпи!', { tier: 'small' });
     toast(`Подарок для Кирпи: ${g.name}. Уже надел!`, 'xp');

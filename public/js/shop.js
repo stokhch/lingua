@@ -1,10 +1,10 @@
 // Лавка Кирпи: одно окно, которое открывается отовсюду — монетка в шапке, кнопка на главной и на тропе.
 // Подарки разложены по полкам: что можно купить прямо сейчас (кнопка «Купить за N»), на что пока копим,
-// что уже есть (надеть / снять) и редкие из золотых сундуков. Купленный подарок Кирпи сразу надевает,
+// что уже есть (надеть / снять; вещи сочетаются, если не мешают друг другу) и редкие из золотых сундуков. Купленный подарок Кирпи сразу надевает,
 // а окно остаётся открытым и показывает, что получилось.
 import { store } from './store.js';
 import { esc, $, $$, toast, modal, mascot, plural, setMascotWear } from './ui.js';
-import { giftById, giftIcon, giftPrice, wearSvg, shopShelves, purchaseGift, NEW_YEAR_END, STEP_COINS, CHEST_COINS } from './gifts.js';
+import { giftById, giftIcon, giftPrice, wearSvg, wornIds, toggleWear, removedText, shopShelves, purchaseGift, NEW_YEAR_END, STEP_COINS, CHEST_COINS } from './gifts.js';
 import { APPLE_PRICE, canBuyApple, apple, satiety, pimLog } from './pim.js';
 import { COIN, starShower, ring, praise } from './fx.js';
 import { fanfare } from './sfx.js';
@@ -23,9 +23,10 @@ export function openShop({ onChange = () => {}, note = '' } = {}) {
   opened?.();
   const s = store.state;
   s.gifts ||= {};
+  const worn = wornIds(s.kirpiWear);
   const sh = shopShelves(s), pim = sat(s), canApple = canBuyApple(sh.coins, pim);
   const card = (g, kind) => {
-    const p = giftPrice(g), on = s.kirpiWear === g.id;
+    const p = giftPrice(g), on = worn.includes(g.id);
     const need = p > sh.coins;
     const btn = kind === 'now' || kind === 'season' || kind === 'premium' ? `<button class="btn small" data-buy="${g.id}"${need ? ' disabled' : ''}>Купить за ${COIN} ${p}</button>${need ? `<span class="need">Ещё ${COIN} ${p - sh.coins}</span>` : ''}`
       : kind === 'later' ? `<span class="need">Ещё ${COIN} ${p - sh.coins}</span>`
@@ -60,7 +61,7 @@ export function openShop({ onChange = () => {}, note = '' } = {}) {
     ${sh.now.length ? shelf('Можно купить сейчас', sh.now, 'now')
       : sh.newYear.length || (!cheapest && sh.premium.length) ? '' : `<p class="shop-empty">${cheapest ? `На подарок пока не хватает: самый недорогой стоит ${COIN} ${giftPrice(cheapest)}, нужно ещё ${giftPrice(cheapest) - sh.coins} ${coinsWord(giftPrice(cheapest) - sh.coins)}.` : 'Все подарки из лавки уже у Кирпи!'}</p>`}
     ${shelf('Копим монетки', sh.later, 'later')}
-    ${shelf('Подарки Кирпи', sh.mine, 'mine', 'Нажмите «Надеть», чтобы Кирпи носил подарок, или «Снять».')}
+    ${shelf('Подарки Кирпи', sh.mine, 'mine', 'Вещи можно сочетать: шапку, очки, украшение на шею и наряд. Если вещь мешает другой, та снимется сама.')}
     ${shelf('Только из сундуков', sh.chest, 'trail-only')}
     ${shelf('Редкие подарки', sh.rare, 'rare')}
     <p class="muted shop-hint">Где взять монетки: +${STEP_COINS} за каждый шаг тропы, +${CHEST_COINS} и больше за сундук, +1–3 за тренировку.</p>
@@ -69,6 +70,7 @@ export function openShop({ onChange = () => {}, note = '' } = {}) {
     const reopen = note => { close(); onChange(); openShop({ onChange, note }); };
     $$('[data-buy]', m).forEach(b => b.onclick = () => {
       const g = giftById(b.dataset.buy);
+      const before = wornIds(s.kirpiWear);
       const result = purchaseGift(s, b.dataset.buy);
       if (result === 'unavailable') {
         toast(g?.newYear ? 'Новогодняя коллекция сейчас недоступна.' : 'Подарок сейчас недоступен.');
@@ -76,16 +78,18 @@ export function openShop({ onChange = () => {}, note = '' } = {}) {
       }
       if (result === 'owned') return reopen();
       if (result === 'funds') return toast(`Нужно ${giftPrice(g)} ${coinsWord(giftPrice(g))}`);
-      setMascotWear(wearSvg(g.id)); store.save();
+      setMascotWear(wearSvg(s.kirpiWear)); store.save();
+      const removed = before.filter(id => !s.kirpiWear.includes(id));
       fanfare('chest'); ring(b, { size: 200 }); starShower(b, { count: 28, gold: true }); praise('Куплено!', { tier: 'small' });
       toast(`Куплено: ${g.name}`, 'xp');
-      reopen(`${giftIcon(g.id, 44)}<span>Куплено! Кирпи уже надел <b>«${esc(g.name)}»</b>. Снять или надеть другой подарок можно ниже, на полке «Подарки Кирпи».</span>`);
+      reopen(`${giftIcon(g.id, 44)}<span>Куплено! Кирпи уже надел <b>«${esc(g.name)}»</b>.${esc(removedText(removed))} Снять или надеть другой подарок можно ниже, на полке «Подарки Кирпи».</span>`);
     });
     $$('[data-wear]', m).forEach(b => b.onclick = () => {
       const g = giftById(b.dataset.wear);
-      s.kirpiWear = s.kirpiWear === g.id ? null : g.id;
+      const { worn, on, removed } = toggleWear(s.kirpiWear, g.id);
+      s.kirpiWear = worn;
       setMascotWear(wearSvg(s.kirpiWear)); store.save();
-      reopen(s.kirpiWear ? `${giftIcon(g.id, 44)}<span>Кирпи надел <b>«${esc(g.name)}»</b>.</span>` : '<span>Кирпи снял подарок.</span>');
+      reopen(on ? `${giftIcon(g.id, 44)}<span>Кирпи надел <b>«${esc(g.name)}»</b>.${esc(removedText(removed))}</span>` : `<span>Кирпи снял <b>«${esc(g.name)}»</b>.</span>`);
     });
     $('[data-apple]', m).onclick = e => {
       if (!G.buyApple()) return toast(`Нужно ${APPLE_PRICE} ${coinsWord(APPLE_PRICE)}`);

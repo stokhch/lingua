@@ -28,7 +28,8 @@ const beads = () => Array.from({ length: 9 }, (_, i) => {
   return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="${i % 2 ? '#3f51b5' : '#e53935'}" stroke="#2b1a10" stroke-width="1.2"/><circle cx="${(x - 1.6).toFixed(1)}" cy="${(y - 1.6).toFixed(1)}" r="1.4" fill="#fff" opacity=".8"/>`;
 }).join('');
 
-// slot: head | face | neck | body; rare — бывает только в золотых сундуках; cheap — подарочек за CHEAP_PRICE монеток
+// slot: head | face | neck | body — на каждом месте одна вещь; covers — места, которые наряд занимает сам
+// (у Снегурочки свой кокошник, у книголюба свои очки); rare — бывает только в золотых сундуках; cheap — подарочек за CHEAP_PRICE монеток
 export const GIFTS = [
   { id: 'clover', box: '92 10 52 52', name: 'Листик клевера', slot: 'head', cheap: true, svg: `<path d="M104 62q4-14 12-20" stroke="#2e7d32" stroke-width="3" fill="none" stroke-linecap="round"/><g fill="#7cc576" stroke="#2e7d32" stroke-width="2"><path d="M116 42q-14-6-8-16q8-4 10 8q-6-12 4-14q10 2 4 14q12-2 10 8q-6 8-20 0z"/></g><path d="M116 42l-2-10M116 42l8-4M116 42l-8-6" stroke="#2e7d32" stroke-width="1.4"/>` },
   { id: 'berry', box: '64 20 40 40', name: 'Земляничка на иголках', slot: 'head', cheap: true, svg: `<path d="M74 48Q70 30 84 28Q98 30 94 48Q84 62 74 48Z" fill="#e53935" stroke="#8e1b1b" stroke-width="2.5" stroke-linejoin="round"/><g fill="#ffe082"><circle cx="80" cy="38" r="1.4"/><circle cx="88" cy="36" r="1.4"/><circle cx="84" cy="44" r="1.4"/><circle cx="78" cy="46" r="1.2"/><circle cx="90" cy="45" r="1.2"/></g><path d="M74 30l10 4 10-4-6-4-4 3-4-3z" fill="#43a047" stroke="#2e7d32" stroke-width="1.6" stroke-linejoin="round"/>` },
@@ -87,10 +88,28 @@ export function giftIcon(id, size = 56, cls = '') {
   if (!g) return '';
   return `<svg class="gift-ic ${cls}" width="${size}" height="${size}" viewBox="${g.box || BOX[g.slot]}" aria-hidden="true">${scopeGiftPaint(g.svg)}</svg>`;
 }
-// Что Кирпи носит: фрагмент SVG поверх маскота (пусто, если ничего не надето)
-export function wearSvg(id) {
+// Что надето: список id (s.kirpiWear). Раньше Кирпи носил одну вещь и там лежала строка — её тоже понимаем.
+export const wornIds = worn => (Array.isArray(worn) ? worn : [worn]).filter(giftById);
+const clash = (a, b) => a.slot === b.slot || !!a.covers?.includes(b.slot) || !!b.covers?.includes(a.slot);
+// Надеть вещь к остальным: то, что ей мешает (то же место или закрыто нарядом), снимается
+export const putOn = (worn, id) => {
   const gift = giftById(id);
-  if (!gift) return '';
+  return gift ? [...wornIds(worn).filter(x => !clash(giftById(x), gift)), id] : wornIds(worn);
+};
+// Кнопка «Надеть / Снять»: новый список и что пришлось снять ради новой вещи
+export function toggleWear(worn, id) {
+  const before = wornIds(worn), on = !before.includes(id);
+  const next = on ? putOn(before, id) : before.filter(x => x !== id);
+  return { worn: next, on, removed: on ? before.filter(x => !next.includes(x)) : [] };
+}
+export const removedText = ids => ids.length ? ` Пришлось снять: ${ids.map(id => `«${giftById(id).name}»`).join(', ')}.` : '';
+
+// Рисунок всего надетого поверх маскота (пусто, если ничего не надето): наряд снизу, шапка сверху.
+// Принимает и один id, и список.
+const LAYERS = ['body', 'neck', 'face', 'head'];
+export const wearSvg = worn => wornIds(worn).map(giftById)
+  .sort((a, b) => LAYERS.indexOf(a.slot) - LAYERS.indexOf(b.slot)).map(wearLayer).join('');
+function wearLayer(gift) {
   const costume = gift.slot === 'body' ? ' data-costume' : '';
   // Посадку поправляем только на Кирпи: значок подарка использует собственную рамку.
   const offset = gift.wearOffsetY ? ` transform="translate(0 ${gift.wearOffsetY})"` : '';
@@ -107,7 +126,7 @@ export function purchaseGift(s, id, now = Date.now()) {
 
   s.coins = coins - price;
   (s.gifts ||= {})[id] = now;
-  s.kirpiWear = id;
+  s.kirpiWear = putOn(s.kirpiWear, id);
   delete s.giftOfferSkip;
   return 'bought';
 }

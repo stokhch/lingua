@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GIFTS, pickGift, giftIcon, wearSvg, giftById } from '../public/js/gifts.js';
+import { GIFTS, pickGift, giftIcon, wearSvg, giftById, putOn, toggleWear, wornIds, purchaseGift } from '../public/js/gifts.js';
 import { mascot } from '../public/js/ui.js';
 
 test('Подарки Кирпи: id уникальны, есть обычные и редкие, у каждого место на ёжике', () => {
@@ -69,4 +69,31 @@ test('С 10 монетками Кирпи предлагает подароче�
   assert.equal(giftOffer({ coins: 500, gifts: all }), null);
   const regular = Object.fromEntries(GIFTS.filter(g => !g.newYear).map(g => [g.id, 1]));
   assert.equal(giftOffer({ coins: 500, gifts: regular }), null, 'новогодние наряды показываем на отдельной полке');
+});
+
+test('Кирпи носит вещи с разных мест вместе, а мешающие снимаются', () => {
+  const dress = (...ids) => ids.reduce(putOn, null);
+  assert.deepEqual(dress('beanie', 'glasses', 'scarf', 'aurora-mantle'), ['beanie', 'glasses', 'scarf', 'aurora-mantle']);
+  assert.deepEqual(dress('beanie', 'glasses', 'crown'), ['glasses', 'crown'], 'одна вещь на голове');
+  // наряд снимает то, что закрывает, и наоборот
+  assert.deepEqual(dress('beanie', 'glasses', 'scarf', 'holiday-tree'), ['glasses', 'holiday-tree']);
+  assert.deepEqual(dress('snow-maiden', 'beads', 'crown'), ['beads', 'crown']);
+  assert.deepEqual(dress('kirpi-bookworm', 'bowtie', 'hearts'), ['bowtie', 'hearts']);
+  assert.deepEqual(toggleWear(['beanie', 'scarf'], 'holiday-elf'), { worn: ['holiday-elf'], on: true, removed: ['beanie', 'scarf'] });
+  assert.deepEqual(toggleWear(['beanie', 'scarf'], 'beanie'), { worn: ['scarf'], on: false, removed: [] });
+});
+
+test('Старая запись с одной вещью остаётся надетой и дополняется', () => {
+  assert.deepEqual(wornIds('crown'), ['crown']);
+  assert.deepEqual(wornIds(null), []);
+  assert.deepEqual(wornIds(['nope', 'crown']), ['crown']);
+  assert.equal(wearSvg('crown'), wearSvg(['crown']));
+  const s = { coins: 30, kirpiWear: 'crown', gifts: { crown: 1 } };
+  assert.equal(purchaseGift(s, 'scarf'), 'bought');
+  assert.deepEqual(s.kirpiWear, ['crown', 'scarf']);
+});
+
+test('Наряд рисуется под украшениями, шапка — поверх всего', () => {
+  const layers = ['aurora-mantle', 'scarf', 'glasses', 'beanie'];
+  assert.equal(wearSvg([...layers].reverse()), layers.map(id => wearSvg(id)).join(''));
 });
