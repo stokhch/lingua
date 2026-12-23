@@ -22,7 +22,7 @@ export const NEW_YEAR_GIFTS = [
     </g>`,
   },
   {
-    id: 'snow-maiden', name: 'Костюм Снегурочки', slot: 'body', price: 60, newYear: true, box: '29 9 122 161',
+    id: 'snow-maiden', name: 'Костюм Снегурочки', slot: 'body', covers: ['head'], price: 60, newYear: true, box: '29 9 122 161',
     svg: `<g stroke-linecap="round" stroke-linejoin="round">
       <defs>
         <linearGradient id="winter-paint-ice" x1="8%" y1="0%" x2="90%" y2="100%"><stop offset="0" stop-color="#76d4ff"/><stop offset=".38" stop-color="#3880dc"/><stop offset=".72" stop-color="#2457b0"/><stop offset="1" stop-color="#203776"/></linearGradient>
@@ -61,7 +61,7 @@ export const NEW_YEAR_GIFTS = [
     </g>`,
   },
   {
-    id: 'holiday-elf', name: 'Костюм эльфа', slot: 'body', price: 70, newYear: true, box: '30 9 125 155',
+    id: 'holiday-elf', name: 'Костюм эльфа', slot: 'body', covers: ['head', 'neck'], price: 70, newYear: true, box: '30 9 125 155',
     svg: `<g stroke-linecap="round" stroke-linejoin="round">
       <defs>
         <linearGradient id="winter-paint-pine" x1="0%" y1="0%" x2="95%" y2="100%"><stop offset="0" stop-color="#92efb4"/><stop offset=".52" stop-color="#28a974"/><stop offset="1" stop-color="#145844"/></linearGradient>
@@ -87,7 +87,7 @@ export const NEW_YEAR_GIFTS = [
     </g>`,
   },
   {
-    id: 'holiday-tree', name: 'Костюм ёлочки', slot: 'body', price: 100, newYear: true, box: '17 3 146 166',
+    id: 'holiday-tree', name: 'Костюм ёлочки', slot: 'body', covers: ['head', 'neck'], price: 100, newYear: true, box: '17 3 146 166',
     svg: `<g stroke-linecap="round" stroke-linejoin="round">
       <defs>
         <linearGradient id="winter-paint-fir" x1="0%" y1="0%" x2="95%" y2="100%"><stop offset="0" stop-color="#63d6a1"/><stop offset=".52" stop-color="#168f70"/><stop offset="1" stop-color="#0b4d45"/></linearGradient>
@@ -107,7 +107,7 @@ export const NEW_YEAR_GIFTS = [
 ];
 
 export const BOOKWORM_OUTFIT = {
-  id: 'kirpi-bookworm', name: 'Кирпи-книголюб', slot: 'body', shopOnly: true, box: '45 69 94 95',
+  id: 'kirpi-bookworm', name: 'Кирпи-книголюб', slot: 'body', covers: ['face'], shopOnly: true, box: '45 69 94 95',
   svg: `<g stroke-linecap="round" stroke-linejoin="round">
     <path d="M60 123L76 117L90 133L104 117L120 123L131 153Q90 170 49 153Z" fill="#5a5597" stroke="#343365" stroke-width="3"/>
     <path d="M70 121L80 139L90 132L100 139L110 121" fill="#f1dfb8" stroke="#343365" stroke-width="2"/>

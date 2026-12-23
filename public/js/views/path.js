@@ -4,7 +4,7 @@ import { esc, $, $$, icon, plural, toast, modal, mascot, setMascotWear } from '.
 import * as G from '../game.js';
 import { L, LANGS, switchLang } from '../lang.js';
 import { buildTrail, chunkWords, isTrailPracticed, migrateChests, trailStepKey, CHEST_EVERY, TRAIL_DRILLS, TRAIL_STEP_EARNED, TRACKS, availableTracks, pickTrack, trackOf } from '../trail.js';
-import { giftCollection, giftById, giftIcon, pickGift, wearSvg, BONUS_XP, STEP_COINS, CHEST_COINS, GOLD_COINS } from '../gifts.js';
+import { giftCollection, giftById, giftIcon, pickGift, toggleWear, removedText, wearSvg, BONUS_XP, STEP_COINS, CHEST_COINS, GOLD_COINS } from '../gifts.js';
 import { giftOfferCard, bindGiftOffer } from '../gift-offer.js';
 import { openShop } from '../shop.js';
 import { starShower, coinBurst, COIN, ring as fxRing, sunburst, floatText, celebrate } from '../fx.js';
@@ -232,10 +232,11 @@ export function renderPath(main) {
   }
 
   function wear(id) {
-    s.kirpiWear = s.kirpiWear === id ? null : id;
+    const { worn, on, removed } = toggleWear(s.kirpiWear, id);
+    s.kirpiWear = worn;
     setMascotWear(wearSvg(s.kirpiWear));
     store.save();
-    toast(s.kirpiWear ? `Кирпи надел: ${giftById(id).name}` : 'Кирпи снял подарок');
+    toast(on ? `Кирпи надел: ${giftById(id).name}.${removedText(removed)}` : `Кирпи снял: ${giftById(id).name}`);
     cleanupRo(); toCurrentFn = draw();
   }
 

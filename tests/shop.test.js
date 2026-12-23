@@ -32,7 +32,7 @@ test('Особые подарки продаются круглый год на 
   state.coins = 350;
   assert.equal(purchaseGift(state, id, end), 'bought');
   assert.equal(purchaseGift(state, id, end), 'owned');
-  assert.deepEqual(state, { coins: 0, kirpiWear: id, gifts: { [id]: end } });
+  assert.deepEqual(state, { coins: 0, kirpiWear: [id], gifts: { [id]: end } });
   const restored = shopShelves(JSON.parse(JSON.stringify(state)), end);
   assert.equal(restored.premium.some(g => g.id === id), false);
   assert.deepEqual(restored.mine.map(g => g.id), [id]);
@@ -85,7 +85,7 @@ test('Новогодняя покупка списывает монеты оди
   assert.equal(purchaseGift(state, 'holiday-tree', end - 1), 'bought');
   assert.equal(purchaseGift(state, 'holiday-tree', end - 1), 'owned');
   assert.equal(purchaseGift(state, 'santa-hat', end), 'unavailable', 'открытая до конца акции лавка не может продать после окончания');
-  assert.deepEqual(state, { coins: 100, kirpiWear: 'holiday-tree', gifts: { 'holiday-tree': end - 1 } });
+  assert.deepEqual(state, { coins: 100, kirpiWear: ['holiday-tree'], gifts: { 'holiday-tree': end - 1 } });
 
   const restored = JSON.parse(JSON.stringify(state));
   const shelves = shopShelves(restored, end);
