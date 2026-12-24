@@ -1290,8 +1290,15 @@ a.pill{text-decoration:none;color:inherit}.top a.pill:hover{background:rgba(255,
 .pips{display:flex;gap:6px;margin-top:6px}.pips i{width:26px;height:9px;border-radius:5px;background:var(--line)}
 .pips i.on{background:linear-gradient(90deg,var(--sun),var(--gold))}
 .gift-new{display:flex;align-items:center;gap:14px;justify-content:center;text-align:left;margin:10px auto;padding:10px 16px;border-radius:18px;background:light-dark(#fff6dc,#33301c);width:fit-content;animation:loot-up .5s ease-out both}
-.gift-new.rare{background:linear-gradient(135deg,light-dark(#fff1c2,#4a3a10),light-dark(#f3e1ff,#33204a))}
-.gift-new b{display:block;font-size:19px}.gift-new span,.gift-new small{display:block;font-size:13px}
+.gift-new.epic{background:light-dark(#f3e8ff,#33204a)}
+.gift-new.legendary{background:linear-gradient(135deg,light-dark(#fff1c2,#4a3a10),light-dark(#f3e1ff,#33204a))}
+.gift-new b{display:block;font-size:19px}.gift-new .muted{display:block;font-size:13px}
+/* Редкость скина: обычный, эпический, легендарный, ивентовый */
+.rarity{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:800;line-height:1.35;white-space:nowrap;color:light-dark(#4b5563,#d5dbe3);background:light-dark(#e8ebef,#3a424d)}
+.rarity.epic{color:light-dark(#6420a8,#e6ccff);background:light-dark(#eedcff,#4b2a70)}
+.rarity.legendary{color:#4a2c00;background:linear-gradient(100deg,#ffd45c,#ffb02e)}
+.rarity.event{color:light-dark(#0b5a75,#bdeeff);background:light-dark(#d3f1fb,#17485c)}
+.shop .rarity-row{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
 .gift-ic{display:block;flex:none}
 .row-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
 .coin-ic{width:1.15em;height:1.15em;vertical-align:-.2em;display:inline-block}

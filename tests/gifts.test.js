@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GIFTS, pickGift, giftIcon, wearSvg, giftById, putOn, toggleWear, wornIds, purchaseGift } from '../public/js/gifts.js';
+import { GIFTS, pickGift, giftIcon, wearSvg, giftById, putOn, toggleWear, wornIds, purchaseGift, giftRarity, rarityProgress } from '../public/js/gifts.js';
 import { mascot } from '../public/js/ui.js';
 
 test('Подарки Кирпи: id уникальны, есть обычные и редкие, у каждого место на ёжике', () => {
@@ -97,4 +97,28 @@ test('Старая запись с одной вещью остаётся над
 test('Наряд рисуется под украшениями, шапка — поверх всего', () => {
   const layers = ['aurora-mantle', 'scarf', 'glasses', 'beanie'];
   assert.equal(wearSvg([...layers].reverse()), layers.map(id => wearSvg(id)).join(''));
+});
+
+test('Редкость скина следует из того, как его получают', () => {
+  for (const g of GIFTS) {
+    const rarity = giftRarity(g)?.id;
+    assert.ok(rarity, g.id);
+    if (g.newYear) assert.equal(rarity, 'event', g.id);
+    else if (g.rare) assert.equal(rarity, 'legendary', g.id);
+  }
+  const of = id => giftRarity(giftById(id)).id;
+  assert.deepEqual(['clover', 'beanie', 'kirpi-bookworm'].map(of), ['common', 'common', 'common']);
+  assert.deepEqual(['trail-moon-clip', 'north-star-brooch', 'stargazer-hat'].map(of), ['epic', 'epic', 'epic']);
+  assert.deepEqual(['crown', 'trail-stained-glass', 'aurora-mantle'].map(of), ['legendary', 'legendary', 'legendary']);
+  assert.equal(of('santa-hat'), 'event');
+});
+
+test('Счёт по редкостям: собранные и все; после праздника ивентовые видны только у владельца', () => {
+  const during = Date.parse('2026-12-25T00:00:00+03:00'), after = Date.parse('2027-02-01T00:00:00+03:00');
+  const have = list => Object.fromEntries(list.map(r => [r.id, r.have]));
+  const owned = { clover: 1, crown: 1, 'santa-hat': 1 };
+  assert.deepEqual(have(rarityProgress(owned, during)), { common: 1, epic: 0, legendary: 1, event: 1 });
+  assert.equal(rarityProgress(owned, during).reduce((n, r) => n + r.total, 0), GIFTS.length);
+  assert.equal(rarityProgress(owned, after).find(r => r.id === 'event').total, 1);
+  assert.equal(rarityProgress({}, after).some(r => r.id === 'event'), false);
 });
