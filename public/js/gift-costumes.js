@@ -15,15 +15,15 @@ const SNOW_FUR = ['#7f95bd', '#f7faff', '#bccce6'];
 // Нитка жемчуга вдоль линии
 const pearls = d => `<g fill="none"><path d="${d}" stroke="#6f86b4" stroke-width="4.4" stroke-dasharray=".1 4.7"/><path d="${d}" stroke="#f4f7ff" stroke-width="3.2" stroke-dasharray=".1 4.7"/></g>`;
 // Левая коса Снегурочки: пряди ложатся наискосок то вправо, то влево; правая — её отражение
-const braid = `<g stroke="#a8692a" stroke-width="1.1">
-    <path d="M42.5 113C38 120 38 128 43 135Q46 131 48 136Q54 128 51.5 113Z" fill="url(#winter-paint-braid)"/>
-    <path d="M45 117Q42.5 124 44 130M48.5 117Q50 124 48.5 130" fill="none" stroke-width=".8" opacity=".7"/>
-    ${[[60, 73], [57.5, 79.5], [55, 86], [52.5, 92.5], [50, 99], [48, 105.5]].map(([x, y], i) => {
+const braid = `<g transform="translate(-1.5 0)" stroke="#a8692a" stroke-width="1.1">
+    <path d="M51.5 113C46 120 45 128 49 135Q52 131 54 136Q61 128 60.5 113Z" fill="url(#winter-paint-braid)"/>
+    <path d="M53.5 117Q50.5 124 51 130M57.5 117Q58 124 55.5 130" fill="none" stroke-width=".8" opacity=".7"/>
+    ${[[57, 73], [56.5, 79.5], [56, 86], [55.8, 92.5], [56, 99], [56.5, 105.5]].map(([x, y], i) => {
       const side = i % 2 ? 1 : -1;
       return `<g transform="translate(${x + side * 1.4} ${y}) rotate(${side * -38 - 12})"><ellipse rx="8" ry="4.7" fill="url(#winter-paint-braid)"/><path d="M-5.5-.8Q0-2.6 5.5-.8M-5 1.5Q0 .4 5 1.5" fill="none" stroke-width=".7" opacity=".65"/></g>`;
     }).join('')}
-    <rect x="41" y="108.5" width="12" height="6" rx="2" fill="#3f8fe8" stroke="#1c4796" stroke-width="1.2"/>
-    <path d="M43 110.5H51" stroke="#b5dcff" stroke-width="1"/>
+    <rect x="50" y="108.5" width="12" height="6" rx="2" fill="#3f8fe8" stroke="#1c4796" stroke-width="1.2"/>
+    <path d="M52 110.5H60" stroke="#b5dcff" stroke-width="1"/>
   </g>`;
 
 export const NEW_YEAR_GIFTS = [
@@ -94,7 +94,7 @@ export const NEW_YEAR_GIFTS = [
       <g fill="url(#winter-paint-paw)" stroke="#3a1f12" stroke-width="1.3">
         <ellipse cx="68" cy="161" rx="11.5" ry="8"/><ellipse cx="112" cy="161" rx="11.5" ry="8"/>
       </g>
-      ${fluff('M50 114Q66 127 90 130.5Q114 127 130 114', 10, SNOW_FUR)}
+      ${fluff('M54 115Q68 127 90 130.5Q112 127 126 115', 10, SNOW_FUR)}
       ${braid}<g transform="matrix(-1 0 0 1 180 0)">${braid}</g>
       <path d="M40 79C46 55 64 27 90 13C116 27 134 55 140 79Q138 85 132 82Q90 57 48 82Q42 85 40 79Z" fill="url(#winter-paint-ice)" stroke="#0c2362" stroke-width="2.2"/>
       <path d="M52 71C59 53 72 35 90 24C108 35 121 53 128 71Q90 50 52 71Z" fill="url(#winter-paint-brocade)" stroke="#8fc0ff" stroke-width="1"/>

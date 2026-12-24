@@ -73,6 +73,8 @@ label{display:grid;gap:6px;font-weight:700}
 /* В пиджаке Санты, костюмах Снегурочки и эльфа лицо остаётся широким, а снизу его срезает воротник, но подбородок виден, как на портрете в лавке */
 .mascot:has(> .wear:is([data-costume="santa-coat"],[data-costume="snow-maiden"],[data-costume="holiday-elf"])) > .kirpi-face{transform-origin:90px 90px;transform:translateY(-3px) scale(.9)}
 .mascot:has(> .wear:is([data-costume="santa-coat"],[data-costume="snow-maiden"],[data-costume="holiday-elf"])) .kirpi-face-shape{cy:109px;rx:45.5px;ry:43.5px}
+/* У Снегурочки лицо книзу чуть уже: его обрамляют косы */
+.mascot:has(> .wear[data-costume="snow-maiden"]) .kirpi-face-shape{cy:98px;rx:40px;ry:38px}
 @keyframes bob{50%{transform:translateY(-6px)}}
 @media (prefers-reduced-motion:reduce){.mascot.happy{animation:none}*{transition:none!important}}
 .stat-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:560px}
