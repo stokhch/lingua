@@ -63,6 +63,26 @@ const chestGifts = GIFTS.filter(g => !g.newYear && !g.shopOnly);
 
 const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 
+// Редкость скина. Считается из того, как его получают, поэтому новой вещи её обычно не нужно указывать;
+// поле rarity у подарка — для исключений.
+export const RARITIES = [
+  { id: 'common', name: 'Обычный', many: 'Обычные' },
+  { id: 'epic', name: 'Эпический', many: 'Эпические' },       // особые из лавки и из обычных сундуков Тропы
+  { id: 'legendary', name: 'Легендарный', many: 'Легендарные' }, // из золотых сундуков
+  { id: 'event', name: 'Ивентовый', many: 'Ивентовые' },      // только во время праздника
+];
+export const giftRarity = g => RARITIES.find(r => r.id === (g.rarity
+  ?? (g.newYear ? 'event' : g.rare ? 'legendary' : g.premium || g.chestOnly ? 'epic' : 'common')));
+export const rarityTag = g => { const r = giftRarity(g); return `<span class="rarity ${r.id}">${r.name}</span>`; };
+// Сколько скинов каждой редкости собрано: [{ id, many, have, total }]
+export function rarityProgress(owned = {}, now = Date.now()) {
+  const all = giftCollection(owned, now);
+  return RARITIES.map(r => {
+    const list = all.filter(g => giftRarity(g) === r);
+    return { ...r, have: list.filter(g => owned[g.id]).length, total: list.length };
+  }).filter(r => r.total);
+}
+
 // Какой подарок лежит в сундуке: ещё не полученный, для золотого — сначала редкие, для обычного — обычные.
 // seed (id сундука) делает выбор стабильным. Все подарки собраны — null.
 export function pickGift(owned = {}, seed = '', gold = false) {

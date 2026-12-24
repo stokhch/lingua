@@ -1,10 +1,10 @@
 // Лавка Кирпи: одно окно, которое открывается отовсюду — монетка в шапке, кнопка на главной и на тропе.
 // Подарки разложены по полкам: что можно купить прямо сейчас (кнопка «Купить за N»), на что пока копим,
-// что уже есть (надеть / снять; вещи сочетаются, если не мешают друг другу) и редкие из золотых сундуков. Купленный подарок Кирпи сразу надевает,
+// что уже есть (надеть / снять; вещи сочетаются, если не мешают друг другу) и легендарные из золотых сундуков. На каждой карточке — редкость скина. Купленный подарок Кирпи сразу надевает,
 // а окно остаётся открытым и показывает, что получилось.
 import { store } from './store.js';
 import { esc, $, $$, toast, modal, mascot, plural, setMascotWear } from './ui.js';
-import { giftById, giftIcon, giftPrice, wearSvg, wornIds, toggleWear, removedText, shopShelves, purchaseGift, NEW_YEAR_END, STEP_COINS, CHEST_COINS } from './gifts.js';
+import { giftById, giftIcon, giftPrice, wearSvg, wornIds, toggleWear, removedText, shopShelves, purchaseGift, rarityTag, rarityProgress, NEW_YEAR_END, STEP_COINS, CHEST_COINS } from './gifts.js';
 import { APPLE_PRICE, canBuyApple, apple, satiety, pimLog } from './pim.js';
 import { COIN, starShower, ring, praise } from './fx.js';
 import { fanfare } from './sfx.js';
@@ -35,7 +35,7 @@ export function openShop({ onChange = () => {}, note = '' } = {}) {
     const art = g.newYear
       ? `<div class="shop-outfit" data-look="${g.id}" aria-hidden="true">${mascot('happy', 108, { outfit: wearSvg(g.id), showProp: false })}</div>`
       : giftIcon(g.id, 60);
-    return `<div class="shop-card ${kind}${on ? ' on' : ''}${g.rare ? ' rare' : ''}">${art}<b>${esc(g.name)}</b>${on ? '<em>надето</em>' : ''}${btn}</div>`;
+    return `<div class="shop-card ${kind}${on ? ' on' : ''}">${art}${rarityTag(g)}<b>${esc(g.name)}</b>${on ? '<em>надето</em>' : ''}${btn}</div>`;
   };
   const shelf = (title, list, kind, hint = '') => list.length
     ? `<h3>${title}</h3>${hint ? `<p class="muted shop-hint">${hint}</p>` : ''}<div class="shop-grid">${list.map(g => card(g, kind)).join('')}</div>` : '';
@@ -47,6 +47,7 @@ export function openShop({ onChange = () => {}, note = '' } = {}) {
       <p class="muted">Выберите подарок и нажмите <b>«Купить»</b>: монетки спишутся, а Кирпи сразу наденет обновку.</p>
     </div></div>
     ${note ? `<div class="shop-note" role="status">${note}</div>` : ''}
+    <p class="rarity-row" aria-label="Собрано скинов по редкости">${rarityProgress(s.gifts).map(r => `<span class="rarity ${r.id}">${r.many} ${r.have}/${r.total}</span>`).join('')}</p>
     ${sh.newYear.length ? `<section class="shop-new-year" aria-labelledby="shop-new-year-title">
       <h3 id="shop-new-year-title">Новый год</h3>
       <p class="shop-hint">Наряды можно купить по ${newYearLastDay} включительно (МСК). Покупки остаются у Кирпи после праздника.</p>
@@ -63,7 +64,7 @@ export function openShop({ onChange = () => {}, note = '' } = {}) {
     ${shelf('Копим монетки', sh.later, 'later')}
     ${shelf('Подарки Кирпи', sh.mine, 'mine', 'Вещи можно сочетать: шапку, очки, украшение на шею и наряд. Если вещь мешает другой, та снимется сама.')}
     ${shelf('Только из сундуков', sh.chest, 'trail-only')}
-    ${shelf('Редкие подарки', sh.rare, 'rare')}
+    ${shelf('Легендарные', sh.rare, 'rare', 'В основном выпадают из золотых сундуков Тропы.')}
     <p class="muted shop-hint">Где взять монетки: +${STEP_COINS} за каждый шаг тропы, +${CHEST_COINS} и больше за сундук, +1–3 за тренировку.</p>
     <div class="row-btns"><a class="btn ghost" href="#path" data-close>На тропу</a><button class="btn" data-close>Готово</button></div>
   </div>`, (m, close) => {

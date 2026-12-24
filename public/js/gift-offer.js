@@ -2,7 +2,7 @@
 // Показывается на главной и на тропе; покупка сразу надевает подарок на Кирпи.
 import { store } from './store.js';
 import { esc, $, toast, mascot, plural, setMascotWear } from './ui.js';
-import { giftOffer, giftIcon, giftPrice, wearSvg, purchaseGift, CHEAP_PRICE } from './gifts.js';
+import { giftOffer, giftIcon, giftPrice, wearSvg, purchaseGift, rarityTag, CHEAP_PRICE } from './gifts.js';
 import { COIN, starShower, ring, praise } from './fx.js';
 import { fanfare } from './sfx.js';
 
@@ -20,7 +20,7 @@ export function giftOfferCard(quiet = true) {
   return `<section class="band gift-offer" data-offer="${g.id}">
     <div class="go-pic">${mascot('happy', 72)}</div>
     <div class="go-text"><b>Накопилось ${COIN} ${s.coins} монеток!</b>
-      <span>Порадуйте Кирпи подарочком: <b>${esc(g.name)}</b> за ${COIN} ${p}.</span></div>
+      <span>Порадуйте Кирпи подарочком: <b>${esc(g.name)}</b> за ${COIN} ${p}. ${rarityTag(g)}</span></div>
     ${giftIcon(g.id, 64, 'go-gift')}
     <div class="row-btns"><button class="btn" data-offer-buy>Купить и надеть</button><button class="btn ghost" data-shop>Выбрать другой</button><button class="link" data-offer-skip>Потом</button></div>
   </section>`;

@@ -4,7 +4,7 @@ import { esc, $, $$, icon, plural, toast, modal, mascot, setMascotWear } from '.
 import * as G from '../game.js';
 import { L, LANGS, switchLang } from '../lang.js';
 import { buildTrail, chunkWords, isTrailPracticed, migrateChests, trailStepKey, CHEST_EVERY, TRAIL_DRILLS, TRAIL_STEP_EARNED, TRACKS, availableTracks, pickTrack, trackOf } from '../trail.js';
-import { giftCollection, giftById, giftIcon, pickGift, toggleWear, removedText, wearSvg, BONUS_XP, STEP_COINS, CHEST_COINS, GOLD_COINS } from '../gifts.js';
+import { giftCollection, giftById, giftIcon, giftRarity, rarityTag, pickGift, toggleWear, removedText, wearSvg, BONUS_XP, STEP_COINS, CHEST_COINS, GOLD_COINS } from '../gifts.js';
 import { giftOfferCard, bindGiftOffer } from '../gift-offer.js';
 import { openShop } from '../shop.js';
 import { starShower, coinBurst, COIN, ring as fxRing, sunburst, floatText, celebrate } from '../fx.js';
@@ -213,7 +213,7 @@ export function renderPath(main) {
       const next = tr.chapters.flatMap(ch => ch.items).find(x => x.type === 'chest' && x.id !== id && !x.opened && !x.ready) || null;
       modal(`<div class="chest-modal${it.gold ? ' gold' : ''}">${chestSvg('open', 150)}${it.gift ? `<p class="chest-cheer">${cheer('chest')}</p>` : ''}<h2>${it.gold ? 'Золотой сундук открыт!' : 'Сундук открыт!'}</h2>${it.xp
         ? `<p>Внутри ${it.gold ? 'двойная корзина' : 'корзина'} яблок: <b>+${it.xp + bonus} XP</b> и <b class="coin-num">${COIN} +${coins}</b> монеток. Кирпи уже уплетает яблоки за обе щеки.</p>
-          ${gift ? `<div class="gift-new${gift.rare ? ' rare' : ''}">${giftIcon(gift.id, 96)}<div><span class="muted">${gift.rare ? 'Редкий подарок' : 'Подарок для Кирпи'}</span><b>${esc(gift.name)}</b><small class="muted">Собрано ${have} из ${collection.length}</small></div></div>`
+          ${gift ? `<div class="gift-new ${giftRarity(gift).id}">${giftIcon(gift.id, 96)}<div><span class="muted">Подарок для Кирпи</span>${rarityTag(gift)}<b>${esc(gift.name)}</b><small class="muted">Собрано ${have} из ${collection.length}</small></div></div>`
             : '<p class="muted">В сундуке — ещё горсть яблок.</p>'}`
         : '<p>Этот участок вы прошли с помощью отметки «Уже знаю». Чтобы получить награду из сундука, отработайте нужное для шага число слов в тренировках.</p>'}
         ${nextChestBar(next, true)}

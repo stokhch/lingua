@@ -36,7 +36,7 @@ export const PREMIUM_GIFTS = [
     </g>`,
   },
   {
-    id: 'aurora-mantle', name: 'Мантия северного сияния', slot: 'body', price: 350, premium: true, shopOnly: true, box: '22 106 136 67',
+    id: 'aurora-mantle', name: 'Мантия северного сияния', slot: 'body', price: 350, premium: true, rarity: 'legendary', shopOnly: true, box: '22 106 136 67',
     svg: `<g stroke-linecap="round" stroke-linejoin="round">
       <defs>
         <linearGradient id="winter-paint-aurora-cloth" x2="100%" y2="85%"><stop offset="0" stop-color="#163265"/><stop offset=".46" stop-color="#275685"/><stop offset=".76" stop-color="#483381"/><stop offset="1" stop-color="#271d54"/></linearGradient>
