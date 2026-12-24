@@ -22,19 +22,24 @@ export async function loadQuiz(lang, t, get = fetch) {
   } catch { delete files[file]; return null; }
 }
 
-// Ход ответов: ошибку можно исправить, но «с первого раза» считается только ответ без ошибок
-export function createQuiz(items) {
-  const state = items.map(() => ({ done: false, missed: false }));
+// Награда за текст: больше, если на все вопросы ответили верно с первого раза
+export const TEXT_XP = 10, PERFECT_TEXT_XP = 15;
+
+// Ход ответов: ошибку можно исправить, но «с первого раза» считается только ответ без ошибок.
+// missed — номера вопросов, где уже ошибались: если открыть текст заново, ошибка не забывается
+export function createQuiz(items, missed = new Set()) {
+  const state = items.map(() => ({ done: false }));
   return {
     answer(i, text) {
       const s = state[i];
       if (s.done) return true;
       const ok = text === items[i][1];
-      if (ok) s.done = true; else s.missed = true;
+      if (ok) s.done = true; else missed.add(i);
       return ok;
     },
     get complete() { return state.every(s => s.done); },
-    get first() { return state.filter(s => s.done && !s.missed).length; },
+    get first() { return state.filter((s, i) => s.done && !missed.has(i)).length; },
+    get xp() { return this.complete && this.first === this.total ? PERFECT_TEXT_XP : TEXT_XP; },
     total: items.length
   };
 }

@@ -60,6 +60,16 @@ test('Вопросы: ошибку можно исправить, но с пер
   assert.equal(q.first, 1);
 });
 
+test('Вопросы: 15 XP за все верные ответы с первого раза, иначе 10; ошибка помнится при новом открытии', () => {
+  const items = [['a?', 'да', 'нет', 'может'], ['b?', '1', '2', '3']];
+  const all = q => { q.answer(0, 'да'); q.answer(1, '1'); return q.xp; };
+  assert.equal(all(createQuiz(items)), 15);
+  const missed = new Set(), q = createQuiz(items, missed);
+  q.answer(0, 'нет');
+  assert.equal(all(q), 10);
+  assert.equal(all(createQuiz(items, missed)), 10);
+});
+
 test('«Сначала послушать»: не для песен и видео, не в тишине; длинные тексты — только с голосом в системе', () => {
   const env = { speech: true, systemVoice: true, quiet: false }, long = { body: 'x'.repeat(ONLINE_LISTEN_MAX + 1) };
   assert.equal(canListenFirst(long, env), true);
