@@ -70,9 +70,9 @@ label{display:grid;gap:6px;font-weight:700}
   transform-box:view-box;transform-origin:90px 96px;transform:translateY(-2px) scale(.93);
 }
 .mascot:has(> .wear[data-costume]) .kirpi-face-shape{cy:96px;rx:32.5px;ry:32.5px;stroke:#c79e76;stroke-width:1.45}
-/* В пиджаке Санты лицо остаётся широким, а снизу его ровно срезает меховой воротник, как на портрете в лавке */
-.mascot:has(> .wear[data-costume="santa-coat"]) > .kirpi-face{transform:translateY(-3px)}
-.mascot:has(> .wear[data-costume="santa-coat"]) .kirpi-face-shape{cy:106px;rx:41px;ry:38px}
+/* В пиджаке Санты лицо остаётся широким, а снизу его срезает меховой воротник, но подбородок виден, как на портрете в лавке */
+.mascot:has(> .wear[data-costume="santa-coat"]) > .kirpi-face{transform-origin:90px 90px;transform:translateY(-3px) scale(.9)}
+.mascot:has(> .wear[data-costume="santa-coat"]) .kirpi-face-shape{cy:109px;rx:45.5px;ry:43.5px}
 @keyframes bob{50%{transform:translateY(-6px)}}
 @media (prefers-reduced-motion:reduce){.mascot.happy{animation:none}*{transition:none!important}}
 .stat-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:560px}

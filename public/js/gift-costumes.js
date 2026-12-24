@@ -43,7 +43,7 @@ export const NEW_YEAR_GIFTS = [
       <path d="M59 116C44 118 31 126 23 139Q34 150 52 148C54 140 58 133 65 128Z" fill="url(#winter-paint-coat-velvet)" stroke="#5e0a1e" stroke-width="2"/>
       <path d="M121 116C136 118 149 126 157 139Q146 150 128 148C126 140 122 133 115 128Z" fill="url(#winter-paint-coat-velvet)" stroke="#5e0a1e" stroke-width="2"/>
       <path d="M33 132Q41 124 51 121M147 132Q139 124 129 121" fill="none" stroke="#ff7086" stroke-width="2.2" opacity=".55"/>
-      ${fluff('M90 128V158', 7.5)}
+      ${fluff('M90 134V158', 7.5)}
       ${fluff('M41 152Q64 161 90 161T139 152', 7.5)}
       <path d="M50 137.500Q90 147 130 137.500V146Q90 155.5 50 146Z" fill="#33211f" stroke="#1d1113" stroke-width="1.4"/>
       <path d="M53 139.800Q90 148.5 127 139.8" fill="none" stroke="#7a5a50" stroke-width=".9"/>
@@ -57,7 +57,7 @@ export const NEW_YEAR_GIFTS = [
         <circle cx="51" cy="143" r="8"/><circle cx="129" cy="143" r="8"/>
         <ellipse cx="68" cy="161.5" rx="11.5" ry="7.5"/><ellipse cx="112" cy="161.5" rx="11.5" ry="7.5"/>
       </g>
-      ${fluff('M50 112Q68 122 90 123.5Q112 122 130 112', 11)}
+      ${fluff('M50 114Q66 127 90 130.5Q114 127 130 114', 10)}
     </g>`,
   },
   {
