@@ -33,6 +33,11 @@ test('Градиенты наряда работают в нескольких �
   assert.equal(new Set(ids).size, ids.length);
 });
 
+test('Градиенты вещей, которые носят вместе, не перебивают друг друга', () => {
+  const ids = Array.from(wearSvg(['santa-hat', 'santa-coat', 'north-star-brooch']).matchAll(/Gradient id="([^"]+)"/g), match => match[1]);
+  assert.equal(new Set(ids).size, ids.length);
+});
+
 test('В сундуке лежит ещё не полученный подарок; в золотом — редкий; выбор стабилен', () => {
   const a = pickGift({}, 'c:en:A1:w:core.0', false);
   assert.equal(a.rare, undefined);
