@@ -12,7 +12,7 @@ import { KINDS, SHELVES, youtubeId } from '../materials.js';
 import { openMaterialEditor, deleteMaterial } from './materials.js';
 import { allTexts, sightTexts, getLv, levelChips, bindLevelChips } from './library.js';
 import { textArt } from '../text-art.js';
-import { loadQuiz } from '../text-quiz.js';
+import { loadQuiz, TEXT_XP } from '../text-quiz.js';
 import { listenFirstHtml, bindListenFirst, bindQuiz } from './text-quiz.js';
 import { LANDMARK_PHOTOS } from '../data/landmark-photos.js';
 import { landmarkPhotoCredit } from '../landmark-photo-credit.js';
@@ -84,7 +84,7 @@ export function renderReader(main, id) {
       <div class="body" id="body"${dirAttr()}>${tokenized}</div>
       </div>
       <section class="text-quiz" id="quiz" hidden></section>
-      <div class="done-row">${store.state.readTexts[t.id] ? readRow : '<button class="btn big" id="done">Я прочитал(а) текст · +10 XP</button>'}</div>
+      <div class="done-row">${store.state.readTexts[t.id] ? readRow : `<button class="btn big" id="done">Я прочитал(а) текст · +${TEXT_XP} XP</button>`}</div>
     </article>
   </section>`;
   if (photo) {
@@ -180,14 +180,15 @@ export function renderReader(main, id) {
   $('#del-mat') && ($('#del-mat').onclick = () => deleteMaterial(t.id, () => { location.hash = 'texts'; }));
   const outside = e => { if (pop && !e.composedPath().includes(pop) && !e.target.closest('.tk')) closePop(); };
   document.addEventListener('click', outside);
+  let quiz = null;
   $('#done') && ($('#done').onclick = () => {
-    store.state.readTexts[t.id] = Date.now(); G.addXp(10, 'текст прочитан');
+    store.state.readTexts[t.id] = Date.now(); G.addXp(quiz?.xp ?? TEXT_XP, 'текст прочитан');
     $('.done-row').innerHTML = readRow;
     offerKnown($('.done-row'), t, looked, paint, terms);
   });
   const listening = bindListenFirst(main, t, closePop);
   let left = false;
-  loadQuiz(L().id, t).then(items => { if (!left && items) bindQuiz(main, items, listening); });
+  loadQuiz(L().id, t).then(items => { if (!left && items) quiz = bindQuiz(main, items, listening, `${L().id}:${t.id}`); });
   return () => { left = true; closePop(); if (listening.used) hush(); document.removeEventListener('click', outside); };
 }
 

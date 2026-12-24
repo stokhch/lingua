@@ -68,10 +68,10 @@ test('Шесть подарков Тропы выдаются сундуками
 
 test('«Новый год»: цены и даты отдельной полки лавки', () => {
   assert.deepEqual(shopShelves({}, start).newYear.map(g => [g.id, giftPrice(g)]), [
-    ['santa-hat', 50], ['snow-maiden', 60], ['holiday-elf', 70], ['holiday-tree', 100],
+    ['santa-hat', 50], ['santa-coat', 60], ['snow-maiden', 60], ['holiday-elf', 70], ['holiday-tree', 100],
   ]);
   assert.equal(shopShelves({}, start - 1).newYear.length, 0);
-  assert.equal(shopShelves({}, end - 1).newYear.length, 4);
+  assert.equal(shopShelves({}, end - 1).newYear.length, 5);
   assert.equal(shopShelves({}, end).newYear.length, 0);
   assert.equal(shopShelves({}, Date.parse('2026-12-10T12:00:00+03:00')).later.some(g => g.id === 'kirpi-bookworm'), true);
 });

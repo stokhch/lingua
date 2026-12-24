@@ -1547,6 +1547,10 @@ a.avatar.av-link{display:inline-grid;flex:none;padding:0;margin:0 2px;width:auto
   background:url("../img/kirpi-winter-portraits.webp") var(--look-position)/200% 200% no-repeat;
 }
 .shop-outfit[data-look="santa-hat"]{--look-position:0 0;--look-bg:light-dark(#ffe3eb,#662842)}
+/* У пиджака нет портрета в общем файле: Кирпи в нём рисуется в SVG, без лишней загрузки */
+.shop-outfit[data-look="santa-coat"]{--look-bg:radial-gradient(circle at 50% 40%,light-dark(#fff3f5,#7d3a55),light-dark(#ffcfda,#4a1c33))}
+.shop-outfit[data-look="santa-coat"]::after{content:none}
+.shop-outfit[data-look="santa-coat"] .mascot{width:88%}
 .shop-outfit[data-look="snow-maiden"]{--look-position:100% 0;--look-bg:light-dark(#daf2ff,#234672)}
 .shop-outfit[data-look="holiday-elf"]{--look-position:0 100%;--look-bg:light-dark(#fff1c8,#5a4628)}
 .shop-outfit[data-look="holiday-tree"]{--look-position:100% 100%;--look-bg:light-dark(#d7f6de,#1e5848)}

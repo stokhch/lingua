@@ -22,6 +22,32 @@ export const NEW_YEAR_GIFTS = [
     </g>`,
   },
   {
+    id: 'santa-coat', name: 'Пиджак Санты', slot: 'body', price: 60, newYear: true, box: '24 104 132 70',
+    svg: `<g stroke-linecap="round" stroke-linejoin="round">
+      <defs>
+        <linearGradient id="winter-paint-velvet" x1="0%" y1="0%" x2="95%" y2="100%"><stop offset="0" stop-color="#ff7b96"/><stop offset=".52" stop-color="#dd3157"/><stop offset="1" stop-color="#8e1844"/></linearGradient>
+        <linearGradient id="winter-paint-sleeve" x1="0%" y1="0%" x2="60%" y2="100%"><stop offset="0" stop-color="#f4567a"/><stop offset="1" stop-color="#a81d48"/></linearGradient>
+        <linearGradient id="winter-paint-frost" x1="0%" y1="0%" x2="25%" y2="100%"><stop offset="0" stop-color="#fffdf9"/><stop offset=".52" stop-color="#fff1de"/><stop offset="1" stop-color="#dfc6cb"/></linearGradient>
+        <linearGradient id="winter-paint-gold" x1="0%" y1="0%" x2="95%" y2="100%"><stop offset="0" stop-color="#fff2a1"/><stop offset=".52" stop-color="#f8bf5a"/><stop offset="1" stop-color="#ae602b"/></linearGradient>
+      </defs>
+      <path d="M57 160q0-6 11-6t13 6v5q0 3-3 3H58q-4 0-4-3 0-3 3-5ZM123 160q0-6-11-6t-13 6v5q0 3 3 3h20q4 0 4-3 0-3-3-5Z" fill="#3a2b38" stroke="#21161f" stroke-width="1.8"/>
+      <path d="M64 117C51 123 46 138 44 154Q90 168 136 154C134 138 129 123 116 117Q90 134 64 117Z" fill="url(#winter-paint-velvet)" stroke="#781739" stroke-width="2.4"/>
+      <path d="M61 124C54 131 51 141 49 151L57 153C58 143 61 133 67 126Z" fill="#ff8ba0" opacity=".6"/>
+      <path d="M43 151Q90 166 137 151Q141 151 141 155T137 161Q90 174 43 161Q39 159 39 155T43 151Z" fill="url(#winter-paint-frost)" stroke="#781739" stroke-width="1.9"/>
+      <path d="M85 128H95V160Q90 161 85 160Z" fill="url(#winter-paint-frost)" stroke="#c99aa2" stroke-width="1.3"/>
+      <path d="M47 141Q90 154 133 141L135 148Q90 161 45 148Z" fill="#3a2b38" stroke="#21161f" stroke-width="1.6"/>
+      <rect x="81.5" y="144.5" width="17" height="12.5" rx="2.5" fill="url(#winter-paint-gold)" stroke="#9b5728" stroke-width="1.6"/>
+      <rect x="86" y="148.5" width="8" height="4.5" rx="1" fill="#3a2b38"/>
+      <path d="M58 119C45 122 36 132 32 143L46 150C49 142 55 135 63 130Z" fill="url(#winter-paint-sleeve)" stroke="#781739" stroke-width="2.2"/>
+      <path d="M122 119C135 122 144 132 148 143L134 150C131 142 125 135 117 130Z" fill="url(#winter-paint-sleeve)" stroke="#781739" stroke-width="2.2"/>
+      <circle cx="37" cy="152" r="6.5" fill="#3a2b38" stroke="#21161f" stroke-width="1.6"/><circle cx="143" cy="152" r="6.5" fill="#3a2b38" stroke="#21161f" stroke-width="1.6"/>
+      <path d="M32 140L48 147Q50 149 49 151T45 153L30 146Q28 145 29 142T32 140ZM148 140L132 147Q130 149 131 151T135 153L150 146Q152 145 151 142T148 140Z" fill="url(#winter-paint-frost)" stroke="#781739" stroke-width="1.7"/>
+      <path d="M60 114Q64 111 68 115Q90 132 112 115Q116 111 120 114Q125 119 120 124Q90 148 60 124Q55 119 60 114Z" fill="url(#winter-paint-frost)" stroke="#781739" stroke-width="1.9"/>
+      <path d="M64 119Q90 139 116 119" fill="none" stroke="#efc3b0" stroke-width="1.8" stroke-dasharray="3 4"/>
+      <path d="M50 159Q90 169 130 159" fill="none" stroke="#efc3b0" stroke-width="1.6" stroke-dasharray="3 4"/>
+    </g>`,
+  },
+  {
     id: 'snow-maiden', name: 'Костюм Снегурочки', slot: 'body', covers: ['head'], price: 60, newYear: true, box: '29 9 122 161',
     svg: `<g stroke-linecap="round" stroke-linejoin="round">
       <defs>
