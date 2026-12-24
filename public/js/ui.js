@@ -77,7 +77,7 @@ export function mascot(mood = 'calm', size = 160, { outfit = wear, showProp = tr
     : mood === 'eating' ? `<ellipse class="chew" cx="90" cy="110" rx="7" ry="4" fill="${INK}"/><ellipse cx="64" cy="104" rx="10" ry="7" fill="#ffb3a1" opacity=".85"/><ellipse cx="116" cy="104" rx="10" ry="7" fill="#ffb3a1" opacity=".85"/>`
     : mood === 'hungry' ? `<ellipse cx="90" cy="111" rx="5" ry="6" fill="${INK}"/><ellipse cx="90" cy="114" rx="3" ry="2.2" fill="#ff8a7a"/>`
     : mood === 'sad' ? `<path d="M83 113q7-6 14 0" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/>`
-    : `<g transform="translate(90 106.5)"><path d="M-10.5-1Q0 7 10.5-1Q7 10 0 10Q-7 10-10.5-1Z" fill="#4a1519" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/><path d="M-5.6 7.2Q0 3.6 5.6 7.2Q3.2 9.4 0 9.4Q-3.2 9.4-5.6 7.2Z" fill="#e06a6c"/></g>`;
+    : `<g transform="translate(90 106.5)"><path d="M-9-.5Q0 5.5 9-.5Q5.8 7 0 7Q-5.8 7-9-.5Z" fill="#4a1519" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/><path d="M-4 5.6Q0 3.4 4 5.6Q2.2 6.6 0 6.6Q-2.2 6.6-4 5.6Z" fill="#e06a6c"/></g>`;
   // что Кирпи держит в лапках: книгу, пустую миску или яблоко
   const prop = mood === 'hungry' || mood === 'sad'
     ? `<g class="bowl"><path d="M112 124h44q-2 18-22 18t-22-18z" fill="#c98a4b" stroke="#7a4a2a" stroke-width="2.5" stroke-linejoin="round"/><path d="M114 124h40" stroke="#7a4a2a" stroke-width="2.5" stroke-linecap="round"/><path d="M120 131q14 6 28 0" stroke="#e3ad73" stroke-width="2" fill="none" stroke-linecap="round"/></g>`
