@@ -52,10 +52,10 @@ export const NEW_YEAR_GIFTS = [
         <linearGradient id="winter-paint-coat-gold" x1="0%" y1="0%" x2="95%" y2="100%"><stop offset="0" stop-color="#fff2a1"/><stop offset=".52" stop-color="#f8bf3a"/><stop offset="1" stop-color="#b06a1c"/></linearGradient>
         <radialGradient id="winter-paint-coat-paw" cx="40%" cy="32%" r="75%"><stop offset="0" stop-color="#8a5130"/><stop offset="1" stop-color="#4e2a18"/></radialGradient>
       </defs>
-      <path d="M62 117C52 124 46 138 41 152Q90 170 139 152C134 138 128 124 118 117Q90 136 62 117Z" fill="url(#winter-paint-coat-velvet)" stroke="#5e0a1e" stroke-width="2"/>
+      <path d="M62 123C53 127 46 138 41 152Q90 170 139 152C134 138 128 124 118 123Q90 136 62 123Z" fill="url(#winter-paint-coat-velvet)" stroke="#5e0a1e" stroke-width="2"/>
       <path d="M61 134Q58 142 57 151M119 134Q122 142 123 151M75 148L73 157M105 148L107 157" fill="none" stroke="#7c0a24" stroke-width="1.8" opacity=".7"/>
-      <path d="M59 116C44 118 31 126 23 139Q34 150 52 148C54 140 58 133 65 128Z" fill="url(#winter-paint-coat-velvet)" stroke="#5e0a1e" stroke-width="2"/>
-      <path d="M121 116C136 118 149 126 157 139Q146 150 128 148C126 140 122 133 115 128Z" fill="url(#winter-paint-coat-velvet)" stroke="#5e0a1e" stroke-width="2"/>
+      <path d="M56 120C43 121 31 126 23 139Q34 150 52 148C54 140 58 133 65 128Z" fill="url(#winter-paint-coat-velvet)" stroke="#5e0a1e" stroke-width="2"/>
+      <path d="M124 120C137 121 149 126 157 139Q146 150 128 148C126 140 122 133 115 128Z" fill="url(#winter-paint-coat-velvet)" stroke="#5e0a1e" stroke-width="2"/>
       <path d="M33 132Q41 124 51 121M147 132Q139 124 129 121" fill="none" stroke="#ff7086" stroke-width="2.2" opacity=".55"/>
       ${fluff('M90 134V158', 7.5)}
       ${fluff('M41 152Q64 161 90 161T139 152', 7.5)}
@@ -63,7 +63,7 @@ export const NEW_YEAR_GIFTS = [
       <path d="M53 139.8Q90 148.5 127 139.8" fill="none" stroke="#7a5a50" stroke-width=".9"/>
       <rect x="81" y="140.5" width="18" height="13.5" rx="2" fill="url(#winter-paint-coat-gold)" stroke="#8a4f14" stroke-width="1.4"/>
       <rect x="85" y="144" width="10" height="6.5" rx="1" fill="#33211f" stroke="#8a4f14" stroke-width=".8"/>
-      <path d="M52 113L34 127L55 126L62 140L83 127ZM128 113L146 127L125 126L118 140L97 127Z" fill="url(#winter-paint-coat-lapel)" stroke="#5e0a1e" stroke-width="1.8"/>
+      <path d="M50 118L34 127L55 126L62 140L83 130ZM130 118L146 127L125 126L118 140L97 130Z" fill="url(#winter-paint-coat-lapel)" stroke="#5e0a1e" stroke-width="1.8"/>
       <path d="M41 125.2L57.2 124L63.8 137L79 128.5M139 125.2L122.8 124L116.2 137L101 128.5" fill="none" stroke="#f0828c" stroke-width="1" stroke-dasharray="1.6 2"/>
       ${fluff('M23.5 139Q33 147 49 147.5', 7)}
       ${fluff('M156.5 139Q147 147 131 147.5', 7)}
@@ -71,7 +71,7 @@ export const NEW_YEAR_GIFTS = [
         <circle cx="51" cy="143" r="8"/><circle cx="129" cy="143" r="8"/>
         <ellipse cx="68" cy="161.5" rx="11.5" ry="7.5"/><ellipse cx="112" cy="161.5" rx="11.5" ry="7.5"/>
       </g>
-      ${fluff('M50 114Q66 127 90 130.5Q114 127 130 114', 10)}
+      ${fluff('M51 118Q68 129 90 130.5Q112 129 129 118', 10)}
     </g>`,
   },
   {
@@ -115,17 +115,17 @@ export const NEW_YEAR_GIFTS = [
         <linearGradient id="winter-paint-gold" x1="0%" y1="0%" x2="95%" y2="100%"><stop offset="0" stop-color="#fff2a1"/><stop offset=".52" stop-color="#f8bf3a"/><stop offset="1" stop-color="#b06a1c"/></linearGradient>
         <radialGradient id="winter-paint-paw" cx="40%" cy="32%" r="75%"><stop offset="0" stop-color="#8a5130"/><stop offset="1" stop-color="#4e2a18"/></radialGradient>
       </defs>
-      <path d="M62 117C52 124 46 136 39 148Q56 158 76 164L90 152L104 164Q124 158 141 148C134 136 128 124 118 117Q90 136 62 117Z" fill="url(#winter-paint-pine)" stroke="#053322" stroke-width="2"/>
+      <path d="M62 123C53 127 46 136 39 148Q56 158 76 164L90 152L104 164Q124 158 141 148C134 136 128 124 118 123Q90 136 62 123Z" fill="url(#winter-paint-pine)" stroke="#053322" stroke-width="2"/>
       <path d="M60 134Q57 142 56 149M120 134Q123 142 124 149" fill="none" stroke="#053322" stroke-width="1.8" opacity=".6"/>
       <path d="M42 147.5Q58 156 75.5 161.5L90 149.5L104.5 161.5Q122 156 138 147.5" fill="none" stroke="#f0be45" stroke-width="2"/>
-      <path d="M59 116C44 118 31 126 22 140Q35 150 52 148C54 140 58 133 65 128Z" fill="url(#winter-paint-pine)" stroke="#053322" stroke-width="2"/>
-      <path d="M121 116C136 118 149 126 158 140Q145 150 128 148C126 140 122 133 115 128Z" fill="url(#winter-paint-pine)" stroke="#053322" stroke-width="2"/>
+      <path d="M56 120C43 121 31 126 22 140Q35 150 52 148C54 140 58 133 65 128Z" fill="url(#winter-paint-pine)" stroke="#053322" stroke-width="2"/>
+      <path d="M124 120C137 121 149 126 158 140Q145 150 128 148C126 140 122 133 115 128Z" fill="url(#winter-paint-pine)" stroke="#053322" stroke-width="2"/>
       <path d="M25 139.5Q37 147 51 145.5M155 139.5Q143 147 129 145.5" fill="none" stroke="#f0be45" stroke-width="2"/>
       <path d="M50 137.5Q90 147 130 137.5V146Q90 155.5 50 146Z" fill="#33211f" stroke="#1d1113" stroke-width="1.4"/>
       <path d="M53 139.8Q90 148.5 127 139.8" fill="none" stroke="#7a5a50" stroke-width=".9"/>
       <rect x="81" y="140.5" width="18" height="13.5" rx="2" fill="url(#winter-paint-gold)" stroke="#8a4f14" stroke-width="1.4"/>
       <rect x="85" y="144" width="10" height="6.5" rx="1" fill="#33211f" stroke="#8a4f14" stroke-width=".8"/>
-      <path d="M50 109Q66 122 90 126Q114 122 130 109L149 125L126 124.5L119 141.5L98 131.5L90 141L82 131.5L61 141.5L54 124.5L31 125Z" fill="url(#winter-paint-ribbon)" stroke="#6d0b22" stroke-width="1.8"/>
+      <path d="M50 113Q68 124.5 90 126Q112 124.5 130 113L149 125L126 124.5L119 141.5L98 131.5L90 141L82 131.5L61 141.5L54 124.5L31 125Z" fill="url(#winter-paint-ribbon)" stroke="#6d0b22" stroke-width="1.8"/>
       <path d="M35 123.2L55.5 122.7L62.3 138.7L82.5 129.2L90 138L97.5 129.2L117.7 138.7L124.5 122.7L145 123.2" fill="none" stroke="#f0be45" stroke-width="1.3"/>
       <g fill="url(#winter-paint-paw)" stroke="#3a1f12" stroke-width="1.3">
         <circle cx="51" cy="143" r="8"/><circle cx="129" cy="143" r="8"/>
