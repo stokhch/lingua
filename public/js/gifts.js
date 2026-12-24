@@ -130,7 +130,7 @@ const LAYERS = ['body', 'neck', 'face', 'head'];
 export const wearSvg = worn => wornIds(worn).map(giftById)
   .sort((a, b) => LAYERS.indexOf(a.slot) - LAYERS.indexOf(b.slot)).map(wearLayer).join('');
 function wearLayer(gift) {
-  const costume = gift.slot === 'body' ? ' data-costume' : '';
+  const costume = gift.slot === 'body' ? ` data-costume="${gift.id}"` : '';
   // Посадку поправляем только на Кирпи: значок подарка использует собственную рамку.
   const offset = gift.wearOffsetY ? ` transform="translate(0 ${gift.wearOffsetY})"` : '';
   return `<g class="wear"${costume}${offset}>${gift.svg}</g>`;

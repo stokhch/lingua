@@ -4,12 +4,20 @@ const snowflake = (x, y, scale = 1) =>
     ${[0, 60, 120].map(angle => `<path transform="rotate(${angle})" d="M0-10V10M-2.4-7L0-4.6L2.4-7M-2.4 7L0 4.6L2.4 7"/>`).join('')}
   </g>`;
 
+// Пушистая опушка вдоль линии: круглые точки пунктира дают мягкий волнистый край.
+const fluff = (d, width) => `<g fill="none">
+    <path d="${d}" stroke="#8a5a62" stroke-width="${width + 1.8}" stroke-dasharray=".1 3.6"/>
+    <path d="${d}" stroke="#fff3e4" stroke-width="${width}" stroke-dasharray=".1 3.6"/>
+    <path d="${d}" stroke="#fff3e4" stroke-width="${width - 2}"/>
+    <path d="${d}" stroke="#e2c9bd" stroke-width="${width * .7}" stroke-dasharray=".5 3.1 .3 4.3" stroke-linecap="butt" opacity=".75"/>
+  </g>`;
+
 export const NEW_YEAR_GIFTS = [
   {
     id: 'santa-hat', name: 'Шапка Деда Мороза', slot: 'head', wearOffsetY: 6, price: 50, newYear: true, box: '43 6 115 69',
     svg: `<g stroke-linecap="round" stroke-linejoin="round">
       <defs>
-        <linearGradient id="winter-paint-velvet" x1="0%" y1="0%" x2="95%" y2="100%"><stop offset="0" stop-color="#ff7b96"/><stop offset=".52" stop-color="#dd3157"/><stop offset="1" stop-color="#8e1844"/></linearGradient>
+        <linearGradient id="winter-paint-velvet" x1="0%" y1="0%" x2="95%" y2="100%"><stop offset="0" stop-color="#ee4a63"/><stop offset=".52" stop-color="#c61a39"/><stop offset="1" stop-color="#7c0a24"/></linearGradient>
         <linearGradient id="winter-paint-frost" x1="0%" y1="0%" x2="95%" y2="100%"><stop offset="0" stop-color="#fffdf9"/><stop offset=".52" stop-color="#fff1de"/><stop offset="1" stop-color="#dfc6cb"/></linearGradient>
       </defs>
       <path d="M49 61C53 45 63 18 85 12C111 4 141 17 148 34L142 41C131 34 119 27 109 33C118 38 124 48 129 62Z" fill="url(#winter-paint-velvet)" stroke="#781739" stroke-width="2.4"/>
@@ -22,29 +30,34 @@ export const NEW_YEAR_GIFTS = [
     </g>`,
   },
   {
-    id: 'santa-coat', name: 'Пиджак Санты', slot: 'body', price: 60, newYear: true, box: '24 104 132 70',
+    id: 'santa-coat', name: 'Пиджак Санты', slot: 'body', price: 60, newYear: true, box: '16 100 148 72',
     svg: `<g stroke-linecap="round" stroke-linejoin="round">
       <defs>
-        <linearGradient id="winter-paint-velvet" x1="0%" y1="0%" x2="95%" y2="100%"><stop offset="0" stop-color="#ff7b96"/><stop offset=".52" stop-color="#dd3157"/><stop offset="1" stop-color="#8e1844"/></linearGradient>
-        <linearGradient id="winter-paint-sleeve" x1="0%" y1="0%" x2="60%" y2="100%"><stop offset="0" stop-color="#f4567a"/><stop offset="1" stop-color="#a81d48"/></linearGradient>
-        <linearGradient id="winter-paint-frost" x1="0%" y1="0%" x2="25%" y2="100%"><stop offset="0" stop-color="#fffdf9"/><stop offset=".52" stop-color="#fff1de"/><stop offset="1" stop-color="#dfc6cb"/></linearGradient>
-        <linearGradient id="winter-paint-gold" x1="0%" y1="0%" x2="95%" y2="100%"><stop offset="0" stop-color="#fff2a1"/><stop offset=".52" stop-color="#f8bf5a"/><stop offset="1" stop-color="#ae602b"/></linearGradient>
+        <linearGradient id="winter-paint-coat-velvet" x1="0%" y1="0%" x2="40%" y2="100%"><stop offset="0" stop-color="#e0304c"/><stop offset=".5" stop-color="#c01432"/><stop offset="1" stop-color="#7c0a24"/></linearGradient>
+        <linearGradient id="winter-paint-coat-lapel" x1="0%" y1="0%" x2="20%" y2="100%"><stop offset="0" stop-color="#a80f2c"/><stop offset="1" stop-color="#cf1f3e"/></linearGradient>
+        <linearGradient id="winter-paint-coat-gold" x1="0%" y1="0%" x2="95%" y2="100%"><stop offset="0" stop-color="#fff2a1"/><stop offset=".52" stop-color="#f8bf3a"/><stop offset="1" stop-color="#b06a1c"/></linearGradient>
+        <radialGradient id="winter-paint-coat-paw" cx="40%" cy="32%" r="75%"><stop offset="0" stop-color="#8a5130"/><stop offset="1" stop-color="#4e2a18"/></radialGradient>
       </defs>
-      <path d="M57 160q0-6 11-6t13 6v5q0 3-3 3H58q-4 0-4-3 0-3 3-5ZM123 160q0-6-11-6t-13 6v5q0 3 3 3h20q4 0 4-3 0-3-3-5Z" fill="#3a2b38" stroke="#21161f" stroke-width="1.8"/>
-      <path d="M64 117C51 123 46 138 44 154Q90 168 136 154C134 138 129 123 116 117Q90 134 64 117Z" fill="url(#winter-paint-velvet)" stroke="#781739" stroke-width="2.4"/>
-      <path d="M61 124C54 131 51 141 49 151L57 153C58 143 61 133 67 126Z" fill="#ff8ba0" opacity=".6"/>
-      <path d="M43 151Q90 166 137 151Q141 151 141 155T137 161Q90 174 43 161Q39 159 39 155T43 151Z" fill="url(#winter-paint-frost)" stroke="#781739" stroke-width="1.9"/>
-      <path d="M85 128H95V160Q90 161 85 160Z" fill="url(#winter-paint-frost)" stroke="#c99aa2" stroke-width="1.3"/>
-      <path d="M47 141Q90 154 133 141L135 148Q90 161 45 148Z" fill="#3a2b38" stroke="#21161f" stroke-width="1.6"/>
-      <rect x="81.5" y="144.5" width="17" height="12.5" rx="2.5" fill="url(#winter-paint-gold)" stroke="#9b5728" stroke-width="1.6"/>
-      <rect x="86" y="148.5" width="8" height="4.5" rx="1" fill="#3a2b38"/>
-      <path d="M58 119C45 122 36 132 32 143L46 150C49 142 55 135 63 130Z" fill="url(#winter-paint-sleeve)" stroke="#781739" stroke-width="2.2"/>
-      <path d="M122 119C135 122 144 132 148 143L134 150C131 142 125 135 117 130Z" fill="url(#winter-paint-sleeve)" stroke="#781739" stroke-width="2.2"/>
-      <circle cx="37" cy="152" r="6.5" fill="#3a2b38" stroke="#21161f" stroke-width="1.6"/><circle cx="143" cy="152" r="6.5" fill="#3a2b38" stroke="#21161f" stroke-width="1.6"/>
-      <path d="M32 140L48 147Q50 149 49 151T45 153L30 146Q28 145 29 142T32 140ZM148 140L132 147Q130 149 131 151T135 153L150 146Q152 145 151 142T148 140Z" fill="url(#winter-paint-frost)" stroke="#781739" stroke-width="1.7"/>
-      <path d="M60 114Q64 111 68 115Q90 132 112 115Q116 111 120 114Q125 119 120 124Q90 148 60 124Q55 119 60 114Z" fill="url(#winter-paint-frost)" stroke="#781739" stroke-width="1.9"/>
-      <path d="M64 119Q90 139 116 119" fill="none" stroke="#efc3b0" stroke-width="1.8" stroke-dasharray="3 4"/>
-      <path d="M50 159Q90 169 130 159" fill="none" stroke="#efc3b0" stroke-width="1.6" stroke-dasharray="3 4"/>
+      <path d="M62 117C52 124 46 138 41 152Q90 170 139 152C134 138 128 124 118 117Q90 136 62 117Z" fill="url(#winter-paint-coat-velvet)" stroke="#5e0a1e" stroke-width="2"/>
+      <path d="M61 134Q58 142 57 151M119 134Q122 142 123 151M75 148L73 157M105 148L107 157" fill="none" stroke="#7c0a24" stroke-width="1.8" opacity=".7"/>
+      <path d="M59 116C44 118 31 126 23 139Q34 150 52 148C54 140 58 133 65 128Z" fill="url(#winter-paint-coat-velvet)" stroke="#5e0a1e" stroke-width="2"/>
+      <path d="M121 116C136 118 149 126 157 139Q146 150 128 148C126 140 122 133 115 128Z" fill="url(#winter-paint-coat-velvet)" stroke="#5e0a1e" stroke-width="2"/>
+      <path d="M33 132Q41 124 51 121M147 132Q139 124 129 121" fill="none" stroke="#ff7086" stroke-width="2.2" opacity=".55"/>
+      ${fluff('M90 128V158', 7.5)}
+      ${fluff('M41 152Q64 161 90 161T139 152', 7.5)}
+      <path d="M50 137.500Q90 147 130 137.500V146Q90 155.5 50 146Z" fill="#33211f" stroke="#1d1113" stroke-width="1.4"/>
+      <path d="M53 139.800Q90 148.5 127 139.8" fill="none" stroke="#7a5a50" stroke-width=".9"/>
+      <rect x="81" y="140.5" width="18" height="13.5" rx="2" fill="url(#winter-paint-coat-gold)" stroke="#8a4f14" stroke-width="1.4"/>
+      <rect x="85" y="144" width="10" height="6.5" rx="1" fill="#33211f" stroke="#8a4f14" stroke-width=".8"/>
+      <path d="M52 113L34 127L55 126L62 140L83 127ZM128 113L146 127L125 126L118 140L97 127Z" fill="url(#winter-paint-coat-lapel)" stroke="#5e0a1e" stroke-width="1.8"/>
+      <path d="M41 125.200L57.2 124L63.8 137L79 128.500M139 125.200L122.8 124L116.2 137L101 128.5" fill="none" stroke="#f0828c" stroke-width="1" stroke-dasharray="1.6 2"/>
+      ${fluff('M23.5 139Q33 147 49 147.5', 7)}
+      ${fluff('M156.5 139Q147 147 131 147.5', 7)}
+      <g fill="url(#winter-paint-coat-paw)" stroke="#3a1f12" stroke-width="1.3">
+        <circle cx="51" cy="143" r="8"/><circle cx="129" cy="143" r="8"/>
+        <ellipse cx="68" cy="161.5" rx="11.5" ry="7.5"/><ellipse cx="112" cy="161.5" rx="11.5" ry="7.5"/>
+      </g>
+      ${fluff('M50 112Q68 122 90 123.5Q112 122 130 112', 11)}
     </g>`,
   },
   {
