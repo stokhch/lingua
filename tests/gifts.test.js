@@ -75,6 +75,7 @@ test('Кирпи носит вещи с разных мест вместе, а �
   const dress = (...ids) => ids.reduce(putOn, null);
   assert.deepEqual(dress('beanie', 'glasses', 'scarf', 'aurora-mantle'), ['beanie', 'glasses', 'scarf', 'aurora-mantle']);
   assert.deepEqual(dress('beanie', 'glasses', 'crown'), ['glasses', 'crown'], 'одна вещь на голове');
+  assert.deepEqual(dress('santa-hat', 'glasses', 'medal', 'santa-coat'), ['santa-hat', 'glasses', 'medal', 'santa-coat'], 'пиджак Санты носят с его шапкой');
   // наряд снимает то, что закрывает, и наоборот
   assert.deepEqual(dress('beanie', 'glasses', 'scarf', 'holiday-tree'), ['glasses', 'holiday-tree']);
   assert.deepEqual(dress('snow-maiden', 'beads', 'crown'), ['beads', 'crown']);
