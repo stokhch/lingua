@@ -171,7 +171,7 @@ function trainerPim(el) {
     react(ok) {
       combo = ok ? combo + 1 : 0;
       if (ok) set('happy', combo >= 3 && combo % 3 === 0 ? 'jump big' : 'jump', cheer(combo >= 3 && combo % 3 === 0 ? 'combo' : 'right'));
-      else set('sad', 'oops', cheer('miss'));
+      else set('calm', 'oops', cheer('miss')); // подбадривает улыбкой: грустный Кирпи — только когда голоден
     },
     idle() { set('calm', '', ''); }
   };
