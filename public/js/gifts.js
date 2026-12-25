@@ -169,17 +169,19 @@ export function giftOffer(s = {}) {
   return pool[hash(Object.keys(owned).length + ':' + coins) % pool.length];
 }
 
+// Новогодняя коллекция — всегда отдельно: и то, что продаётся, и уже купленное (после праздника — только купленное).
 // Лавка Кирпи: полки «можно купить сейчас» (дешёвые первыми), «копим», «мои», «редкие» (только из золотых сундуков)
 export function shopShelves(s = {}, now = Date.now()) {
   const coins = s.coins || 0, owned = s.gifts || {};
   const forSale = GIFTS.filter(g => !owned[g.id] && !g.newYear && giftPrice(g) !== null).sort((a, b) => giftPrice(a) - giftPrice(b));
   return {
     coins,
-    newYear: newYearOpen(now) ? NEW_YEAR_GIFTS.filter(g => !owned[g.id]) : [],
+    newYearOpen: newYearOpen(now),
+    newYear: NEW_YEAR_GIFTS.filter(g => owned[g.id] || newYearOpen(now)),
     premium: forSale.filter(g => g.premium),
     now: forSale.filter(g => !g.premium && giftPrice(g) <= coins),
     later: forSale.filter(g => !g.premium && giftPrice(g) > coins),
-    mine: GIFTS.filter(g => owned[g.id]),
+    mine: GIFTS.filter(g => owned[g.id] && !g.newYear),
     chest: TRAIL_TREASURES.filter(g => !g.rare && !owned[g.id]),
     rare: GIFTS.filter(g => g.rare && !owned[g.id])
   };

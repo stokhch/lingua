@@ -89,8 +89,9 @@ test('Новогодняя покупка списывает монеты оди
 
   const restored = JSON.parse(JSON.stringify(state));
   const shelves = shopShelves(restored, end);
-  assert.deepEqual(shelves.newYear, []);
-  assert.deepEqual(shelves.mine.map(g => g.id), ['holiday-tree']);
+  assert.deepEqual(shelves.newYear.map(g => g.id), ['holiday-tree'], 'купленное остаётся в новогоднем разделе');
+  assert.deepEqual(shelves.mine, [], 'и не смешивается с остальными подарками');
+  assert.equal(shopShelves(restored, end - 1).newYear.length, 5, 'в праздник видны и купленные, и остальные');
   assert.ok(wearSvg(restored.kirpiWear));
   assert.deepEqual(giftCollection(restored.gifts, end).filter(g => g.newYear).map(g => g.id), ['holiday-tree']);
 });
