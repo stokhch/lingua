@@ -70,9 +70,9 @@ label{display:grid;gap:6px;font-weight:700}
   transform-box:view-box;transform-origin:90px 96px;transform:translateY(-2px) scale(.93);
 }
 .mascot:has(> .wear[data-costume]) .kirpi-face-shape{cy:96px;rx:32.5px;ry:32.5px;stroke:#c79e76;stroke-width:1.45}
-/* В пиджаке Санты, костюмах Снегурочки и эльфа лицо остаётся широким, а снизу его срезает воротник, но подбородок виден, как на портрете в лавке */
-.mascot:has(> .wear:is([data-costume="santa-coat"],[data-costume="snow-maiden"],[data-costume="holiday-elf"])) > .kirpi-face{transform-origin:90px 90px;transform:translateY(-3px) scale(.9)}
-.mascot:has(> .wear:is([data-costume="santa-coat"],[data-costume="snow-maiden"],[data-costume="holiday-elf"])) .kirpi-face-shape{cy:99.5px;rx:44px;ry:35px}
+/* В пиджаке Санты, костюмах Снегурочки, эльфа и книголюба лицо остаётся широким, а снизу его срезает воротник, но подбородок виден, как на портрете в лавке */
+.mascot:has(> .wear:is([data-costume="santa-coat"],[data-costume="snow-maiden"],[data-costume="holiday-elf"],[data-costume="kirpi-bookworm"])) > .kirpi-face{transform-origin:90px 90px;transform:translateY(-3px) scale(.9)}
+.mascot:has(> .wear:is([data-costume="santa-coat"],[data-costume="snow-maiden"],[data-costume="holiday-elf"],[data-costume="kirpi-bookworm"])) .kirpi-face-shape{cy:99.5px;rx:44px;ry:35px}
 /* У Снегурочки лицо книзу чуть уже: его обрамляют косы */
 .mascot:has(> .wear[data-costume="snow-maiden"]) .kirpi-face-shape{cy:98.5px;rx:36px;ry:35.5px}
 @keyframes bob{50%{transform:translateY(-6px)}}
