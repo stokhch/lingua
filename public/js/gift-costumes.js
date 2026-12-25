@@ -162,17 +162,39 @@ export const NEW_YEAR_GIFTS = [
 ];
 
 export const BOOKWORM_OUTFIT = {
-  id: 'kirpi-bookworm', name: 'Кирпи-книголюб', slot: 'body', covers: ['face'], shopOnly: true, box: '45 69 94 95',
+  id: 'kirpi-bookworm', name: 'Кирпи-книголюб', slot: 'body', covers: ['face'], shopOnly: true, box: '20 53 140 140',
   svg: `<g stroke-linecap="round" stroke-linejoin="round">
-    <path d="M60 123L76 117L90 133L104 117L120 123L131 153Q90 170 49 153Z" fill="#5a5597" stroke="#343365" stroke-width="3"/>
-    <path d="M70 121L80 139L90 132L100 139L110 121" fill="#f1dfb8" stroke="#343365" stroke-width="2"/>
-    <path d="M90 136V158M60 148L79 153M101 153L120 148" fill="none" stroke="#a79ad6" stroke-width="2"/>
-    <path d="M101 126L83 157" stroke="#b37c48" stroke-width="5"/>
-    <rect x="74" y="148" width="16" height="12" rx="3" fill="#dba46e" stroke="#74462e" stroke-width="2"/>
-    <g fill="#c6f4f3" fill-opacity=".26" stroke="#205962" stroke-width="3.3">
-      <circle cx="75" cy="90" r="12"/><circle cx="105" cy="90" r="12"/>
+    <defs>
+      <linearGradient id="winter-paint-book-wool" x1="0%" y1="0%" x2="40%" y2="100%"><stop offset="0" stop-color="#7a74c4"/><stop offset=".5" stop-color="#5a5597"/><stop offset="1" stop-color="#403d78"/></linearGradient>
+      <linearGradient id="winter-paint-book-linen" x1="0%" y1="0%" x2="30%" y2="100%"><stop offset="0" stop-color="#fff6dd"/><stop offset="1" stop-color="#e6d0a0"/></linearGradient>
+      <linearGradient id="winter-paint-book-leather" x1="0%" y1="0%" x2="40%" y2="100%"><stop offset="0" stop-color="#e6b17a"/><stop offset="1" stop-color="#b3743f"/></linearGradient>
+      <radialGradient id="winter-paint-book-paw" cx="40%" cy="32%" r="75%"><stop offset="0" stop-color="#8a5130"/><stop offset="1" stop-color="#4e2a18"/></radialGradient>
+    </defs>
+    <path d="M62 123C53 127 48 138 46 151Q47 155 51 156Q90 168 129 156Q133 155 134 151C132 138 128 124 118 123Q90 136 62 123Z" fill="url(#winter-paint-book-wool)" stroke="#343365" stroke-width="2"/>
+    <path d="M49 151Q90 163.5 131 151" fill="none" stroke="#a79ad6" stroke-width="1.6" opacity=".8"/>
+    <path d="M66 124L90 150L114 124Z" fill="url(#winter-paint-book-linen)" stroke="#343365" stroke-width="1.8"/>
+    <path d="M90 150V165" stroke="#343365" stroke-width="1.8"/>
+    <g fill="#f1dfb8" stroke="#343365" stroke-width="1"><circle cx="95" cy="153.5" r="1.9"/><circle cx="95" cy="160" r="1.9"/></g>
+    <path d="M56 120C43 121 31 126 23 139Q34 150 52 148C54 140 58 133 65 128Z" fill="url(#winter-paint-book-wool)" stroke="#343365" stroke-width="2"/>
+    <path d="M124 120C137 121 149 126 157 139Q146 150 128 148C126 140 122 133 115 128Z" fill="url(#winter-paint-book-wool)" stroke="#343365" stroke-width="2"/>
+    <path d="M33 132Q41 124 51 121M147 132Q139 124 129 121" fill="none" stroke="#b9b2ea" stroke-width="2.2" opacity=".6"/>
+    <path d="M24 139Q35 148 51.5 147M156 139Q145 148 128.5 147" fill="none" stroke="#343365" stroke-width="6.5"/>
+    <path d="M24 139Q35 148 51.5 147M156 139Q145 148 128.5 147" fill="none" stroke="#8d86cf" stroke-width="4"/>
+    <path d="M119 125L73 150" stroke="#74462e" stroke-width="6"/>
+    <path d="M119 125L73 150" stroke="#c98c55" stroke-width="3.6"/>
+    <rect x="59" y="143" width="23" height="16" rx="3" fill="url(#winter-paint-book-leather)" stroke="#74462e" stroke-width="1.8"/>
+    <path d="M59.5 146V148Q70.5 156 81.5 148V146" fill="none" stroke="#74462e" stroke-width="1.5"/>
+    <rect x="68" y="149.5" width="5" height="5" rx="1" fill="#ffd879" stroke="#74462e" stroke-width="1.1"/>
+    <g fill="url(#winter-paint-book-paw)" stroke="#3a1f12" stroke-width="1.3">
+      <circle cx="51" cy="143" r="8"/><circle cx="129" cy="143" r="8"/>
+      <ellipse cx="68" cy="163" rx="11.5" ry="7"/><ellipse cx="112" cy="163" rx="11.5" ry="7"/>
     </g>
-    <path d="M87 89Q90 85 93 89M63 88L55 85M117 88L125 85" fill="none" stroke="#205962" stroke-width="3"/>
-    <path d="M68 85L72 80M98 85L102 80" stroke="#e9fffa" stroke-width="1.8"/>
+    <path d="M51.5 114Q48 121 53 128L73 142L90 131.5L107 142L127 128Q132 121 128.5 114Q113 124.5 90 124.5Q67 124.5 51.5 114Z" fill="url(#winter-paint-book-linen)" stroke="#343365" stroke-width="1.8"/>
+    <path d="M90 125V131" stroke="#343365" stroke-width="1.6"/>
+    <g fill="#c6f4f3" fill-opacity=".26" stroke="#205962" stroke-width="2.8">
+      <circle cx="76.6" cy="87" r="11"/><circle cx="103.4" cy="87" r="11"/>
+    </g>
+    <path d="M87.4 85.5Q90 82.5 92.6 85.5M65.8 85L55 82M114.2 85L125 82" fill="none" stroke="#205962" stroke-width="2.8"/>
+    <path d="M70 83.5L74 79.5M97 83.5L101 79.5" stroke="#e9fffa" stroke-width="1.7"/>
   </g>`,
 };
