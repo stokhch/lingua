@@ -1523,11 +1523,15 @@ a.avatar.av-link{display:inline-grid;flex:none;padding:0;margin:0 2px;width:auto
 .shop-empty{margin:14px 0 0;padding:10px 14px;border-radius:14px;background:var(--bg2);font-weight:700}
 .shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px;max-height:none}
 .shop-new-year{
-  margin:16px 0;padding:14px;border:1px solid light-dark(#b9cedd,#3d536c);border-radius:20px;
-  background:linear-gradient(150deg,light-dark(#f6fbfd,#23334a),light-dark(#e8eff8,#1b263b))
+  margin:16px 0;padding:16px;border:2px solid #7fb4e6;border-radius:20px;color:#fff;
+  background:linear-gradient(150deg,#1f4f86,#142c57)
 }
-.shop-new-year h3{margin:0 0 4px;font-size:21px;color:light-dark(#294d72,#bbdefa)}
-.shop-new-year .shop-hint{margin-bottom:12px;max-width:52ch;color:var(--muted)}
+.ny-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px}
+.shop-new-year h3{margin:0;font-size:22px;color:#fff}
+.ny-count{padding:3px 11px;border-radius:999px;background:#fff;color:#1b4272;font-size:13px;font-weight:800}
+.shop-new-year .shop-hint{margin:6px 0 12px;max-width:52ch;color:#d9e9fa}
+.shop-new-year .shop-card{color:var(--ink)}
+.shop-new-year .shop-card.on{border-color:var(--gold)}
 .shop-premium{
   margin:16px 0;padding:14px;border:1px solid light-dark(#c9bbe4,#655180);border-radius:20px;
   background:linear-gradient(150deg,light-dark(#f5eeff,#312447),light-dark(#fcf8ee,#292537))
