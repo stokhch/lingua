@@ -63,6 +63,24 @@ const INK = '#2a1d14';
 // Подарок, который Кирпи сейчас носит (SVG-фрагмент из gifts.js wearSvg).
 let wear = '';
 export const setMascotWear = svg => { wear = svg || ''; };
+const FUR_CENTER = [90, 101];
+const furPoint = (angle, radius) => [FUR_CENTER[0] + Math.sin(angle) * radius, FUR_CENTER[1] - Math.cos(angle) * radius].map(n => n.toFixed(1)).join(' ');
+// Угол считается от макушки, влево и вправо одинаково
+function costumeFur() {
+  const row = (count, spread, inner, outer, half, colors) => Array.from({ length: count }, (_, i) => {
+    const a = (i / (count - 1) * 2 - 1) * spread;
+    return `<path d="M${furPoint(a - half, inner)}L${furPoint(a, outer)}L${furPoint(a + half, inner)}Z" fill="${colors[i % colors.length]}"/>`;
+  }).join('');
+  const hairs = Array.from({ length: 15 }, (_, i) => {
+    const a = (i / 14 * 2 - 1) * 1.05, from = i % 2 ? 41 : 44;
+    return `M${furPoint(a, from)}L${furPoint(a * 1.04, from + 7)}`;
+  }).join('');
+  const ear = x => `<circle cx="${x}" cy="81" r="7.6" fill="#f3d3a6" stroke="#c79e76" stroke-width="1.3"/><circle cx="${x}" cy="81.5" r="4.2" fill="#f0ab93"/>`;
+  return {
+    spikes: row(21, 1.9, 55, 79, .11, ['#7a4a2a', '#6b3f22']),
+    front: `<path class="kirpi-hairs" d="${hairs}" stroke="#74462a" stroke-width="1.5" stroke-linecap="round" opacity=".5"/><g class="kirpi-ears">${ear(52)}${ear(128)}</g>`,
+  };
+}
 export function mascot(mood = 'calm', size = 160, { outfit = wear, showProp = true } = {}) {
   const EYES = {
     sleepy: `<path d="M70 92q6 4 12 0M98 92q6 4 12 0" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/>`,
@@ -94,10 +112,13 @@ export function mascot(mood = 'calm', size = 160, { outfit = wear, showProp = tr
     const ax = 90 + Math.cos(a - 0.1) * 55, ay = 100 + Math.sin(a - 0.1) * 55, bx = 90 + Math.cos(a + 0.1) * 55, by = 100 + Math.sin(a + 0.1) * 55;
     return `<path d="M${ax.toFixed(1)} ${ay.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}L${bx.toFixed(1)} ${by.toFixed(1)}Z" fill="#6b3f22"/>`;
   }).join('');
+  // В костюме голова как на портретах в лавке: короткие иголки между длинными, шёрстка надо лбом и ушки
+  const fur = outfit.includes('data-costume=') ? costumeFur() : { spikes: '', front: '' };
   return `<svg class="mascot ${mood}" width="${size}" height="${size}" viewBox="0 0 180 180" role="img" aria-label="Ёжик Кирпи">
   <ellipse cx="90" cy="168" rx="58" ry="8" fill="rgba(0,0,0,.12)"/>
-  ${spikes}
+  ${spikes}${fur.spikes}
   <ellipse class="kirpi-body" cx="90" cy="112" rx="56" ry="50" fill="#8f5a35"/>
+  ${fur.front}
   <g class="kirpi-face">
     <ellipse class="kirpi-face-shape" cx="90" cy="108" rx="40" ry="42" fill="#fbe4c0"/>
     ${eyes}
