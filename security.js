@@ -6,6 +6,7 @@
 //    могла бы оказаться HTML-кодом), опыт растёт только вместе с дневником опыта и не больше дневного предела;
 //  • hashToken — сессии хранятся в базе как хеш: утечка копии базы не даёт войти в чужой аккаунт;
 //  • safePushEndpoint — уведомления уходят только на внешние https-адреса, не во внутреннюю сеть сервера.
+import { mergeShows } from './public/js/daily-shows.js';
 import crypto from 'node:crypto';
 import net from 'node:net';
 import { mergeWordProgress, restoreCompletedWords } from './public/js/word-practice.js';
@@ -154,6 +155,11 @@ export function sanitizeState(next, prev = null, now = Date.now()) {
 
   if (prev?.phraseBuilds || 'phraseBuilds' in next) next.phraseBuilds = mergePhraseBuilds(prev?.phraseBuilds, next.phraseBuilds);
   if (prev?.phraseSeen || 'phraseSeen' in next) next.phraseSeen = mergePhraseSeen(prev?.phraseSeen, next.phraseSeen);
+
+  if (prev?.shown || 'shown' in next) {
+    next.shown = mergeShows(prev?.shown, next.shown, latest);
+    if (!next.shown) delete next.shown;
+  }
 
   // дневник опыта
   const log = {};

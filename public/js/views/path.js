@@ -265,7 +265,7 @@ export function renderPath(main) {
         if (n) toast(`Добавлено ${n} ${plural(n, 'слово', 'слова', 'слов')} — тренируем только этот шаг`);
         close();
         if (!it.done) { location.hash = 'train-trail'; return; }
-        const trainable = G.practiceBatch(word => practiceQuestions(word, 'storm').length);
+        const trainable = G.modeBatch('storm', word => practiceQuestions(word, 'storm').length);
         location.hash = trainable.length >= TRAINING_WORD_TARGET ? 'train-storm'
           : G.dueWords().length ? 'train-tw' : 'train';
       }; });
