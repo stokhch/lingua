@@ -5,6 +5,7 @@ import { TEXTS } from '../public/js/data/de/texts.js';
 import { COURSES, ALL_LESSONS } from '../public/js/data/de/grammar.js';
 import { ADV_RAW } from '../public/js/data/de/advanced-sets.js';
 import { shelfOf, SHELVES } from '../public/js/materials.js';
+import { textTerms, termLookup } from '../public/js/text-terms.js';
 
 // Слова — как в lang.js (tokenRe немецкого): кириллица в пословицах (перевод) не кликается и не проверяется
 const TOKEN = /[A-Za-zÄÖÜäöüßé’'-]+/g;
@@ -84,4 +85,22 @@ test('Немецкий A1: бытовые тексты с полным пере�
     assert.equal(t.translation.split('\n\n').length, t.body.split('\n\n').length, `${id}: абзацы перевода`);
   }
   assert.ok(TEXTS.filter(t => t.level === 'A1').length >= 25);
+});
+
+test('Немецкий: тексты по темам Deutsche Welle — A2 и B1, перевод целиком, все слова переводятся по клику', () => {
+  const dw = TEXTS.filter(t => t.id.startsWith('de-l-dw-'));
+  assert.equal(dw.filter(t => t.level === 'A2').length, 8);
+  assert.equal(dw.filter(t => t.level === 'B1').length, 5);
+  for (const t of dw) {
+    assert.equal(t.translation.split('\n\n').length, t.body.split('\n\n').length, `${t.id}: абзацы перевода`);
+    const words = new Set(t.body.match(TOKEN).map(w => w.toLowerCase()));
+    for (const w of Object.keys(t.terms || {})) assert.ok(words.has(w) || [...words].some(x => lookup(x).word === w), `${t.id}: ${w}`);
+  }
+  // значение по контексту текста важнее общего словаря
+  const de = { lookup, lower: s => s.toLowerCase() };
+  const tr = (id, w) => termLookup(w, textTerms(dw.find(t => t.id === id), de), de)?.translation;
+  assert.match(tr('de-l-dw-stadttour', 'Laden'), /магазин/);
+  assert.match(tr('de-l-dw-konzert', 'Rock'), /музыка/);
+  assert.match(tr('de-l-dw-schwimmen', 'Seite'), /сторона/);
+  assert.equal(lookup('reicht').word, 'reichen');
 });
