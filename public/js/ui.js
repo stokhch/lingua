@@ -97,7 +97,7 @@ export function mascot(mood = 'calm', size = 160, { outfit = wear, showProp = tr
   return `<svg class="mascot ${mood}" width="${size}" height="${size}" viewBox="0 0 180 180" role="img" aria-label="Ёжик Кирпи">
   <ellipse cx="90" cy="168" rx="58" ry="8" fill="rgba(0,0,0,.12)"/>
   ${spikes}
-  <ellipse cx="90" cy="112" rx="56" ry="50" fill="#8f5a35"/>
+  <ellipse class="kirpi-body" cx="90" cy="112" rx="56" ry="50" fill="#8f5a35"/>
   <g class="kirpi-face">
     <ellipse class="kirpi-face-shape" cx="90" cy="108" rx="40" ry="42" fill="#fbe4c0"/>
     ${eyes}
