@@ -66,11 +66,11 @@ export function trainingGap(word) {
   return found.find(example => example.translation) || found[0] || null;
 }
 
-export const stormWords = () => G.practiceBatch(word => practiceQuestions(word, 'storm').length);
+export const stormWords = () => G.modeBatch('storm', word => practiceQuestions(word, 'storm').length);
 
 export function extraPlan(kind) {
   if (kind === 'storm') {
-    const initialQueue = stormWords(), repeats = G.repeatWords(initialQueue);
+    const initialQueue = stormWords(), repeats = G.repeatWords(kind, initialQueue);
     if (!initialQueue.length && !repeats.length) return null;
     const level = exampleLevel(), used = new Set();
     const makeSteps = words => {
@@ -100,7 +100,7 @@ export function extraPlan(kind) {
     };
     const queue = () => withExamples(eligible => G.wordsFor(kind, kind, eligible));
     const initialQueue = queue(), used = new Set();
-    const repeats = withExamples(eligible => G.repeatWords(initialQueue, eligible), new Set(initialQueue.map(word => word.sent)));
+    const repeats = withExamples(eligible => G.repeatWords(kind, initialQueue, eligible), new Set(initialQueue.map(word => word.sent)));
     const makeSteps = words => shuffle(words).map(word => {
       const example = used.has(word.sent) ? ctxFor(word, { used }) : null;
       const item = example ? { ...word, ...example } : word;
@@ -196,7 +196,7 @@ export const EXTRA_QUESTIONS = {
         autoSpeak(word.sent, store.state.rate);
       }
       const form = word.form.toLowerCase() !== word.w.toLowerCase() ? `<br><small>В предложении — форма «${esc(word.form)}»</small>` : '';
-      const miss = ok ? '' : `<br><small>Вы выбрали «${esc(b.dataset.v)}»${trOf[b.dataset.v] ? ` — ${esc(trOf[b.dataset.v])}` : ''}${word.again ? '' : '. Слово вернётся в конце тренировки'}.</small>`;
+      const miss = ok ? '' : `<br><small>Вы выбрали «${esc(b.dataset.v)}»${trOf[b.dataset.v] ? ` — ${esc(trOf[b.dataset.v])}` : ''}${word.again || !G.canShow('ctx', word) ? '' : '. Слово вернётся в конце тренировки'}.</small>`;
       const src = word.src ? `<br><small class="muted">Из текста «${esc(word.src)}»</small>` : '';
       const hinted = ok && hints ? `<br><small>С ${hints > 1 ? 'подсказками' : 'подсказкой'}</small>` : '';
       answer({ ...word, silent: canSpeak() }, ok, form + miss + hinted + src);
@@ -281,15 +281,17 @@ export const EXTRA_QUESTIONS = {
 
 // Личная очередь пополняется после исчерпания попыток по слову.
 export function wordGame(mode) {
-  const fresh = G.wordsFor(mode), extra = G.repeatWords(fresh), repeats = G.wordKeys(extra);
+  const fresh = G.wordsFor(mode), extra = G.repeatWords(mode, fresh), repeats = G.wordKeys(extra);
   let active = [...fresh, ...extra];
   return {
     repeats,
     get src() { return active; },
     next() {
       const eligible = new Set(G.wordsFor(mode));
-      active = [...active.filter(word => eligible.delete(word) || repeats.has(word.w)), ...eligible];
-      return active[Math.floor(Math.random() * active.length)];
+      active = [...active.filter(word => eligible.delete(word) || (repeats.has(word.w) && G.canShow(mode, word))), ...eligible];
+      const item = active[Math.floor(Math.random() * active.length)];
+      if (item) G.countShow(mode, item);
+      return item;
     },
     right(item) {
       G.markTrained(item.w, mode);
@@ -366,7 +368,7 @@ export function crosswordWords() {
     return !unique.has(form) && unique.add(form);
   };
   const eligible = word => suitable(word.w);
-  const fresh = G.wordsFor('cross', 'cross', eligible), repeats = G.repeatWords(fresh, eligible);
+  const fresh = G.wordsFor('cross', 'cross', eligible), repeats = G.repeatWords('cross', fresh, eligible);
   const entry = w => ({ w: cellForm(w.w), key: w.w, t: w.t });
   return [...fresh.map(entry), ...repeats.map(w => ({ ...entry(w), repeat: true }))];
 }
@@ -381,6 +383,7 @@ function cross(main, replay, cands) {
       <a class="btn" href="#train">Другие тренировки</a></section>`;
     return;
   }
+  for (const p of cw.words) G.countShow('cross', { w: p.key });
   const cells = {};
   for (const p of cw.words) for (let i = 0; i < p.w.length; i++) {
     const r = p.r + (p.dir === 'down' ? i : 0), c = p.c + (p.dir === 'across' ? i : 0);

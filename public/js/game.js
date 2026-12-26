@@ -10,6 +10,7 @@ import { cleanWordTranslation } from './word-translation.js';
 import { isRetiredMedicalEntry } from './data/krc/retired-medical.js';
 import { TRAININGS, wordStatus, wordCounts, phraseMastered, asKnown, unKnown, dayKey, emptyDay, pruneDays, badgeTime } from './stats.js';
 import { chunkWords } from './trail.js';
+import { DAILY_SHOWS, recordShow, showsToday } from './daily-shows.js';
 import { activeWordBatch, canPracticeWord, countPracticeAnswer, knownWordMatcher, resetPractice, TRAINING_WORD_TARGET, wordReviewAt } from './word-practice.js';
 import { textMastered } from './text-known.js';
 import { bump } from './dayplan.js';
@@ -160,17 +161,29 @@ export function includeInFocus(word) {
 }
 
 export function wordsFor(training, question = training, eligible = () => true) {
-  return practiceBatch(w => canPracticeWord(w, training, question) && eligible(w))
-    .sort((a, b) => Number(!!a.trained?.[question]) - Number(!!b.trained?.[question]));
+  return modeBatch(training, w => canPracticeWord(w, training, question) && eligible(w))
+    .sort((a, b) => shows(training, a) - shows(training, b) || Number(!!a.trained?.[question]) - Number(!!b.trained?.[question]));
 }
+
+// ---------- не больше двух показов слова за день в одной тренировке ----------
+const shows = (training, word) => showsToday(S(), S().lang || 'en', training, word.w, today());
+export const canShow = (training, word) => shows(training, word) < DAILY_SHOWS;
+export const showsLeft = (training, word) => DAILY_SHOWS - shows(training, word);
+// Отдельно не сохраняем: показ уйдёт на сервер вместе с ответом.
+export const countShow = (training, word) => recordShow(S(), S().lang || 'en', training, word.w, today());
+// Слова для тренировки: сначала те, которых сегодня в ней ещё не было.
+export const modeBatch = (training, eligible) => practiceBatch(word => canShow(training, word) && eligible(word))
+  .sort((a, b) => shows(training, a) - shows(training, b));
+export const restingWords = training => studyWords().filter(word => !word.srs && !canShow(training, word)).length;
+
 // Если новых для тренировки слов меньше десяти, добираем уже пройденными в ней словами словаря — на повторение, без зачётов.
-export function repeatWords(fresh, eligible = () => true) {
+export function repeatWords(training, fresh, eligible = () => true) {
   const missing = TRAINING_WORD_TARGET - fresh.length, repeats = [];
   if (missing <= 0) return repeats;
   const taken = new Set(fresh.map(word => word.w)), focus = focusInfo();
-  const inFocus = word => !focus || focus.keys.has(word.w), words = shuffle(studyWords());
+  const inFocus = word => !focus || focus.keys.has(word.w), words = shuffle(studyWords()).sort((a, b) => shows(training, a) - shows(training, b));
   for (const word of [...words.filter(inFocus), ...words.filter(word => !inFocus(word))]) {
-    if (word.srs || taken.has(word.w) || !eligible(word)) continue;
+    if (word.srs || taken.has(word.w) || !canShow(training, word) || !eligible(word)) continue;
     repeats.push(word);
     if (repeats.length === missing) break;
   }

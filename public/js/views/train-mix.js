@@ -42,7 +42,7 @@ export function mixPlan(kind) {
   if (kind === 'trans') return phrases.length ? { steps: shuffle(phrases).slice(0, 8).map(p => ({ word: phraseWord(p), q: 'trans' })) } : null;
   if (kind === 'speak') {
     const queue = () => G.wordsFor(kind);
-    const initialQueue = queue(), repeats = G.repeatWords(initialQueue);
+    const initialQueue = queue(), repeats = G.repeatWords(kind, initialQueue);
     const makeSteps = words => shuffle(words).map(word => ({ word, q: 'speak' }));
     const wordSteps = makeSteps([...initialQueue, ...repeats].slice(0, 4));
     const ph = focused ? [] : shuffle(phrasesFor(5)).slice(0, 8 - wordSteps.length).map(p => ({ word: phraseWord(p), q: 'speak' }));
@@ -51,7 +51,7 @@ export function mixPlan(kind) {
   }
   if (kind === 'pairs') {
     const queue = () => G.wordsFor(kind);
-    const initialQueue = queue(), repeats = G.repeatWords(initialQueue);
+    const initialQueue = queue(), repeats = G.repeatWords(kind, initialQueue);
     const groups = words => {
       const steps = [];
       for (let i = 0; i < words.length; i += PAIRS) {
@@ -73,13 +73,13 @@ export function mixPlan(kind) {
   }
   if (kind === 'lsel') {
     const queue = () => G.wordsFor(kind);
-    const initialQueue = queue(), repeats = G.repeatWords(initialQueue);
+    const initialQueue = queue(), repeats = G.repeatWords(kind, initialQueue);
     const makeSteps = words => shuffle(words).map(word => ({ word, q: 'lsel' }));
     return initialQueue.length + repeats.length
       ? { steps: makeSteps([...initialQueue.slice(0, TRAINING_WORD_TARGET), ...repeats]), initialQueue, queue, makeSteps, repeats: G.wordKeys(repeats) } : null;
   }
-  const queue = () => G.practiceBatch(word => practiceQuestions(word, kind).length);
-  const initialQueue = queue(), repeats = G.repeatWords(initialQueue);
+  const queue = () => G.modeBatch(kind, word => practiceQuestions(word, kind).length);
+  const initialQueue = queue(), repeats = G.repeatWords(kind, initialQueue);
   const makeSteps = words => words.map(word => ({ word, q: practiceQuestions(word, kind)[0] }));
   const steps = makeSteps(initialQueue.slice(0, TRAINING_WORD_TARGET));
   const group = shuffle(initialQueue.slice(steps.length)).slice(0, PAIRS);
