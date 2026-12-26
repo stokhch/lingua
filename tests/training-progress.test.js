@@ -16,7 +16,7 @@ const { renderTraining, renderTrainings } = await import('../public/js/views/tra
 const { setTrainingFooter } = await import('../public/js/views/mysets.js');
 const { extraPlan, trainingAnswerExamples, wordGame } = await import('../public/js/views/train-extra.js');
 const { mixPlan } = await import('../public/js/views/train-mix.js');
-const { markKnown, markTrained, bringReviewForward, dueWords, gradeCard, wordStatus, addSetWords, setWordsToAdd, setFocus, trainWords, wordsFor, dictPairs, resetTrainingProgress, unmarkKnown } = await import('../public/js/game.js');
+const { markKnown, markTrained, bringReviewForward, dueWords, gradeCard, wordStatus, addSetWords, setWordsToAdd, setFocus, includeInFocus, trainWords, wordsFor, dictPairs, resetTrainingProgress, unmarkKnown } = await import('../public/js/game.js');
 const { LANGS } = await import('../public/js/lang.js');
 const { answerExample, answerExampleTranslation, basicWords, bilingualExamples, buildCorpus, exampleWindow, indexCorpus } = await import('../public/js/ctx-pick.js');
 const { buildTrail, chunkWords, isTrailPracticed, pickTrack, trackContent } = await import('../public/js/trail.js');
@@ -193,8 +193,41 @@ test('Тренировка открывается с десяти подходя
   markTrained(words[0].w, 'wt');
   markTrained(words[0].w, 'wt');
   renderTrainings(main);
-  assert.match(main.innerHTML, /<div class="train-card wt" role="link" aria-disabled="true">/);
+  assert.match(main.innerHTML, /<a class="train-card wt" href="#train-wt">/);
+  assert.match(main.innerHTML, /10 слов готово, из них на повторение 1</);
   assert.match(main.innerHTML, /<a class="train-card tw" href="#train-tw">/);
+});
+
+test('Когда новых слов меньше десяти, тренировка добирает пройденные слова словаря и не трогает их зачёты', () => {
+  const main = { querySelector: () => null };
+  const names = ['apple', 'cat', 'dog', 'bird', 'book', 'school', 'friend', 'home', 'water', 'bread', 'house', 'tree', 'milk', 'car', 'window', 'door', 'table'];
+  const planFor = { mix: mixPlan, lsel: mixPlan, pairs: mixPlan, speak: mixPlan, storm: extraPlan, ctx: extraPlan };
+  for (const kind of ['wt', 'tw-choice', 'tw', 'au', 'co', 'sprint', 'fall', 'cross', ...Object.keys(planFor)]) {
+    const words = names.map(w => ({ w, t: LANGS.en.DICT.get(w) }));
+    setWords(words);
+    const question = ['tw', 'mix', 'storm'].includes(kind) ? 'recall' : kind;
+    for (const word of words.slice(0, 13)) { markTrained(word.w, kind, question); markTrained(word.w, kind, question); }
+    renderTrainings(main);
+    const card = main.innerHTML.split(`<a class="train-card ${kind}" href="#train-${kind}">`)[1];
+    assert.match(card?.split('</a>')[0] || '', /10 слов готово, из них на повторение 6</, kind);
+
+    const plan = planFor[kind]?.(kind);
+    if (plan) {
+      assert.equal(plan.repeats.size, 6, kind);
+      assert.ok(plan.steps.every(step => step.q), kind);
+      assert.ok(names.slice(13).every(w => !plan.repeats.has(w)), kind);
+    }
+  }
+
+  const words = names.map(w => ({ w, t: LANGS.en.DICT.get(w) }));
+  setWords(words);
+  for (const word of words.slice(0, 13)) { markTrained(word.w, 'sprint'); markTrained(word.w, 'sprint'); }
+  const game = wordGame('sprint');
+  const repeated = game.src.find(word => game.repeats.has(word.w));
+  const before = structuredClone(repeated);
+  game.wrong(repeated);
+  game.right(repeated);
+  assert.deepEqual(repeated, before);
 });
 
 test('Одного слова со сроком повторения достаточно для открытия «Напиши слово», отдельных карточек нет', () => {
@@ -219,7 +252,8 @@ test('Два верных ответа в штурме дают один зач�
   assert.equal(completedPracticeModes(cat), 1);
   assert.equal(completedPracticeModes(long), 1);
   assert.ok(!cat.srs && !long.srs);
-  assert.equal(extraPlan('storm'), null);
+  assert.deepEqual(extraPlan('storm').initialQueue, []);
+  assert.deepEqual([...extraPlan('storm').repeats].sort(), [cat.w, long.w]);
 });
 
 test('Урок-микс задаёт новое упражнение для каждого слова, которое ещё изучается', () => {
@@ -572,6 +606,35 @@ test('У нового набора своя очередь даже при за�
   assert.deepEqual(wordsFor('wt'), old);
 });
 
+test('Если в выбранном наборе мало слов, тренировка добирает новые слова из остального словаря', () => {
+  const main = { querySelector: () => null };
+  const lang = LANGS.en, inSet = lang.SETS.food.slice(0, 4);
+  const others = ['cat', 'dog', 'bird', 'book', 'school', 'friend', 'home', 'house', 'tree', 'car', 'window', 'door', 'table'];
+  setWords([...inSet, ...others].map((w, i) => ({ w, t: lang.DICT.get(w), added: i + 1 })));
+  setFocus('set:food');
+  assert.deepEqual(wordsFor('wt').map(w => w.w), [...inSet, ...others.slice(0, 6)]);
+  assert.equal(trainWords().length, 4);
+  renderTrainings(main);
+  assert.match(main.innerHTML, /все слова словаря \(17\)/);
+  assert.match(main.innerHTML, /здесь осталось 4 слова/);
+  for (const kind of ['wt', 'tw', 'au', 'co', 'sprint', 'fall', 'storm', 'mix']) {
+    const card = main.innerHTML.split(`<a class="train-card ${kind}" href="#train-${kind}">`)[1];
+    assert.match(card?.split('</a>')[0] || '', /10 слов готово</, kind);
+  }
+  assert.equal(includeInFocus(inSet[0]), false);
+  assert.equal(includeInFocus('cat'), true);
+  assert.equal(wordsFor('wt').length, 17);
+});
+
+test('Слова с заглавной буквы из набора попадают в тренировку этого набора', () => {
+  setWords([]);
+  store.state.lang = 'el';
+  const lang = LANGS.el;
+  addSetWords(lang.SETS.time, lang.DICT, 'Время');
+  setFocus('set:time');
+  assert.equal(trainWords().some(({ w }) => w === lang.lower('Δευτέρα')), true);
+});
+
 test('Игры и урок-микс остаются в выбранном наборе, когда подходящие слова закончились', () => {
   const apple = { w: 'apple', t: 'яблоко', srs: { due: Date.now() + 86400000 } };
   setWords([apple]);
@@ -662,6 +725,8 @@ test('Спринт и водопад подставляют следующее �
     assert.deepEqual(game.src, words.slice(1, 21));
     for (const word of words.slice(1)) passModes(word, [mode, mode]);
     assert.equal(game.next(), undefined);
-    assert.deepEqual(wordGame(mode).src, []);
+    const repeated = wordGame(mode);
+    assert.equal(repeated.repeats.size, 10);
+    assert.ok(repeated.src.every(word => repeated.repeats.has(word.w)));
   }
 });

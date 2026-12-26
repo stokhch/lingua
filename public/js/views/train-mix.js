@@ -42,16 +42,16 @@ export function mixPlan(kind) {
   if (kind === 'trans') return phrases.length ? { steps: shuffle(phrases).slice(0, 8).map(p => ({ word: phraseWord(p), q: 'trans' })) } : null;
   if (kind === 'speak') {
     const queue = () => G.wordsFor(kind);
-    const initialQueue = queue();
+    const initialQueue = queue(), repeats = G.repeatWords(initialQueue);
     const makeSteps = words => shuffle(words).map(word => ({ word, q: 'speak' }));
-    const wordSteps = makeSteps(initialQueue.slice(0, 4));
+    const wordSteps = makeSteps([...initialQueue, ...repeats].slice(0, 4));
     const ph = focused ? [] : shuffle(phrasesFor(5)).slice(0, 8 - wordSteps.length).map(p => ({ word: phraseWord(p), q: 'speak' }));
     const steps = shuffle([...wordSteps, ...ph]);
-    return steps.length ? { steps, initialQueue, queue, makeSteps } : null;
+    return steps.length ? { steps, initialQueue, queue, makeSteps, repeats: G.wordKeys(repeats) } : null;
   }
   if (kind === 'pairs') {
     const queue = () => G.wordsFor(kind);
-    const initialQueue = queue();
+    const initialQueue = queue(), repeats = G.repeatWords(initialQueue);
     const groups = words => {
       const steps = [];
       for (let i = 0; i < words.length; i += PAIRS) {
@@ -68,23 +68,25 @@ export function mixPlan(kind) {
       }
       return groups(words);
     };
-    const steps = groups(shuffle(initialQueue).slice(0, 3 * PAIRS));
-    return steps.length ? { steps, timeLimit: PAIRS_TIME_LIMIT, initialQueue, queue, makeSteps } : null;
+    const steps = groups(shuffle([...initialQueue, ...repeats]).slice(0, 3 * PAIRS));
+    return steps.length ? { steps, timeLimit: PAIRS_TIME_LIMIT, initialQueue, queue, makeSteps, repeats: G.wordKeys(repeats) } : null;
   }
   if (kind === 'lsel') {
     const queue = () => G.wordsFor(kind);
-    const initialQueue = queue();
+    const initialQueue = queue(), repeats = G.repeatWords(initialQueue);
     const makeSteps = words => shuffle(words).map(word => ({ word, q: 'lsel' }));
-    return initialQueue.length ? { steps: makeSteps(initialQueue.slice(0, TRAINING_WORD_TARGET)), initialQueue, queue, makeSteps } : null;
+    return initialQueue.length + repeats.length
+      ? { steps: makeSteps([...initialQueue.slice(0, TRAINING_WORD_TARGET), ...repeats]), initialQueue, queue, makeSteps, repeats: G.wordKeys(repeats) } : null;
   }
   const queue = () => G.practiceBatch(word => practiceQuestions(word, kind).length);
-  const initialQueue = queue();
+  const initialQueue = queue(), repeats = G.repeatWords(initialQueue);
   const makeSteps = words => words.map(word => ({ word, q: practiceQuestions(word, kind)[0] }));
   const steps = makeSteps(initialQueue.slice(0, TRAINING_WORD_TARGET));
   const group = shuffle(initialQueue.slice(steps.length)).slice(0, PAIRS);
   if (group.length >= 2) steps.splice(Math.min(3, steps.length), 0, pairsStep(group));
+  for (const word of repeats) steps.push({ word, q: 'recall' });
   for (const p of shuffle(phrases).slice(0, 3)) steps.push({ word: phraseWord(p), q: Math.random() < 0.5 && canListen() ? 'speak' : 'trans' });
-  return steps.length ? { lives: 3, steps: [...steps.slice(0, 4), ...shuffle(steps.slice(4))], initialQueue, queue, makeSteps } : null;
+  return steps.length ? { lives: 3, steps: [...steps.slice(0, 4), ...shuffle(steps.slice(4))], initialQueue, queue, makeSteps, repeats: G.wordKeys(repeats) } : null;
 }
 
 export const MIX_QUESTIONS = {

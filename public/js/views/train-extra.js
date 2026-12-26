@@ -70,8 +70,8 @@ export const stormWords = () => G.practiceBatch(word => practiceQuestions(word, 
 
 export function extraPlan(kind) {
   if (kind === 'storm') {
-    const initialQueue = stormWords();
-    if (!initialQueue.length) return null;
+    const initialQueue = stormWords(), repeats = G.repeatWords(initialQueue);
+    if (!initialQueue.length && !repeats.length) return null;
     const level = exampleLevel(), used = new Set();
     const makeSteps = words => {
       const pending = words.map(word => ({ word, kinds: practiceQuestions(word, kind) }));
@@ -83,12 +83,13 @@ export function extraPlan(kind) {
       const exercises = ['wt', 'recall'].flatMap(q => shuffle(pending.filter(p => p.kinds.includes(q))).map(({ word }) => ({ word, q })));
       return [...intro, ...exercises];
     };
-    return { steps: makeSteps(initialQueue.slice(0, TRAINING_WORD_TARGET)), initialQueue, queue: stormWords, makeSteps };
+    const steps = [...makeSteps(initialQueue.slice(0, TRAINING_WORD_TARGET)), ...repeats.map(word => ({ word, q: 'recall' }))];
+    return { steps, initialQueue, queue: stormWords, makeSteps, repeats: G.wordKeys(repeats) };
   }
   if (kind === 'ctx') {
-    const queue = () => {
-      const examples = new Map(), sentences = new Set();
-      const words = G.wordsFor(kind, kind, word => {
+    const withExamples = (pick, sentences = new Set()) => {
+      const examples = new Map();
+      const words = pick(word => {
         const example = ctxFor(word, { used: sentences });
         if (!example) return false;
         sentences.add(example.sent);
@@ -97,7 +98,9 @@ export function extraPlan(kind) {
       });
       return words.map(word => ({ ...word, ...examples.get(word.w) }));
     };
+    const queue = () => withExamples(eligible => G.wordsFor(kind, kind, eligible));
     const initialQueue = queue(), used = new Set();
+    const repeats = withExamples(eligible => G.repeatWords(initialQueue, eligible), new Set(initialQueue.map(word => word.sent)));
     const makeSteps = words => shuffle(words).map(word => {
       const example = used.has(word.sent) ? ctxFor(word, { used }) : null;
       const item = example ? { ...word, ...example } : word;
@@ -110,9 +113,9 @@ export function extraPlan(kind) {
       if (f) used.add(f.sent);
       return { word: { ...step.word, ...(f || {}), again: true }, q: 'ctx' };
     };
-    return initialQueue.length ? {
-      retry, stay: true, steps: makeSteps(initialQueue.slice(0, TRAINING_WORD_TARGET)),
-      initialQueue, queue, makeSteps
+    return initialQueue.length + repeats.length ? {
+      retry, stay: true, steps: makeSteps([...initialQueue.slice(0, TRAINING_WORD_TARGET), ...repeats]),
+      initialQueue, queue, makeSteps, repeats: G.wordKeys(repeats)
     } : null;
   }
   if (kind === 'phrase' || kind === 'dict') {
@@ -278,19 +281,21 @@ export const EXTRA_QUESTIONS = {
 
 // Личная очередь пополняется после исчерпания попыток по слову.
 export function wordGame(mode) {
-  let active = G.wordsFor(mode);
+  const fresh = G.wordsFor(mode), extra = G.repeatWords(fresh), repeats = G.wordKeys(extra);
+  let active = [...fresh, ...extra];
   return {
+    repeats,
     get src() { return active; },
     next() {
       const eligible = new Set(G.wordsFor(mode));
-      active = [...active.filter(word => eligible.delete(word)), ...eligible];
+      active = [...active.filter(word => eligible.delete(word) || repeats.has(word.w)), ...eligible];
       return active[Math.floor(Math.random() * active.length)];
     },
     right(item) {
       G.markTrained(item.w, mode);
     },
     wrong(item) {
-      G.resetTrainingProgress(item.w);
+      if (!repeats.has(item.w)) G.resetTrainingProgress(item.w);
     }
   };
 }
@@ -360,11 +365,14 @@ export function crosswordWords() {
     const form = cellForm(word);
     return !unique.has(form) && unique.add(form);
   };
-  return G.wordsFor('cross', 'cross', word => suitable(word.w))
-    .map(w => ({ w: cellForm(w.w), key: w.w, t: w.t }));
+  const eligible = word => suitable(word.w);
+  const fresh = G.wordsFor('cross', 'cross', eligible), repeats = G.repeatWords(fresh, eligible);
+  const entry = w => ({ w: cellForm(w.w), key: w.w, t: w.t });
+  return [...fresh.map(entry), ...repeats.map(w => ({ ...entry(w), repeat: true }))];
 }
 
 function cross(main, replay, cands) {
+  const repeats = new Set(cands.filter(word => word.repeat).map(word => word.key));
   let cw = null;
   for (let tries = 0; tries < 8; tries++) { const c = buildCrossword(shuffle(cands).slice(0, 16)); if (c && (!cw || c.words.length > cw.words.length)) cw = c; if (cw?.words.length >= 7) break; }
   if (!cw) {
@@ -437,7 +445,7 @@ function cross(main, replay, cands) {
         G.markTrained(p.key, 'cross');
         $(`.clues li[data-id="${p.n}-${p.dir}"]`)?.classList.add('done');
         for (const input of inputs) input.parentElement.classList.add('ok');
-      } else if (!final) G.resetTrainingProgress(p.key);
+      } else if (!final && !repeats.has(p.key)) G.resetTrainingProgress(p.key);
     }
     if (fresh && !final) G.addXp(fresh * 2, `${fresh} ${plural(fresh, 'слово', 'слова', 'слов')} в кроссворде`, 'chime');
     $('#cc').textContent = `${solved.size} / ${cw.words.length}`;

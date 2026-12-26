@@ -42,9 +42,8 @@ export const TRAIN_INFO = {
   ...MIX_INFO
 };
 
-function wordPool(kind) {
-  return G.wordsFor(kind, questionFor(kind), word => kind !== 'co' || lettersOnly(word.w).length <= 14);
-}
+const fitsKind = kind => word => kind !== 'co' || lettersOnly(word.w).length <= 14;
+const wordPool = kind => G.wordsFor(kind, questionFor(kind), fitsKind(kind));
 
 // План тренировки: список шагов { word, q }, где q — тип вопроса
 function buildPlan(kind) {
@@ -54,22 +53,33 @@ function buildPlan(kind) {
   if (mixed !== undefined) return mixed;
   const queue = () => wordPool(kind);
   const makeSteps = words => shuffle(words).map(word => ({ word, q: questionFor(kind) }));
-  const words = queue();
+  const words = queue(), repeats = G.repeatWords(words, fitsKind(kind));
   // Сначала слова, которые пора повторить; если их мало — добавляем изучаемые.
   const review = kind === 'tw' ? G.dueWords().slice(0, ACTIVE_WORD_LIMIT) : [];
   if (review.length) {
-    const fresh = words.length >= SESSION ? words.slice(0, Math.max(0, SESSION - review.length)) : [];
+    const fresh = words.length + repeats.length >= SESSION ? words.slice(0, Math.max(0, SESSION - review.length)) : [];
     return { steps: [...shuffle(review).map(word => ({ word, q: 'review' })), ...makeSteps(fresh)], review: true };
   }
-  return words.length ? { steps: makeSteps(words.slice(0, SESSION)), queue, makeSteps, initialQueue: words } : null;
+  return words.length + repeats.length
+    ? { steps: makeSteps([...words.slice(0, SESSION), ...repeats]), queue, makeSteps, initialQueue: words, repeats: G.wordKeys(repeats) } : null;
 }
 
 function trainingWordHint() {
-  const ready = G.focusedStudyWords().filter(word => !word.srs).length;
+  const ready = G.studyWords().filter(word => !word.srs).length;
   if (ready >= TRAINING_WORD_TARGET) return '';
   if (!ready) return `Добавьте хотя бы ${TRAINING_WORD_TARGET} слов для тренировок.`;
   const missing = TRAINING_WORD_TARGET - ready;
   return `Доступно для тренировок ${ready} ${plural(ready, 'слово', 'слова', 'слов')}. Добавьте ещё ${missing}, чтобы набрать хотя бы ${TRAINING_WORD_TARGET}.`;
+}
+
+// В выбранном наборе мало слов: объясняем, откуда в тренировке остальные
+function smallSetNote() {
+  const focus = G.focusInfo();
+  if (!focus) return '';
+  const own = G.focusedStudyWords().filter(word => !word.srs).length;
+  const all = G.studyWords().filter(word => !word.srs).length;
+  if (own >= TRAINING_WORD_TARGET || all <= own) return '';
+  return `<p class="note">Выбрано «${esc(focus.title)}», ${own ? `здесь осталось ${own} ${plural(own, 'слово', 'слова', 'слов')}` : 'здесь слов не осталось'}. До ${TRAINING_WORD_TARGET} добираем другими словами из вашего словаря.</p>`;
 }
 
 export function trainingCard(kind, info, label, href, paused = false) {
@@ -82,17 +92,18 @@ export function trainingCard(kind, info, label, href, paused = false) {
 function trainingEntry(kind) {
   if (kind === 'sprint' || kind === 'fall') {
     const game = wordGame(kind);
-    return { game, count: game.src.length, available: game.src.length >= TRAINING_WORD_TARGET };
+    return { game, count: game.src.length, repeated: game.repeats.size, available: game.src.length >= TRAINING_WORD_TARGET };
   }
   if (kind === 'cross') {
     const candidates = crosswordWords();
-    return { candidates, count: candidates.length, available: candidates.length >= TRAINING_WORD_TARGET };
+    return { candidates, count: candidates.length, repeated: candidates.filter(word => word.repeat).length, available: candidates.length >= TRAINING_WORD_TARGET };
   }
   const plan = buildPlan(kind);
   if (PHRASE_TRAININGS.includes(kind)) return { plan, available: !!plan?.steps.length };
   if (plan?.review) return { plan, count: plan.steps.length, available: true };
-  const count = plan?.initialQueue?.length || 0;
-  return { plan, count, available: count >= TRAINING_WORD_TARGET };
+  const repeated = plan?.repeats?.size || 0;
+  const count = (plan?.initialQueue?.length || 0) + repeated;
+  return { plan, count, repeated, available: count >= TRAINING_WORD_TARGET };
 }
 
 const shortage = count => {
@@ -106,7 +117,7 @@ export function renderTrainings(main) {
   const hasWaitingWords = G.focusedStudyWords().filter(word => !word.srs).length > ACTIVE_WORD_LIMIT;
   const countFor = kind => Number(store.state.stats.byType?.[kind]) || 0;
   const cards = Object.entries(TRAIN_INFO).filter(([k]) => k !== 'trail').map(([k, t]) => {
-    const { count, available } = trainingEntry(k);
+    const { count, repeated, available } = trainingEntry(k);
     if (!available) {
       const label = count === undefined
         ? '<em>На сегодня фраз больше нет</em><span>Выберите другую тренировку.</span>'
@@ -116,7 +127,7 @@ export function renderTrainings(main) {
     const paused = quiet && SOUND_KINDS.includes(k);
     const label = paused ? `<em>со звуком · пауза ${quietMinutes()} мин</em>`
       : count === undefined ? '<em>в любое время</em>'
-        : `<em class="ready">${count} ${plural(count, 'слово', 'слова', 'слов')} готово</em>`;
+        : `<em class="ready">${count} ${plural(count, 'слово', 'слова', 'слов')} готово${repeated ? `, из них на повторение ${repeated}` : ''}</em>`;
     return [k, trainingCard(k, t, label, `#train-${k}`, paused)];
   });
   if (L().id === 'en') cards.push(['irr', `<a class="train-card irr" href="#verbs">${icon('grammar')}<b>Неправильные глаголы</b><span>Напишите Past Simple и Past Participle</span><em>112 глаголов</em></a>`]);
@@ -132,12 +143,14 @@ export function renderTrainings(main) {
         <li>Ответьте на это слово верно по одному разу в <b>${MODES_TO_MASTER} разных тренировках</b>. Обязательная — <b>«${TRAIN_INFO.tw.title}»</b>. Для остальных подойдут «${TRAIN_INFO.wt.title}», «${TRAIN_INFO['tw-choice'].title}», «${TRAIN_INFO.au.title}» и «${TRAIN_INFO.co.title}».</li>
         <li>После последнего зачёта слово сразу получит статус <b>«Изучено»</b>. Дальше оно вернётся в «${TRAIN_INFO.tw.title}» примерно через 1, 3, 8, 19 и 47 дней: там нужно вспомнить его по переводу и написать. Такие перерывы закрепляют память надолго. Счётчик зачётов виден рядом со словом в <a href="#dictionary">словаре</a>.</li>
       </ol>
+      <p>Когда новых для тренировки слов меньше ${TRAINING_WORD_TARGET}, она сначала добирает другие слова словаря (если выбран набор), а потом уже пройденные. Пройденные идут на повторение: зачётов не прибавляют, а ошибка в них зачёты не обнуляет.</p>
       <p>Зачёты сохраняются между занятиями. Во время изучения ошибка или ответ «Не знаю» обнуляет зачёты по слову. Если забыть выученное слово на повторении, оно вернётся на следующий день, а после двух ошибок подряд — в изучение.</p>
     </details>
     ${c.total >= 4 ? pleaBlock('train', { noButton: true, cls: 'wide' }) : ''}
     ${wordHint ? `<p class="note training-word-hint">${wordHint} <a class="link" href="#sets">Выбрать набор слов</a></p>` : ''}
     ${hasWaitingWords ? `<p class="note">В очереди каждой тренировки до ${ACTIVE_WORD_LIMIT} слов. После двух верных ответов место в очереди занимает другое добавленное слово.</p>` : ''}
     ${c.total ? focusBar() : ''}
+    ${smallSetNote()}
     ${quiet ? quietNote() : ''}
     <div class="trainings">${cards.map(([, card]) => card).join('')}</div>
     <p><a class="link" href="#grammar">Все уроки грамматики</a></p>
@@ -249,7 +262,7 @@ function renderTrainingRound(main, kind, replay) {
         <p>Новых фраз для этой тренировки пока нет.</p><a class="btn" href="#train">Другие тренировки</a></div></section>`;
     return;
   }
-  const { steps, timeLimit } = plan;
+  const { steps, timeLimit, repeats = new Set() } = plan; // repeats — слова, уже пройденные в этой тренировке
   if (!trail && kind !== 'phrase') markHard(steps);
   let lives = plan.lives || 0; // в уроке-миксе ошибки отнимают сердечки
 
@@ -332,7 +345,7 @@ function renderTrainingRound(main, kind, replay) {
     if (!ok && lives) { lives--; hearts(); }
     const showExample = !ok && !word.phrase && !word.group;
     if (showExample && q !== 'review') {
-      G.resetTrainingProgress(word.w);
+      if (!repeats.has(word.w)) G.resetTrainingProgress(word.w);
       G.bringReviewForward(word.w);
       if (!step.again && !G.getWord(word.w)?.srs) {
         const retry = plan.retry ? plan.retry(step) : step;
@@ -389,6 +402,7 @@ function renderTrainingRound(main, kind, replay) {
     if (kind === 'phrase') return !phraseBuildComplete(store.state, L().id, word.w);
     if (word.phrase) return true;
     const entry = G.getWord(word.w);
+    if (repeats.has(word.w)) return !!entry && !entry.srs && !entry.known;
     return q === 'intro' ? !!entry && !entry.srs && !entry.known : canPracticeWord(entry, kind, q);
   };
 
@@ -421,7 +435,7 @@ function renderTrainingRound(main, kind, replay) {
 
   const onPair = (word, ok = true) => {
     if (timeLimit && performance.now() >= deadline) return finish(true);
-    if (!ok) return G.resetTrainingProgress(word.w);
+    if (!ok) return repeats.has(word.w) ? undefined : G.resetTrainingProgress(word.w);
     G.markTrained(word.w, kind, 'pairs');
     refill(word);
     if (!timeLimit) return;
@@ -494,7 +508,7 @@ export const QUESTIONS = {
     typedCheck(stage, word, answer);
   },
 
-  co(stage, word, answer) {
+  co(stage, word, answer, next, onPair) {
     const target = (L().coForm || (x => x))(word.w);
     // посложнее: среди букв есть 2–3 лишние — из похожих слов
     const decoys = word.hard ? decoyLetters(target, distractors(word, 'w', 4, { hard: true }), Math.min(3, Math.max(2, Math.round(target.length / 3)))) : [];
@@ -518,7 +532,7 @@ export const QUESTIONS = {
     };
     const miss = btn => {
       mistakes++;
-      G.resetTrainingProgress(word.w);
+      onPair(word, false);
       btn.classList.remove('shake');
       void btn.offsetWidth;
       btn.classList.add('shake');
