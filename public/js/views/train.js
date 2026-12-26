@@ -65,11 +65,21 @@ function buildPlan(kind) {
 }
 
 function trainingWordHint() {
-  const ready = G.focusedStudyWords().filter(word => !word.srs).length;
+  const ready = G.studyWords().filter(word => !word.srs).length;
   if (ready >= TRAINING_WORD_TARGET) return '';
   if (!ready) return `Добавьте хотя бы ${TRAINING_WORD_TARGET} слов для тренировок.`;
   const missing = TRAINING_WORD_TARGET - ready;
   return `Доступно для тренировок ${ready} ${plural(ready, 'слово', 'слова', 'слов')}. Добавьте ещё ${missing}, чтобы набрать хотя бы ${TRAINING_WORD_TARGET}.`;
+}
+
+// В выбранном наборе мало слов: объясняем, откуда в тренировке остальные
+function smallSetNote() {
+  const focus = G.focusInfo();
+  if (!focus) return '';
+  const own = G.focusedStudyWords().filter(word => !word.srs).length;
+  const all = G.studyWords().filter(word => !word.srs).length;
+  if (own >= TRAINING_WORD_TARGET || all <= own) return '';
+  return `<p class="note">Выбрано «${esc(focus.title)}», ${own ? `здесь осталось ${own} ${plural(own, 'слово', 'слова', 'слов')}` : 'здесь слов не осталось'}. До ${TRAINING_WORD_TARGET} добираем другими словами из вашего словаря.</p>`;
 }
 
 export function trainingCard(kind, info, label, href, paused = false) {
@@ -133,13 +143,14 @@ export function renderTrainings(main) {
         <li>Ответьте на это слово верно по одному разу в <b>${MODES_TO_MASTER} разных тренировках</b>. Обязательная — <b>«${TRAIN_INFO.tw.title}»</b>. Для остальных подойдут «${TRAIN_INFO.wt.title}», «${TRAIN_INFO['tw-choice'].title}», «${TRAIN_INFO.au.title}» и «${TRAIN_INFO.co.title}».</li>
         <li>После последнего зачёта слово сразу получит статус <b>«Изучено»</b>. Дальше оно вернётся в «${TRAIN_INFO.tw.title}» примерно через 1, 3, 8, 19 и 47 дней: там нужно вспомнить его по переводу и написать. Такие перерывы закрепляют память надолго. Счётчик зачётов виден рядом со словом в <a href="#dictionary">словаре</a>.</li>
       </ol>
-      <p>Когда новых для тренировки слов меньше ${TRAINING_WORD_TARGET}, она добирает уже пройденные слова из словаря. Они идут на повторение: зачётов не прибавляют, а ошибка в них зачёты не обнуляет.</p>
+      <p>Когда новых для тренировки слов меньше ${TRAINING_WORD_TARGET}, она сначала добирает другие слова словаря (если выбран набор), а потом уже пройденные. Пройденные идут на повторение: зачётов не прибавляют, а ошибка в них зачёты не обнуляет.</p>
       <p>Зачёты сохраняются между занятиями. Во время изучения ошибка или ответ «Не знаю» обнуляет зачёты по слову. Если забыть выученное слово на повторении, оно вернётся на следующий день, а после двух ошибок подряд — в изучение.</p>
     </details>
     ${c.total >= 4 ? pleaBlock('train', { noButton: true, cls: 'wide' }) : ''}
     ${wordHint ? `<p class="note training-word-hint">${wordHint} <a class="link" href="#sets">Выбрать набор слов</a></p>` : ''}
     ${hasWaitingWords ? `<p class="note">В очереди каждой тренировки до ${ACTIVE_WORD_LIMIT} слов. После двух верных ответов место в очереди занимает другое добавленное слово.</p>` : ''}
     ${c.total ? focusBar() : ''}
+    ${smallSetNote()}
     ${quiet ? quietNote() : ''}
     <div class="trainings">${cards.map(([, card]) => card).join('')}</div>
     <p><a class="link" href="#grammar">Все уроки грамматики</a></p>

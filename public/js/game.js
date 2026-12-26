@@ -115,8 +115,8 @@ export function focusInfo() {
   const s = S(), f = s.focus?.[s.lang || 'en'];
   if (!f) return null;
   const [kind, id] = [f.slice(0, f.indexOf(':')), f.slice(f.indexOf(':') + 1)];
-  if (kind === 'set' && L().SETS[id]) return { id: f, title: L().SET_INFO[id]?.title || id, keys: new Set(L().SETS[id]) };
-  if (kind === 'my' && s.mySets?.[id]) return { id: f, title: s.mySets[id].title, keys: new Set(s.mySets[id].words) };
+  if (kind === 'set' && L().SETS[id]) return { id: f, title: L().SET_INFO[id]?.title || id, keys: new Set(L().SETS[id].map(lower)) };
+  if (kind === 'my' && s.mySets?.[id]) return { id: f, title: s.mySets[id].title, keys: new Set(s.mySets[id].words.map(lower)) };
   if (kind === 'trail') { const ws = chunkWords(L(), id); const set = id.slice(0, id.lastIndexOf('.')); if (ws.length) return { id: f, title: `${L().SET_INFO[set]?.title || set} · шаг тропы`, keys: new Set(ws.map(lower)) }; }
   return null;
 }
@@ -143,7 +143,21 @@ export function trainWords() {
   return [...activeWordBatch(words), ...words.filter(word => word.srs)];
 }
 
-export const practiceBatch = eligible => activeWordBatch(focusedStudyWords(), eligible);
+// Если в выбранном наборе или шаге тропы осталось меньше десяти слов, добираем остальными словами словаря.
+export function practiceBatch(eligible) {
+  const batch = activeWordBatch(focusedStudyWords(), eligible), focus = focusInfo();
+  const missing = TRAINING_WORD_TARGET - batch.length;
+  if (!focus || missing <= 0) return batch;
+  const others = studyWords().filter(word => !focus.keys.has(word.w));
+  return [...batch, ...activeWordBatch(others, eligible).slice(0, missing)];
+}
+// Слово, которое ученик сам добавил в словарь, должно попасть в тренировки, даже если выбран другой набор.
+export function includeInFocus(word) {
+  const focus = focusInfo();
+  if (!focus || focus.keys.has(lower(word.trim()))) return false;
+  setFocus(null);
+  return true;
+}
 
 export function wordsFor(training, question = training, eligible = () => true) {
   return practiceBatch(w => canPracticeWord(w, training, question) && eligible(w))
@@ -153,8 +167,9 @@ export function wordsFor(training, question = training, eligible = () => true) {
 export function repeatWords(fresh, eligible = () => true) {
   const missing = TRAINING_WORD_TARGET - fresh.length, repeats = [];
   if (missing <= 0) return repeats;
-  const taken = new Set(fresh.map(word => word.w));
-  for (const word of shuffle(focusedStudyWords())) {
+  const taken = new Set(fresh.map(word => word.w)), focus = focusInfo();
+  const inFocus = word => !focus || focus.keys.has(word.w), words = shuffle(studyWords());
+  for (const word of [...words.filter(inFocus), ...words.filter(word => !inFocus(word))]) {
     if (word.srs || taken.has(word.w) || !eligible(word)) continue;
     repeats.push(word);
     if (repeats.length === missing) break;

@@ -16,7 +16,7 @@ const { renderTraining, renderTrainings } = await import('../public/js/views/tra
 const { setTrainingFooter } = await import('../public/js/views/mysets.js');
 const { extraPlan, trainingAnswerExamples, wordGame } = await import('../public/js/views/train-extra.js');
 const { mixPlan } = await import('../public/js/views/train-mix.js');
-const { markKnown, markTrained, bringReviewForward, dueWords, gradeCard, wordStatus, addSetWords, setWordsToAdd, setFocus, trainWords, wordsFor, dictPairs, resetTrainingProgress, unmarkKnown } = await import('../public/js/game.js');
+const { markKnown, markTrained, bringReviewForward, dueWords, gradeCard, wordStatus, addSetWords, setWordsToAdd, setFocus, includeInFocus, trainWords, wordsFor, dictPairs, resetTrainingProgress, unmarkKnown } = await import('../public/js/game.js');
 const { LANGS } = await import('../public/js/lang.js');
 const { answerExample, answerExampleTranslation, basicWords, bilingualExamples, buildCorpus, exampleWindow, indexCorpus } = await import('../public/js/ctx-pick.js');
 const { buildTrail, chunkWords, isTrailPracticed, pickTrack, trackContent } = await import('../public/js/trail.js');
@@ -604,6 +604,35 @@ test('У нового набора своя очередь даже при за�
   assert.ok(queue.every(w => lang.SETS.food.includes(w.w) && w.w !== known.w));
   setFocus(null);
   assert.deepEqual(wordsFor('wt'), old);
+});
+
+test('Если в выбранном наборе мало слов, тренировка добирает новые слова из остального словаря', () => {
+  const main = { querySelector: () => null };
+  const lang = LANGS.en, inSet = lang.SETS.food.slice(0, 4);
+  const others = ['cat', 'dog', 'bird', 'book', 'school', 'friend', 'home', 'house', 'tree', 'car', 'window', 'door', 'table'];
+  setWords([...inSet, ...others].map((w, i) => ({ w, t: lang.DICT.get(w), added: i + 1 })));
+  setFocus('set:food');
+  assert.deepEqual(wordsFor('wt').map(w => w.w), [...inSet, ...others.slice(0, 6)]);
+  assert.equal(trainWords().length, 4);
+  renderTrainings(main);
+  assert.match(main.innerHTML, /все слова словаря \(17\)/);
+  assert.match(main.innerHTML, /здесь осталось 4 слова/);
+  for (const kind of ['wt', 'tw', 'au', 'co', 'sprint', 'fall', 'storm', 'mix']) {
+    const card = main.innerHTML.split(`<a class="train-card ${kind}" href="#train-${kind}">`)[1];
+    assert.match(card?.split('</a>')[0] || '', /10 слов готово</, kind);
+  }
+  assert.equal(includeInFocus(inSet[0]), false);
+  assert.equal(includeInFocus('cat'), true);
+  assert.equal(wordsFor('wt').length, 17);
+});
+
+test('Слова с заглавной буквы из набора попадают в тренировку этого набора', () => {
+  setWords([]);
+  store.state.lang = 'el';
+  const lang = LANGS.el;
+  addSetWords(lang.SETS.time, lang.DICT, 'Время');
+  setFocus('set:time');
+  assert.equal(trainWords().some(({ w }) => w === lang.lower('Δευτέρα')), true);
 });
 
 test('Игры и урок-микс остаются в выбранном наборе, когда подходящие слова закончились', () => {

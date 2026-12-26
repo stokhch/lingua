@@ -154,7 +154,10 @@ export function renderSet(main, id) {
       if (e.target.closest('.say')) speak(w, store.state.rate);
       if (e.target.closest('.know') && G.markKnown(w, DICT.get(w), '', info.title)) { draw(); return; }
       if (e.target.closest('.unknow') && G.unmarkKnown(w)) { draw(); return; }
-      if (e.target.closest('.add') && G.addSetWords([w], DICT, info.title)) draw();
+      if (e.target.closest('.add') && G.addSetWords([w], DICT, info.title)) {
+        if (G.includeInFocus(w)) toast('Теперь тренируем все слова словаря');
+        draw();
+      }
     };
   };
   draw();
