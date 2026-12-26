@@ -71,6 +71,9 @@ label{display:grid;gap:6px;font-weight:700}
 }
 /* В костюме лицо сдвинуто вверх, поэтому мех поднимается до самых иголок: иначе Кирпи кажется лысым */
 .mascot:has(> .wear[data-costume]) > .kirpi-body{cy:101px;rx:62px;ry:61px}
+/* Ёлочка закрывает ушки своими ветками, а в мантии лицо уже, и ушки ближе */
+.mascot:has(> .wear[data-costume="holiday-tree"]) > :is(.kirpi-ears,.kirpi-hairs){display:none}
+.mascot:has(> .wear[data-costume="aurora-mantle"]) > .kirpi-ears{transform-box:view-box;transform-origin:90px 81px;transform:scaleX(.87)}
 .mascot:has(> .wear[data-costume]) .kirpi-face-shape{cy:96px;rx:32.5px;ry:32.5px;stroke:#c79e76;stroke-width:1.45}
 /* В пиджаке Санты, костюмах Снегурочки, эльфа и книголюба лицо остаётся широким, а снизу его срезает воротник, но подбородок виден, как на портрете в лавке */
 .mascot:has(> .wear:is([data-costume="santa-coat"],[data-costume="snow-maiden"],[data-costume="holiday-elf"],[data-costume="kirpi-bookworm"])) > .kirpi-face{transform-origin:90px 90px;transform:translateY(-3px) scale(.9)}
