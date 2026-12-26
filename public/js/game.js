@@ -2,7 +2,7 @@
 import { store } from './store.js';
 import { review, isDue, daysLabel } from './srs.js';
 import { dueLearnedWords, learnedReviewCard, nextLearnedReview, rememberedLong } from './learned-word-review.js';
-import { toast } from './ui.js';
+import { shuffle, toast } from './ui.js';
 import { isRareBadge } from './kudos.js';
 import { badgeArt } from './badge-art.js';
 import { lower, L } from './lang.js';
@@ -10,7 +10,7 @@ import { cleanWordTranslation } from './word-translation.js';
 import { isRetiredMedicalEntry } from './data/krc/retired-medical.js';
 import { TRAININGS, wordStatus, wordCounts, phraseMastered, asKnown, unKnown, dayKey, emptyDay, pruneDays, badgeTime } from './stats.js';
 import { chunkWords } from './trail.js';
-import { activeWordBatch, canPracticeWord, countPracticeAnswer, knownWordMatcher, resetPractice, wordReviewAt } from './word-practice.js';
+import { activeWordBatch, canPracticeWord, countPracticeAnswer, knownWordMatcher, resetPractice, TRAINING_WORD_TARGET, wordReviewAt } from './word-practice.js';
 import { textMastered } from './text-known.js';
 import { bump } from './dayplan.js';
 import { fanfare, kirpiSay } from './sfx.js';
@@ -149,6 +149,20 @@ export function wordsFor(training, question = training, eligible = () => true) {
   return practiceBatch(w => canPracticeWord(w, training, question) && eligible(w))
     .sort((a, b) => Number(!!a.trained?.[question]) - Number(!!b.trained?.[question]));
 }
+// Если новых для тренировки слов меньше десяти, добираем уже пройденными в ней словами словаря — на повторение, без зачётов.
+export function repeatWords(fresh, eligible = () => true) {
+  const missing = TRAINING_WORD_TARGET - fresh.length, repeats = [];
+  if (missing <= 0) return repeats;
+  const taken = new Set(fresh.map(word => word.w));
+  for (const word of shuffle(focusedStudyWords())) {
+    if (word.srs || taken.has(word.w) || !eligible(word)) continue;
+    repeats.push(word);
+    if (repeats.length === missing) break;
+  }
+  return repeats;
+}
+export const wordKeys = words => new Set(words.map(word => word.w));
+
 export function dueWords(now = Date.now()) {
   const scheduled = focusedStudyWords().filter(w => wordReviewAt(w) <= now).sort((a, b) => wordReviewAt(a) - wordReviewAt(b));
   const focus = focusInfo();
