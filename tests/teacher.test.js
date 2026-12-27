@@ -169,3 +169,12 @@ test('Класс с языком: выбор при создании и смен
   assert.equal('lang' in db.classes[id], false);
   assert.equal((await one()).students[0].week, 40);
 });
+
+test('Сводка: выучено слов за день, неделю и месяц, по всем языкам и по одному', () => {
+  const s = state();
+  s.words.old = { w: 'old', learnedAt: at(-20), known: true, knownByTraining: true };
+  s.words.manual = { w: 'manual', known: at(0) };
+  assert.deepEqual(studentSummary(s, now).learned, [1, 2, 3]);
+  assert.deepEqual(studentSummary(s, now, 'en').learned, [0, 1, 2]);
+  assert.deepEqual(studentSummary(null, now).learned, [0, 0, 0]);
+});

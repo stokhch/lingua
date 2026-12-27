@@ -1012,7 +1012,7 @@ a.pill{text-decoration:none;color:inherit}.top a.pill:hover{background:rgba(255,
 .invite-link input{width:100%;font:600 14px Nunito,sans-serif;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--ink)}
 .tab-body{margin-top:16px}
 .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px}
-.tbl.students td:first-child,.tbl.students td:nth-child(8),.tbl.students td:last-child{text-align:left}
+.tbl.students td:first-child,.tbl.students td:nth-child(9),.tbl.students td:last-child{text-align:left}
 .tbl.students td:last-child{white-space:nowrap;font-weight:700;color:var(--muted)}.tbl.students td.ok{color:var(--ok)}
 .tbl.by-lang td:first-child{text-align:left}.tbl.students tbody tr{cursor:pointer}.tbl.students tbody tr:hover,.tbl.students tbody tr:focus-visible{background:var(--bg2);outline:none}
 .tbl .num{white-space:nowrap}.tbl .ic{width:15px;height:15px;color:var(--coral);vertical-align:-2px}
@@ -1642,3 +1642,4 @@ a.avatar.av-link{display:inline-grid;flex:none;padding:0;margin:0 2px;width:auto
 @media (max-width:420px){.view-seg:has(a:nth-child(3)) .ic{display:none}.view-seg:has(a:nth-child(3)) a{padding-inline:clamp(6px,2.6vw,11px)}}
 .class-lang{margin:12px 0}.class-lang label{display:flex;align-items:center;gap:10px;font-weight:800}
 .new-class{flex-wrap:wrap}.new-class input{flex:1 1 220px;text-transform:none;letter-spacing:0}.new-class select{flex:0 1 auto;width:auto}
+.tbl.students td.learned{font-size:18px;color:var(--ok)}

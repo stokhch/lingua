@@ -10,7 +10,7 @@
 //   POST /api/classes/rename   { id, name }
 //   POST /api/classes/delete   { id }
 //   POST /api/classes/code     { id }       -> новый код приглашения (старый перестаёт работать)
-//   GET  /api/classes/one?id=               -> панель учителя: ученики, рейтинг недели, соревнования
+//   GET  /api/classes/one?id=&date=&day=    -> (date и day — сегодня по часам учителя, см. viewerDay) панель учителя: ученики, рейтинг недели, соревнования
 //   GET  /api/classes/student?id=&uid=      -> подробно об ученике: языки, активность за 14 дней, последние слова
 //   POST /api/classes/remove   { id, uid }  -> исключить ученика
 //   POST /api/classes/contest  { id, title, metric, lang, start, end, goal }
@@ -21,6 +21,7 @@
 import crypto from 'node:crypto';
 import { levelOf } from './social.js';
 import { avatarView } from './avatar.js';
+import { countSince, viewerDay } from './students.js';
 import { wordCounts, langData, sumDays, lastDays, dayKey } from './public/js/stats.js';
 import { normalizeDailyGoal } from './public/js/daily-goal.js';
 
@@ -100,7 +101,8 @@ const dayXp = (s, key, only) => (only ? s.days?.[key]?.x?.[only] : s.xpLog?.[key
 
 // Сводка по ученику для таблицы учителя. only — язык класса: опыт за неделю, слова и уроки только по нему
 // (общий опыт, уровень, серия дней и точность по языкам не делятся)
-export function studentSummary(s, now = new Date(), only = null) {
+// learned — выучено слов [за день, за 7 дней, за 30 дней]; start — начало сегодняшнего дня у смотрящего, мс
+export function studentSummary(s, now = new Date(), only = null, start = new Date(now).setHours(0, 0, 0, 0)) {
   s ||= {};
   const langs = only ? [langOf(s, only, now)] : LANGS.map(id => langOf(s, id, now)).filter(l => l.current || l.words.total || l.lessonsPassed || l.textsRead || l.xp30);
   const week = lastDays(7, now).reduce((n, d) => n + dayXp(s, d.key, only), 0);
@@ -109,6 +111,7 @@ export function studentSummary(s, now = new Date(), only = null) {
   return {
     xp: s.xp || 0, level: levelOf(s.xp || 0), week, prevWeek, streak: liveStreak(s, now), bestStreak: s.bestStreak || 0,
     active: s.lastActive || null, lang: s.lang || 'en', goal: normalizeDailyGoal(s.goal),
+    learned: countSince(langs.flatMap(l => Object.values(langData(s, l.id).words)), 'learnedAt', start),
     known: langs.reduce((n, l) => n + l.words.trained, 0),
     words: langs.reduce((n, l) => n + l.words.total, 0),
     due: langs.reduce((n, l) => n + l.words.due, 0),
@@ -225,7 +228,7 @@ export function createTeacher({ getDb, persist, send, readJson }) {
     if (route === 'GET /api/classes/one') {
       const k = own(me, url.searchParams.get('id'));
       if (!k) return send(res, 404, { error: 'Класс не найден' });
-      const list = students(k).map(u => ({ uid: u.id, name: u.name, ...studentSummary(u.state, now, k.lang) }))
+      const list = students(k).map(u => ({ uid: u.id, name: u.name, ...studentSummary(u.state, now, k.lang, viewerDay(url.searchParams).start) }))
         .sort((a, b) => b.week - a.week || b.xp - a.xp);
       return send(res, 200, {
         class: brief(k), students: list, week: weekBoard(k, me, now),
@@ -238,7 +241,7 @@ export function createTeacher({ getDb, persist, send, readJson }) {
       const uid = url.searchParams.get('uid');
       if (!k || !k.students.includes(uid) || !users()[uid]) return send(res, 404, { error: 'Ученик не найден в этом классе' });
       const u = users()[uid];
-      return send(res, 200, { class: brief(k), student: { uid, name: u.name, ...studentSummary(u.state, now, k.lang), ...studentDetail(u.state, now, k.lang) } });
+      return send(res, 200, { class: brief(k), student: { uid, name: u.name, ...studentSummary(u.state, now, k.lang, viewerDay(url.searchParams).start), ...studentDetail(u.state, now, k.lang) } });
     }
 
     if (route === 'GET /api/join') {
