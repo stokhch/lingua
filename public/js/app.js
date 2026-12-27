@@ -53,6 +53,7 @@ import { avatarHtml, ownAvatar } from './avatar.js';
 import { openAvatarEditor } from './avatar-editor.js';
 import { reqButton, bindReqButtons } from './friendreq.js';
 import { tick as restTick, onBreak, breakLeft, normRest, mmss, canSnooze, snoozeAgainAt, snooze as restSnooze, STUDY_VIEWS, IDLE_MS, TICK_MS, BREAK_MS, SNOOZE_MS } from './rest.js';
+import { loadRareExamples } from './rare-examples.js';
 import { initInstall, installCard, fillInstallCard, installSettings, bindInstallSettings } from './install.js';
 import { reminderCard, fillReminderCard, reminderSettings, bindReminderSettings, syncReminders } from './notify.js';
 
@@ -285,6 +286,10 @@ function route() {
   onRoute(views[view] ? view : 'home', param);
   main.focus({ preventScroll: true });
   window.scrollTo(0, 0);
+  // Примеры к словам B2–C1 докачиваются, только если такие слова учат. Уже начатую тренировку не перерисовываем
+  loadRareExamples(L(), store.state?.words).then(added => {
+    if (added && (location.hash === '#train' || (location.hash === '#train-ctx' && !$('#stage', main)))) route();
+  });
 }
 
 // ---------- перерыв: после часа занятий — 10 минут отдыха ----------

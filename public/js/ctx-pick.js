@@ -137,7 +137,7 @@ function candidates(word, idx, exclude = '', lang) {
 export function findContext(word, idx, lang, { used = new Set(), exclude = '', rnd = Math.random, level, basic } = {}) {
   const effective = exampleLevelFor(word, lang, level);
   if (effective && exampleWindow(effective).r <= 3) return pickExample(word, idx, lang, effective, { used, exclude, rnd, basic });
-  const cands = candidates(word, idx, exclude);
+  const cands = candidates(word, idx, exclude, lang);
   let best = null, bestSc = -Infinity;
   for (const c of cands) {
     if (c.s === exclude) continue;
