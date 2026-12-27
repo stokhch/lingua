@@ -16,14 +16,25 @@ export function currentStreak(state, now = Date.now()) {
   return diff < 2.5 ? state.streak : 0;
 }
 
-// Языки ученика: текущий хранится в корне состояния, остальные — в byLang
-export function languagesOf(state) {
+// Опыт за последние 7 дней по языкам — из дневника занятий (те же дни, что в общем опыте за неделю)
+function weekByLang(state, now) {
+  const out = {};
+  for (let i = 0; i < 7; i++) {
+    const x = state.days?.[new Date(now - i * DAY).toISOString().slice(0, 10)]?.x;
+    for (const [id, n] of Object.entries(x || {})) out[id] = (out[id] || 0) + (Number(n) || 0);
+  }
+  return out;
+}
+
+// Языки ученика: текущий хранится в корне состояния, остальные — в byLang.
+// known — выученные: в тренировках (knownByTraining) или уже на повторении (srs)
+export function languagesOf(state, now = Date.now()) {
   if (!state) return [];
-  const cur = state.lang || 'en';
+  const cur = state.lang || 'en', week = weekByLang(state, now);
   const parts = { [cur]: state, ...Object.fromEntries(Object.entries(state.byLang || {}).filter(([id]) => id !== cur)) };
   return Object.entries(parts).map(([id, s]) => {
     const words = Object.values(s?.words || {});
-    return { id, words: words.length, known: words.filter(w => w?.srs).length, texts: Object.keys(s?.readTexts || {}).length, level: state.placement?.[id]?.level || null };
+    return { id, words: words.length, known: words.filter(w => w?.srs || w?.knownByTraining).length, texts: Object.keys(s?.readTexts || {}).length, level: state.placement?.[id]?.level || null, ...(week[id] ? { week: week[id] } : {}) };
   }).filter(l => l.id === cur || l.words || l.texts || l.level)
     .sort((a, b) => (b.id === cur) - (a.id === cur) || b.words - a.words);
 }
@@ -33,7 +44,7 @@ export function studentRow(u, weekXp, now = Date.now()) {
   const xp = s.xp || 0;
   return {
     id: u.id, name: u.name, avatar: avatarView(s), xp, level: levelOf(xp), week: weekXp(s), streak: currentStreak(s, now), best: s.bestStreak || 0,
-    active: s.lastActive || null, since: u.createdAt || s.createdAt || null, hidden: !!s.hideFromAll, langs: languagesOf(s)
+    active: s.lastActive || null, since: u.createdAt || s.createdAt || null, hidden: !!s.hideFromAll, langs: languagesOf(s, now)
   };
 }
 
