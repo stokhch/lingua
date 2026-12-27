@@ -15,7 +15,7 @@
 //   GET  /api/tts?q=…&lang=en|tr|el|de|ar|kk|ru            -> mp3 с озвучкой, когда в браузере нет голоса для языка
 //   GET  /api/lookup, /api/inbox, POST /api/inbox(/clear), GET /lingva-extension.zip -> расширение браузера (extension-api.js)
 //   GET  /api/invite (без входа), GET /api/social, POST /api/friends, /api/friends/remove|request|respond|cancel|settings, /api/duels, /api/duels/answer -> друзья и дуэли (social.js)
-//   GET /api/messages…, POST /api/messages/send|block|report|settings, /api/reports… -> личные сообщения, поздравления и подарки (messages.js)
+//   GET /api/messages…, POST /api/messages/send|edit|block|report|settings, /api/reports… -> личные сообщения, поздравления и подарки (messages.js)
 //   GET /api/feed -> лента событий друзей и одноклассников с реакциями (messages.js, события — feed.js)
 //   GET/POST /api/classes…, /api/join, /api/teacher/enable -> учитель, классы и соревнования (teacher.js)
 //   GET /api/push/key, GET /api/push, POST /api/push/subscribe|settings|unsubscribe|test -> напоминания на телефон (push.js)

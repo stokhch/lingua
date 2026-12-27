@@ -15,6 +15,9 @@
 //   GET  /api/messages/thread?with=КОД     -> { with, msgs, canSend, reason, blocked } (отмечает прочитанным)
 //   POST /api/messages/send     { to, text, gift?, badge? }  -> gift — id встроенной картинки-подарка (kudos.js),
 //                                badge — поздравление с достижением, которое у получателя действительно есть (один раз за достижение)
+//   POST /api/messages/edit     { to, id, text } -> исправить текст своего сообщения в течение EDIT_MS после отправки
+//                                (правила те же, что для отправки). Собеседник видит пометку «изменено»,
+//                                прежние тексты (m.was) видит только модератор в жалобе
 //   POST /api/messages/react    { code, badge, r }  -> реакция (REACTIONS в kudos.js) на событие друга или одноклассника:
 //                                badge — ключ события ленты (id достижения, lvl:… или str:…, см. feed.js);
 //                                r = null снимает реакцию. Одна реакция от человека на событие, push — только на первую
@@ -38,6 +41,8 @@ import { feedText, feedTitle } from './public/js/feed-events.js';
 export const MAX_LEN = 1000;
 export const KEEP = 300;            // сообщений в одной переписке (старые удаляются)
 export const PER_MINUTE = 15, PER_DAY = 300, NEW_PER_DAY = 20;
+export const EDIT_MS = 5 * 60_000;  // сколько после отправки можно исправить сообщение
+export const MAX_EDITS = 10;        // исправлений одного сообщения
 export const AUTO_MUTE_REPORTS = 3;
 export const DM_FROM = ['contacts', 'friends', 'nobody'];
 const MINUTE = 60_000, DAY = 86_400_000, NEWS_DAYS = 14, FEED_PAGE = 40, FEED_FRESH_DAYS = 3;
@@ -117,6 +122,7 @@ export function createMessages({ getDb, persist, send, readJson, codeOf, byCode,
   const users = () => db().users;
   const isAdmin = u => admins.includes(String(u.email || '').toLowerCase());
   const sent = new Map(); // id ученика -> метки времени отправки (в памяти)
+  const edits = new Map(); // id ученика -> метки времени исправлений
   const fresh = new Map(); // id ученика -> метки времени начала новых переписок
 
   const person = u => ({ code: codeOf(u), name: u.name, avatar: avatarView(u.state) });
@@ -136,7 +142,13 @@ export function createMessages({ getDb, persist, send, readJson, codeOf, byCode,
       .sort((a, b) => (a.kind === 'friend' ? 0 : 1) - (b.kind === 'friend' ? 0 : 1) || a.name.localeCompare(b.name, 'ru'));
   }
 
-  const view = (m, me) => ({ id: m.id, text: m.text, at: m.at, mine: m.from === me.id, ...(m.gift && { gift: m.gift }), ...(m.badge && { badge: m.badge }) });
+  // edit — сколько ещё миллисекунд можно исправлять (не время окончания: часы на телефоне могут врать)
+  const editLeft = (m, now = Date.now()) => (m.was?.length || 0) < MAX_EDITS ? Math.max(0, m.at + EDIT_MS - now) : 0;
+  const view = (m, me) => {
+    const mine = m.from === me.id, left = mine ? editLeft(m) : 0;
+    return { id: m.id, text: m.text, at: m.at, mine, ...(m.gift && { gift: m.gift }), ...(m.badge && { badge: m.badge }),
+      ...(m.edited && { edited: m.edited }), ...(left && { edit: left }) };
+  };
 
   // Свежие достижения друзей и одноклассников: поздравили ли уже (can — можно ли написать) и реакции
   function news(me, now = Date.now()) {
@@ -335,6 +347,29 @@ export function createMessages({ getDb, persist, send, readJson, codeOf, byCode,
       return send(res, 201, { msg: view(m, me) });
     }
 
+    if (route === 'POST /api/messages/edit') {
+      const o = byCode(body.to);
+      const reason = denyReason(db(), me, o);
+      if (reason) return send(res, 403, { error: reason });
+      const m = db().dms[convId(me.id, o.id)]?.msgs.find(x => x.id === body.id && x.from === me.id);
+      if (!m) return send(res, 404, { error: 'Сообщение не найдено' });
+      const now = Date.now();
+      if (now - m.at >= EDIT_MS) return send(res, 403, { error: 'Исправить сообщение можно только в первые 5 минут' });
+      const text = cleanText(body.text);
+      if (!text && !m.gift && !m.badge) return send(res, 400, { error: 'Пустое сообщение' });
+      if (text === m.text) return send(res, 200, { msg: view(m, me) });
+      if (!editLeft(m, now)) return send(res, 403, { error: 'Это сообщение уже исправляли слишком много раз' });
+      const times = (edits.get(me.id) || []).filter(t => now - t < DAY);
+      const limit = rateCheck(times, now);
+      if (limit) return send(res, 429, { error: limit });
+      (m.was ||= []).push({ text: m.text, at: m.edited || m.at });
+      m.text = text; m.edited = now;
+      times.push(now); edits.set(me.id, times);
+      if (edits.size > 20000) edits.clear();
+      persist();
+      return send(res, 200, { msg: view(m, me) });
+    }
+
     if (route === 'POST /api/messages/react') {
       const o = byCode(body.code);
       const deny = reactDeny(db(), me, o);
@@ -386,7 +421,7 @@ export function createMessages({ getDb, persist, send, readJson, codeOf, byCode,
       const c = db().dms[convId(me.id, o.id)];
       if (db().reports.some(r => r.by === me.id && r.against === o.id && r.status === 'open')) return send(res, 409, { error: 'Вы уже пожаловались — модератор посмотрит' });
       db().reports.push({ id: crypto.randomBytes(6).toString('base64url'), by: me.id, against: o.id, reason, at: Date.now(), status: 'open',
-        msgs: (c?.msgs || []).slice(-30).map(m => ({ from: m.from, text: m.text, at: m.at, ...(m.gift && { gift: m.gift }), ...(m.badge && { badge: m.badge }) })) });
+        msgs: (c?.msgs || []).slice(-30).map(m => ({ from: m.from, text: m.text, at: m.at, ...(m.gift && { gift: m.gift }), ...(m.badge && { badge: m.badge }), ...(m.was && { edited: m.edited, was: m.was.map(x => ({ ...x })) }) })) });
       if (db().reports.length > 2000) db().reports = db().reports.filter(r => r.status === 'open').slice(-2000);
       const by = new Set(db().reports.filter(r => r.against === o.id && r.status === 'open').map(r => r.by));
       if (by.size >= AUTO_MUTE_REPORTS) o.dmMuted = true;

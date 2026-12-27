@@ -1131,6 +1131,8 @@ a.pill{text-decoration:none;color:inherit}.top a.pill:hover{background:rgba(255,
 .msg.mine{align-self:flex-end;border-radius:14px 14px 4px 14px;background:var(--brand-soft)}
 .msg p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .msg time{display:block;font-size:12px;color:var(--muted);text-align:right;margin-top:2px}
+.msg-edit{display:inline-grid;place-items:center;width:32px;height:32px;margin:-8px 2px -8px -8px;padding:0;border:0;border-radius:8px;background:transparent;color:inherit;cursor:pointer;vertical-align:middle}
+.msg-edit:hover{color:var(--brand-ink)}.msg-edit .ic{width:15px;height:15px}.edit-note{margin:0 0 6px}
 .msg.kudos{text-align:center}
 .msgs.plain{max-height:none}.msgs.plain li{padding:6px 0}
 .kudos-badge{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 6px;font-weight:800;color:var(--gold-ink)}
