@@ -2,14 +2,15 @@
 // Страница только для владельца сайта (LINGVA_OWNER на сервере), поэтому модуль загружается, лишь когда её открывают.
 import { store } from '../store.js';
 import { avatarHtml } from '../avatar.js';
-import { esc, $, icon, plural } from '../ui.js';
+import { viewToggle } from './path.js';
+import { esc, $, plural } from '../ui.js';
 import { LANGS } from '../lang.js';
 
 const V = { sort: 1 }; // 0 — по словам за сегодня, 1 — за 7 дней
 const words = n => `${n} ${plural(n, 'слово', 'слова', 'слов')}`;
 
 export function renderContests(main) {
-  const head = `<a class="back" href="#profile">${icon('back')} Профиль</a><h1>Конкурсы</h1>`;
+  const head = `<div class="sec-head"><h1>Конкурсы</h1>${viewToggle('contests')}</div>`;
   main.innerHTML = `<section class="band">${head}<p class="muted">Загрузка…</p></section>`;
   let alive = true, data = null;
 

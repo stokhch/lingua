@@ -244,7 +244,7 @@ function route() {
   // урок или итоговый тест курса из раздела «Гражданство» подсвечивает этот раздел, а не грамматику
   const czCourse = view === 'lesson' ? L().ALL_LESSONS.find(l => l.id === param)?.course : view === 'exam' ? param.replace(/-cert$/, '') : '';
   const learnNav = czCourse && isCitizenshipCourse(L().id, czCourse) ? 'citizenship' : 'grammar';
-  $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === view || (['set', 'myset', 'verbs'].includes(view) && a.dataset.nav === 'sets') || (['read', 'shelf'].includes(view) && a.dataset.nav === 'texts') || (['lesson', 'exam', 'gtrain'].includes(view) && a.dataset.nav === learnNav) || (view === 'path' && a.dataset.nav === 'progress')));
+  $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === view || (['set', 'myset', 'verbs'].includes(view) && a.dataset.nav === 'sets') || (['read', 'shelf'].includes(view) && a.dataset.nav === 'texts') || (['lesson', 'exam', 'gtrain'].includes(view) && a.dataset.nav === learnNav) || (['path', 'contests'].includes(view) && a.dataset.nav === 'progress')));
   offlineShown = isOffline() && (ONLINE_ONLY.has(view) || raw === 'profile-leaders');
   curView = view;
   if (offlineShown) { renderOffline(main); main.focus({ preventScroll: true }); return; }

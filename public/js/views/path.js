@@ -19,10 +19,12 @@ const ROW = 112, HEAD = 190, PAD = 30;
 const TYPE_IC = { words: 'cards', text: 'read', lesson: 'grammar' };
 const TYPE_NAME = { words: 'Слова', text: 'Текст', lesson: 'Грамматика' };
 
+// Вкладку «Конкурсы» видит только владелец сайта
 export function viewToggle(active) {
   return `<div class="seg view-seg" role="tablist" aria-label="Вид прогресса">
     <a role="tab" href="#progress" aria-selected="${active === 'stats'}">${icon('chart')} Статистика</a>
-    <a role="tab" href="#path" aria-selected="${active === 'path'}">${icon('star')} Тропа</a></div>`;
+    <a role="tab" href="#path" aria-selected="${active === 'path'}">${icon('star')} Тропа</a>${store.user?.owner ? `
+    <a role="tab" href="#contests" aria-selected="${active === 'contests'}">${icon('trophy')} Конкурсы</a>` : ''}</div>`;
 }
 
 function ring(p) {
