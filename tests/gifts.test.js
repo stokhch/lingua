@@ -112,8 +112,8 @@ test('Редкость скина следует из того, как его п
     else if (g.rare) assert.equal(rarity, 'legendary', g.id);
   }
   const of = id => giftRarity(giftById(id)).id;
-  assert.deepEqual(['clover', 'beanie', 'kirpi-bookworm'].map(of), ['common', 'common', 'common']);
-  assert.deepEqual(['trail-moon-clip', 'north-star-brooch', 'stargazer-hat'].map(of), ['epic', 'epic', 'epic']);
+  assert.deepEqual(['clover', 'beanie'].map(of), ['common', 'common']);
+  assert.deepEqual(['trail-moon-clip', 'north-star-brooch', 'stargazer-hat', 'kirpi-bookworm'].map(of), ['epic', 'epic', 'epic', 'epic']);
   assert.deepEqual(['crown', 'trail-stained-glass', 'aurora-mantle'].map(of), ['legendary', 'legendary', 'legendary']);
   assert.equal(of('santa-hat'), 'event');
 });

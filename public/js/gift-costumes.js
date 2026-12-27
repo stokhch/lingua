@@ -162,7 +162,7 @@ export const NEW_YEAR_GIFTS = [
 ];
 
 export const BOOKWORM_OUTFIT = {
-  id: 'kirpi-bookworm', name: 'Кирпи-книголюб', slot: 'body', covers: ['face'], shopOnly: true, box: '20 53 140 140',
+  id: 'kirpi-bookworm', name: 'Кирпи-книголюб', slot: 'body', covers: ['face'], shopOnly: true, rarity: 'epic', box: '20 53 140 140',
   svg: `<g stroke-linecap="round" stroke-linejoin="round">
     <defs>
       <linearGradient id="winter-paint-book-wool" x1="0%" y1="0%" x2="40%" y2="100%"><stop offset="0" stop-color="#7a74c4"/><stop offset=".5" stop-color="#5a5597"/><stop offset="1" stop-color="#403d78"/></linearGradient>
