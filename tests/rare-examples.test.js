@@ -16,7 +16,8 @@ const read = file => JSON.parse(fs.readFileSync(path(file), 'utf8'));
 const serve = calls => async url => { calls.push(url); return { ok: true, json: async () => read(url) }; };
 const every = Object.entries(EXAMPLE_LEVELS).flatMap(([id, levels]) => levels.map(level => [LANGS[id], level]));
 // Союзы вроде «hem … hem» разорваны в предложении: пропуск для них не сделать
-const split = w => w.includes('…');
+// Арабские بِ, لِ, وَ и подобные пишутся слитно со следующим словом — отдельного места в предложении у них нет
+const split = w => w.includes('…') || /(^|\s)\p{Script=Arabic}\p{M}*$/u.test(w);
 
 test('Примеры к словам: каждый файл из папки подключён', () => {
   const files = fs.readdirSync(path('js/data/examples/')).sort();
