@@ -286,7 +286,7 @@ function route() {
   onRoute(views[view] ? view : 'home', param);
   main.focus({ preventScroll: true });
   window.scrollTo(0, 0);
-  // Примеры к словам B2–C1 докачиваются, только если такие слова учат. Уже начатую тренировку не перерисовываем
+  // Примеры к словам докачиваются по уровням, только если такие слова учат. Уже начатую тренировку не перерисовываем
   loadRareExamples(L(), store.state?.words).then(added => {
     if (added && (location.hash === '#train' || (location.hash === '#train-ctx' && !$('#stage', main)))) route();
   });

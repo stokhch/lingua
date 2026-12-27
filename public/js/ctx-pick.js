@@ -106,7 +106,9 @@ export function spansIn(s, w, idx, lang) {
     }
     return spans;
   }
-  return [...s.matchAll(idx.re)].filter(m => idx.lemma(m[0]) === w).map(m => ({ at: m.index, form: m[0] }));
+  // Само слово — тоже его форма, даже если лемма другая: турецкое resmi («официальный») читается и как resim + -i
+  const low = lang?.lower || (x => x.toLowerCase());
+  return [...s.matchAll(idx.re)].filter(m => idx.lemma(m[0]) === w || low(m[0]) === w).map(m => ({ at: m.index, form: m[0] }));
 }
 
 // Оценка предложения: средняя длина, одно вхождение слова, ещё не встречалось в этой тренировке.
