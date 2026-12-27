@@ -33,7 +33,7 @@ import { createSocial } from './social.js';
 import { createTeacher } from './teacher.js';
 import { createMessages } from './messages.js';
 import { trackProgress } from './feed.js';
-import { studentsList } from './students.js';
+import { studentsList, viewerDay } from './students.js';
 import { ownerEmail, isOwner, contestBounds, contestsReport } from './contests.js';
 import { createExtensionApi } from './extension-api.js';
 import { createPush } from './push.js';
@@ -336,7 +336,7 @@ async function api(req, res, url) {
 
   if (route === 'GET /api/students') {
     const meUser = auth(req)?.user;
-    return send(res, 200, studentsList(db.users, meUser?.id, weekXp, Date.now(), meUser ? u => ({ pid: social.pidOf(u), rel: social.relOf(meUser, u) }) : null));
+    return send(res, 200, studentsList(db.users, meUser?.id, weekXp, Date.now(), meUser ? u => ({ pid: social.pidOf(u), rel: social.relOf(meUser, u) }) : null, viewerDay(url.searchParams)));
   }
 
   if (route === 'GET /api/translate') {

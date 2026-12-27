@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
 globalThis.window ??= { addEventListener() {}, dispatchEvent() {} };
-const { studentsView } = await import('../public/js/views/students.js');
-import { studentsList, languagesOf, currentStreak } from '../students.js';
+const { studentsView, metric } = await import('../public/js/views/students.js');
+import { studentsList, languagesOf, currentStreak, viewerDay } from '../students.js';
 
 const now = Date.parse('2026-03-10T12:00:00Z');
 const weekXp = s => s?.week || 0;
@@ -42,24 +42,40 @@ test('языки: текущий первым, пустые без заняти�
   assert.deepEqual(languagesOf(null), []);
 });
 
-test('опыт за неделю считается отдельно по языкам, выученные в тренировках слова входят в known', () => {
-  const l = languagesOf({ lang: 'en', words: { a: { known: true, knownByTraining: true, srs: null }, b: { known: 1 } }, byLang: { tr: { words: { ev: {} } } },
-    days: { '2026-03-10': { x: { en: 10, tr: 5 } }, '2026-03-04': { x: { tr: 7 } }, '2026-03-03': { x: { tr: 100 } } } }, now);
-  assert.deepEqual(l.map(x => [x.id, x.known, x.week]), [['en', 1, 10], ['tr', 0, 12]]);
+test('опыт, выученные и добавленные слова считаются по языкам за день, неделю и месяц', () => {
+  const at = d => Date.parse(d), got = d => ({ known: true, knownByTraining: true, srs: null, learnedAt: at(d), added: at('2026-01-01') });
+  const l = languagesOf({ lang: 'en', words: { a: got('2026-03-10T01:00:00Z'), b: { known: 1, added: at('2026-03-09T23:00:00Z') }, c: got('2026-02-20') }, byLang: { tr: { words: { ev: {} } } },
+    days: { '2026-03-10': { x: { en: 10, tr: 5 } }, '2026-03-04': { x: { tr: 7 } }, '2026-03-03': { x: { tr: 100 } }, '2026-01-01': { x: { tr: 1000 } } } }, now);
+  assert.deepEqual(l.map(({ id, known, x, k, a }) => ({ id, known, x, k, a })), [
+    { id: 'en', known: 2, x: [10, 10, 10, 10], k: [1, 1, 2], a: [0, 1, 1] },
+    { id: 'tr', known: 0, x: [5, 12, 112, 1112], k: undefined, a: undefined }]);
 });
 
-test('выбор языка: только те, кто им занимается, порядок по этому языку', () => {
-  const L = (id, words, week, more = {}) => ({ id, words, week, known: 0, texts: 0, level: null, ...more });
+test('день берётся по часам смотрящего, неверный заменяется на UTC', () => {
+  const q = o => viewerDay(new URLSearchParams(o), now), utc = { date: '2026-03-10', start: Date.parse('2026-03-10T00:00:00Z') };
+  const start = Date.parse('2026-03-10T14:00:00Z');
+  assert.deepEqual(q({ date: '2026-03-11', day: start }), { date: '2026-03-11', start });
+  for (const bad of [{}, { date: '2020-01-01', day: 5 }, { date: 'x', day: start }, { date: '2026-03-10', day: 'x' }]) assert.deepEqual(q(bad), utc);
+});
+
+test('выбор языка, показателя и периода: кто в списке, числа и порядок', () => {
+  const L = (id, words, x, more = {}) => ({ id, words, x, known: 0, texts: 0, level: null, ...more });
   const all = [
-    { name: 'Аня', week: 900, xp: 900, streak: 1, langs: [L('en', 50, 890, { known: 9 }), L('tr', 5, 10)] },
-    { name: 'Боря', week: 100, xp: 100, streak: 2, langs: [L('tr', 3, 100, { known: 2 })] },
-    { name: 'Вера', week: 500, xp: 500, streak: 3, langs: [L('tr', 0), L('en', 9, 500)] }
+    { name: 'Аня', x: [0, 900, 900], xp: 900, streak: 1, langs: [L('en', 50, [0, 890, 890, 890], { known: 9, k: [0, 1, 9] }), L('tr', 5, [0, 10, 10, 10])] },
+    { name: 'Боря', x: [40, 100, 100], xp: 2000, streak: 2, langs: [L('tr', 3, [40, 100, 100, 2000], { known: 2, k: [2, 2, 2], a: [3, 3, 3] })] },
+    { name: 'Вера', x: [5, 500, 500], xp: 500, streak: 3, langs: [L('tr', 0), L('en', 9, [5, 500, 500, 500])] }
   ];
-  const names = v => studentsView(all, { sort: 'week', q: '', ...v }).map(s => s.name);
-  assert.deepEqual(names({ lang: 'all' }), ['Аня', 'Вера', 'Боря']);
+  const names = v => studentsView(all, { sort: 'xp', period: 'week', lang: 'all', q: '', ...v }).map(s => s.name);
+  assert.deepEqual(names({}), ['Аня', 'Вера', 'Боря']);
+  assert.deepEqual(names({ period: 'day' }), ['Боря', 'Вера', 'Аня']);
+  assert.deepEqual(names({ period: 'all' }), ['Боря', 'Аня', 'Вера']);
   assert.deepEqual(names({ lang: 'tr' }), ['Боря', 'Аня']);
-  assert.deepEqual(names({ lang: 'tr', sort: 'words' }), ['Аня', 'Боря']);
-  assert.deepEqual(names({ lang: 'tr', sort: 'known' }), ['Боря', 'Аня']);
-  assert.deepEqual(names({ lang: 'all', sort: 'known' }), ['Аня', 'Боря', 'Вера']);
+  assert.deepEqual(names({ lang: 'tr', sort: 'words', period: 'all' }), ['Аня', 'Боря']);
+  assert.deepEqual(names({ sort: 'known', period: 'week' }), ['Боря', 'Аня', 'Вера']);
+  assert.deepEqual(names({ sort: 'known', period: 'all' }), ['Аня', 'Боря', 'Вера']);
+  assert.deepEqual(names({ sort: 'streak' }), ['Вера', 'Боря', 'Аня']);
   assert.deepEqual(names({ lang: 'en', q: 'ве' }), ['Вера']);
+  assert.equal(metric(all[1], { sort: 'xp', period: 'all', lang: 'tr' }), 2000);
+  assert.equal(metric(all[1], { sort: 'words', period: 'day', lang: 'tr' }), 3);
+  assert.equal(metric(all[0], { sort: 'words', period: 'day', lang: 'tr' }), 0);
 });
