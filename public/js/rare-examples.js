@@ -1,33 +1,55 @@
-// Примеры употребления для слов из наборов B2–C1: data/examples/<язык>.json, { слово: [предложение, перевод] }.
-// Файлы не входят в офлайн-список (см. precache.js): браузер берёт файл своего языка один раз, когда у ученика
-// появились такие слова, а service worker оставляет его в кэше. Остальным ученикам он не скачивается.
+// Примеры употребления для слов, которым не хватило предложений в материалах курса:
+// data/examples/<язык>-<уровень>.json, { слово: [предложение, перевод] }. Слово из нескольких наборов лежит
+// в файле самого простого из них. Файлы не входят в офлайн-список (см. precache.js): браузер берёт небольшой файл
+// один раз, когда у ученика появились слова этого уровня, а service worker оставляет его в кэше.
 import { ANSWER_EXAMPLES } from './data/answer-examples.js';
 import { setLevel, trackOf } from './trail.js';
 
-// Языки, у которых есть наборы B2–C1
-export const RARE_LANGS = ['en', 'de'];
+const TRACKS = ['A1', 'A2', 'B1', 'B2'];
+// Уровни (тропы), для которых есть файлы
+export const EXAMPLE_LEVELS = { en: ['B2'], de: ['B2'], tr: ['A1', 'A2', 'B1'] };
+export const exampleFile = (id, level) => `js/data/examples/${id}-${level}.json`;
 
-const advanced = {}, files = {}, ready = new Set();
-const advancedWords = lang => (advanced[lang.id] ||= new Set(Object.entries(lang.SETS)
-  .filter(([id]) => trackOf(setLevel(lang, id)) === 'B2').flatMap(([, words]) => words.map(lang.lower))));
+const homes = {}, files = {}, ready = new Set();
+/** Слово → уровень файла, где лежит его пример: самый простой из уровней его наборов, для которых есть файлы. */
+export function exampleHomes(lang) {
+  if (homes[lang.id]) return homes[lang.id];
+  const have = EXAMPLE_LEVELS[lang.id] || [], out = new Map();
+  const rank = level => TRACKS.indexOf(level);
+  for (const [set, words] of Object.entries(lang.SETS)) {
+    const level = trackOf(setLevel(lang, set));
+    if (!have.includes(level)) continue;
+    for (const w of words.map(lang.lower)) if (!out.has(w) || rank(level) < rank(out.get(w))) out.set(w, level);
+  }
+  return homes[lang.id] = out;
+}
 
-/** Нужны ли примеры: они ещё не загружены, а среди слов ученика (кроме отмеченных «Знаю») есть слова B2–C1. */
-export const needsRareExamples = (lang, words) => RARE_LANGS.includes(lang.id) && !ready.has(lang.id)
-  && Object.entries(words || {}).some(([w, item]) => !item?.known && advancedWords(lang).has(w));
+/** Уровни, примеры которых ещё не загружены, но нужны: в словаре ученика есть такие слова (кроме отмеченных «Знаю»). */
+export function neededExamples(lang, words) {
+  const left = (EXAMPLE_LEVELS[lang.id] || []).filter(level => !ready.has(exampleFile(lang.id, level)));
+  if (!left.length) return [];
+  const home = exampleHomes(lang), need = new Set();
+  for (const [w, item] of Object.entries(words || {})) if (!item?.known && home.has(w)) need.add(home.get(w));
+  return left.filter(level => need.has(level));
+}
 
-/** Загружает примеры, если они нужны. true — примеры только что добавлены; нет связи — попробуем в следующий раз. */
+/** Загружает нужные примеры. true — примеры только что добавлены; нет связи — попробуем в следующий раз. */
 export async function loadRareExamples(lang, words, get = fetch) {
-  const { id } = lang;
-  if (files[id] || !needsRareExamples(lang, words)) return false;
-  try {
-    files[id] = get(`js/data/examples/${id}.json`);
-    const res = await files[id];
-    if (!res.ok) throw new Error(String(res.status));
-    const examples = ANSWER_EXAMPLES.get(id);
-    for (const [w, [sentence, translation]] of Object.entries(await res.json())) {
-      if (!examples.has(w)) examples.set(w, { sentence, translation });
-    }
-    ready.add(id);
-    return true;
-  } catch { return false; } finally { delete files[id]; }
+  const added = await Promise.all(neededExamples(lang, words).map(async level => {
+    const file = exampleFile(lang.id, level);
+    if (files[file]) return false;
+    try {
+      files[file] = get(file);
+      const res = await files[file];
+      if (!res.ok) throw new Error(String(res.status));
+      if (!ANSWER_EXAMPLES.has(lang.id)) ANSWER_EXAMPLES.set(lang.id, new Map());
+      const examples = ANSWER_EXAMPLES.get(lang.id);
+      for (const [w, [sentence, translation]] of Object.entries(await res.json())) {
+        if (!examples.has(w)) examples.set(w, { sentence, translation });
+      }
+      ready.add(file);
+      return true;
+    } catch { return false; } finally { delete files[file]; }
+  }));
+  return added.some(Boolean);
 }
