@@ -7,7 +7,7 @@ import * as G from '../game.js';
 import { speak, autoSpeak, canSpeak } from '../speech.js';
 import { daysLabel, intervalLabel } from '../srs.js';
 import { learnedReviewCard, nextLearnedReview } from '../learned-word-review.js';
-import { L, lower, fold, same, lettersOnly, keysBar, translitHtml, dirAttr } from '../lang.js';
+import { L, lower, lettersOnly, keysBar, translitHtml, dirAttr } from '../lang.js';
 import { EXTRA, EXTRA_INFO, extraPlan, EXTRA_QUESTIONS, crosswordWords, trainingAnswerExamples, trainingGap, wordGame } from './train-extra.js';
 import { focusBar, bindFocusBar } from './mysets.js';
 import { pleaBlock, resultBlock, say } from '../pimfx.js';
@@ -19,7 +19,7 @@ import { MIX_INFO, mixPlan, MIX_QUESTIONS } from './train-mix.js';
 import { lookAlike, setIndex, markHard, decoyLetters } from '../look-alike.js';
 import { SOUND_KINDS, isQuiet, quietMinutes, quietStep, stopQuiet } from '../quiet.js';
 import { trailPracticeSteps, wordStepProgress } from '../trail.js';
-import { checkRecall, recallGrade } from '../recall-check.js';
+import { checkRecall, hasTwin, recallGrade, spelling } from '../recall-check.js';
 import { gapParts, letterHint } from '../ctx-pick.js';
 import { translateSentence } from '../translate.js';
 import { ACTIVE_WORD_LIMIT, canPracticeWord, MODES_TO_MASTER, remainingInMode, TRAINING_WORD_TARGET } from '../word-practice.js';
@@ -523,36 +523,37 @@ export const QUESTIONS = {
     QUESTIONS.recall(stage, word, answer);
   },
   recall(stage, word, answer) {
-    stage.innerHTML = `<div class="big-word">${esc(word.t)}</div><p class="muted center">Напишите слово сами — без вариантов</p>
+    stage.innerHTML = `<div class="big-word">${esc(word.t)}</div><p class="muted center">Напишите слово сами — без вариантов</p>${twinHint(word)}
       <form class="type-form"><input id="typed" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Слово"><button class="btn">Проверить</button></form>
       ${keysBar()}<button class="link" id="dunno">Не знаю</button>`;
     $('#typed').focus();
-    typedCheck(stage, word, answer);
+    typedCheck(stage, word, answer, { byMeaning: true });
   },
 
   au(stage, word, answer) {
     const quiet = isQuiet(), can = !quiet && canSpeak(), noHint = word.hard && can;
     const fallback = quiet ? 'Напишите слово по переводу' : `Озвучка недоступна ${L().tts ? 'в этом браузере' : 'для этого языка'} — напишите слово по переводу`;
     stage.innerHTML = `
-      ${can ? `<button class="play say" aria-label="Прослушать ещё раз">${icon('sound')}</button><p class="muted center">Напишите услышанное слово${noHint ? ' — без подсказок' : ''}</p>` : `<div class="big-word">${esc(word.t)}</div><p class="muted center">${fallback}</p>`}
+      ${can ? `<button class="play say" aria-label="Прослушать ещё раз">${icon('sound')}</button><p class="muted center">Напишите услышанное слово${noHint ? ' — без подсказок' : ''}</p>` : `<div class="big-word">${esc(word.t)}</div><p class="muted center">${fallback}</p>${twinHint(word)}`}
       <form class="type-form"><input id="typed" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Слово"><button class="btn">Проверить</button></form>
       ${keysBar()}${noHint ? '' : '<button class="link" id="hint">Подсказка: показать перевод</button>'}`;
     if (can) { autoSpeak(word.w, store.state.rate); $('.say', stage).onclick = () => speak(word.w, store.state.rate * 0.8); }
     if (!noHint) $('#hint').onclick = e => { e.target.textContent = word.t; };
     $('#typed').focus();
-    typedCheck(stage, word, answer);
+    typedCheck(stage, word, answer, { byMeaning: !can });
   },
 
   co(stage, word, answer, next, onPair) {
     const target = (L().coForm || (x => x))(word.w);
+    const given = ch => ch === ' ' || ch === '-'; // пробел и дефис уже стоят на месте, собираем только буквы
     // посложнее: среди букв есть 2–3 лишние — из похожих слов
     const decoys = word.hard ? decoyLetters(target, distractors(word, 'w', 4, { hard: true }), Math.min(3, Math.max(2, Math.round(target.length / 3)))) : [];
-    const letters = shuffle([...[...target].map((ch, idx) => ({ ch, idx })).filter(x => x.ch !== ' '), ...decoys.map(ch => ({ ch, idx: -1 }))]);
+    const letters = shuffle([...[...target].map((ch, idx) => ({ ch, idx })).filter(x => !given(x.ch)), ...decoys.map(ch => ({ ch, idx: -1 }))]);
     let pos = 0, mistakes = 0;
-    const skipSpaces = () => { while (target[pos] === ' ') pos++; };
+    const skipSpaces = () => { while (given(target[pos])) pos++; };
     stage.innerHTML = `
       <div class="big-word">${esc(word.t)}</div>
-      <div class="slots"${dirAttr()}>${[...target].map(ch => ch === ' ' ? '<span class="sgap"></span>' : '<span class="slot"></span>').join('')}</div>
+      <div class="slots"${dirAttr()}>${[...target].map(ch => ch === ' ' ? '<span class="sgap"></span>' : given(ch) ? `<span class="sgap">${ch}</span>` : '<span class="slot"></span>').join('')}</div>
       <div class="tiles">${letters.map((l, k) => `<button class="tile" data-k="${k}">${esc(l.ch)}</button>`).join('')}</div>
       <p class="muted center">Нажимайте на буквы по порядку или печатайте с клавиатуры${decoys.length ? '. Среди букв есть лишние' : ''}</p>`;
     const slots = $$('.slot', stage);
@@ -575,7 +576,7 @@ export const QUESTIONS = {
     $('.tiles', stage).onclick = e => { const b = e.target.closest('.tile'); if (b && !b.disabled) pick(b); };
     const onType = e => {
       if (!stage.isConnected) return document.removeEventListener('keydown', onType);
-      const ch = lower(e.key); if (ch.length !== 1) return;
+      const ch = lower(e.key); if (ch.length !== 1 || given(ch)) return;
       const btn = $$('.tile:not([disabled])', stage).find(b => letters[b.dataset.k].ch === ch) || $$('.tile:not([disabled])', stage)[0];
       if (btn && letters[btn.dataset.k].ch !== ch) miss(btn);
       else if (btn) pick(btn);
@@ -586,24 +587,30 @@ export const QUESTIONS = {
   review: recallReview
 };
 
+// Слово буквами: первая открыта, остальные — чёрточки
+const lettersHtml = word => `<b class="ctx-letters"${dirAttr()}>${esc(letterHint((L().coForm || (x => x))(word.w)))}</b>`;
+// Перевод подходит и к другому слову — сразу показываем, какое из них нужно
+const twinHint = word => hasTwin(word, G.allWords()) ? `<p class="twin-hint center">Таких слов несколько. Нужно это: ${lettersHtml(word)}</p>` : '';
+const otherWordNote = (typed, word) => `«${esc(typed)}» тоже подходит, но сейчас нужно другое слово: ${lettersHtml(word)}`;
+
 // Повторение: перевод → слово. Примерно каждое третье слово нужно вставить в предложение.
 const GAP_SHARE = 1 / 3;
 function recallReview(stage, word, answer, next) {
   const gap = Math.random() < GAP_SHARE ? trainingGap(word) : null;
   const parts = gap ? gapParts(gap.sentence, gap.spans) : [];
+  const twin = twinHint(word);
   let hinted = false;
   stage.innerHTML = `
     <p class="muted center small">${learnedReviewCard(word) ? 'Повторение выученного слова' : 'Повторение слова'}</p>
     <div class="big-word">${esc(word.t)}</div>
     ${gap ? `<p class="ctx-sent"${dirAttr()}>${parts.map(p => p.gap ? '<span class="gap-fill">___</span>' : esc(p.text)).join('')}</p>
       ${gap.translation ? `<p class="muted center">${esc(gap.translation)}</p>` : ''}` : ''}
-    <p class="muted center">${gap ? 'Вспомните слово и вставьте его в предложение' : 'Вспомните слово и напишите его'}</p>
+    <p class="muted center">${gap ? 'Вспомните слово и вставьте его в предложение' : 'Вспомните слово и напишите его'}</p>${twin}
     <form class="type-form"><input id="typed" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Слово"><button class="btn">Проверить</button></form>
     ${keysBar()}
     <p class="recall-note center" role="status" hidden></p>
-    <div class="recall-help row gap center"><button class="link" id="letter" type="button">Первая буква</button><button class="link" id="dunno" type="button">Не помню</button></div>`;
+    <div class="recall-help row gap center">${twin ? '' : '<button class="link" id="letter" type="button">Первая буква</button>'}<button class="link" id="dunno" type="button">Не помню</button></div>`;
   const input = $('#typed', stage), note = $('.recall-note', stage);
-  const letters = `<b class="ctx-letters"${dirAttr()}>${esc(letterHint((L().coForm || (x => x))(word.w)))}</b>`;
   const showNote = html => { note.innerHTML = html; note.hidden = false; $('#letter', stage)?.remove(); input.focus(); };
   const finish = (result, typed = '') => {
     const grade = recallGrade(result, hinted);
@@ -620,7 +627,7 @@ function recallReview(stage, word, answer, next) {
     const form = gap && lower(gap.spans[0].form) !== lower(word.w) ? `В предложении — форма «${esc(gap.spans[0].form)}»` : '';
     answer(word, grade > 0, [remark, form, when].filter(Boolean).map(x => `<br><small>${x}</small>`).join(''), { stay: !!(remark || form) });
   };
-  $('#letter', stage).onclick = () => { hinted = true; showNote(letters); };
+  if (!twin) $('#letter', stage).onclick = () => { hinted = true; showNote(lettersHtml(word)); };
   $('#dunno', stage).onclick = () => finish('wrong');
   $('.type-form', stage).onsubmit = e => {
     e.preventDefault();
@@ -630,7 +637,7 @@ function recallReview(stage, word, answer, next) {
     if (result !== 'synonym') return finish(result, typed);
     // Перевод подходит к нескольким словам: это не ошибка, просим вспомнить другое.
     input.value = '';
-    showNote(`«${esc(typed)}» тоже подходит, но сейчас повторяем другое слово: ${letters}`);
+    showNote(otherWordNote(typed, word));
   };
   input.focus();
 }
@@ -661,7 +668,8 @@ export function choice(stage, word, field, answer, head) {
 }
 
 // В аудировании и «Напиши слово» проверяем написание с учётом допустимых вариантов.
-function typedCheck(stage, word, answer) {
+// byMeaning — слово вспоминают по переводу: другое слово с тем же переводом не ошибка, просим вспомнить нужное.
+function typedCheck(stage, word, answer, { byMeaning = false } = {}) {
   const giveUp = $('#dunno', stage);
   const lock = () => {
     $('#typed', stage).disabled = true;
@@ -673,9 +681,21 @@ function typedCheck(stage, word, answer) {
     e.preventDefault();
     const v = lower($('#typed').value.trim());
     if (!v) return;
+    const result = spelling(v, lower(word.w));
+    if (!result && byMeaning && checkRecall(v, word, { own: G.allWords() }) === 'synonym') {
+      $('#typed', stage).value = '';
+      $('.twin-note', stage)?.remove();
+      $('.twin-hint', stage)?.remove();
+      $('.type-form', stage).insertAdjacentHTML('afterend', `<p class="twin-note center" role="status">${otherWordNote(v, word)}</p>`);
+      $('#typed', stage).focus();
+      return;
+    }
     lock();
-    const exact = same(v, word.w), close = !exact && fold(v) === fold(word.w);
-    answer(word, exact || close, exact ? (v === word.w ? '' : `<br><small>С огласовками: ${esc(word.w)}</small>`) : close ? `<br><small>Засчитано. Обратите внимание на ${L().id === 'el' ? 'ударение и буквы' : L().id === 'ar' ? 'хамзу и буквы' : 'буквы'}: ${esc(v)} → ${esc(word.w)}</small>` : `<br><small>Вы написали: ${esc(v)}</small>`);
+    const letters = { el: 'ударение и буквы', ar: 'хамзу и буквы' }[L().id] || 'буквы';
+    const remark = result === 'close' ? `Засчитано. Обратите внимание на ${letters}: ${esc(v)} → ${esc(word.w)}`
+      : !result ? `Вы написали: ${esc(v)}`
+        : v === lower(word.w) ? '' : `${L().id === 'ar' ? 'С огласовками' : 'Обычно пишут'}: ${esc(word.w)}`;
+    answer(word, !!result, remark && `<br><small>${remark}</small>`);
   };
 }
 

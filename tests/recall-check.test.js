@@ -6,7 +6,7 @@ globalThis.window ||= stub;
 globalThis.document ||= stub;
 
 const { store, emptyState } = await import('../public/js/store.js');
-const { checkRecall, recallGrade } = await import('../public/js/recall-check.js');
+const { checkRecall, hasTwin, recallGrade, spelling } = await import('../public/js/recall-check.js');
 await import('../public/js/views/train.js'); // общая с train-extra.js циклическая загрузка начинается отсюда
 const { trainingGap } = await import('../public/js/views/train-extra.js');
 const { LANGS } = await import('../public/js/lang.js');
@@ -67,4 +67,21 @@ test('Собственное слово всегда узнаётся, а про
     }
     assert.ok(gaps >= 10, `${lang.id}: ${gaps}`);
   }
+});
+
+test('Дефис писать не обязательно', () => {
+  const word = entry('en', 'grown-up');
+  for (const typed of ['grown-up', 'grown up', 'grownup', 'a grown up']) assert.equal(checkRecall(typed, word), 'exact', typed);
+  for (const typed of ['grown-up', 'grown up', 'grownup']) assert.equal(spelling(typed, word.w), 'exact', typed);
+  assert.equal(spelling('grown', word.w), '');
+  assert.equal(spelling('icecream', 'ice cream'), '', 'пробел в слове без дефиса по-прежнему важен');
+});
+
+test('Если перевод подходит к двум словам, нужна подсказка, какое из них ждём', () => {
+  const word = entry('en', 'grown-up');
+  assert.equal(hasTwin(word), true);
+  assert.equal(hasTwin(entry('en', 'adult')), true);
+  assert.equal(checkRecall('adult', word), 'synonym');
+  assert.equal(hasTwin({ w: 'zzword', t: 'неведомое' }), false);
+  assert.equal(hasTwin({ w: 'zzword', t: 'неведомое' }, [{ w: 'zzother', t: 'неведомое' }]), true);
 });
