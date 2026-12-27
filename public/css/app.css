@@ -1640,3 +1640,5 @@ a.avatar.av-link{display:inline-grid;flex:none;padding:0;margin:0 2px;width:auto
 .contest .tbl{max-width:620px;table-layout:fixed}.contest .tbl th+th{width:84px;white-space:nowrap}.contest .tbl td:first-child{text-align:left}
 .ct-who{display:flex;align-items:center;gap:10px;min-width:0;overflow-wrap:anywhere}.ct-who i{font-style:normal;color:var(--muted);min-width:20px}
 @media (max-width:420px){.view-seg:has(a:nth-child(3)) .ic{display:none}.view-seg:has(a:nth-child(3)) a{padding-inline:clamp(6px,2.6vw,11px)}}
+.class-lang{margin:12px 0}.class-lang label{display:flex;align-items:center;gap:10px;font-weight:800}
+.new-class{flex-wrap:wrap}.new-class input{flex:1 1 220px;text-transform:none;letter-spacing:0}.new-class select{flex:0 1 auto;width:auto}

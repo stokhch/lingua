@@ -138,3 +138,34 @@ test('Классы: вступление только с согласием, у�
   await call(teach, 'POST /api/classes/code', { id: k.id });
   assert.equal((await call(eve, 'POST /api/join', { code: k.code, consent: true })).status, 404);
 });
+
+test('Сводка и подробности по одному языку', () => {
+  const s = studentSummary(state(), now, 'tr'), d = studentDetail(state(), now, 'tr');
+  assert.deepEqual(s.langs.map(l => l.id), ['tr']);
+  assert.deepEqual([s.week, s.known, s.words, s.lessons, s.xp], [40, 1, 1, 0, 300]);
+  assert.deepEqual(d.recentWords.map(w => w.lang), ['tr', 'tr']);
+  assert.equal(d.recentLessons.length, 0);
+  assert.equal(d.days.at(-1).xp, 10);
+  const none = studentSummary(state(), now, 'de');
+  assert.deepEqual([none.week, none.words, none.langs.length], [0, 0, 1]);
+});
+
+test('Класс с языком: выбор при создании и смена, рейтинг и соревнования по нему', async () => {
+  const { db, call, mk } = harness();
+  const teacher = mk('t', 'Учитель'), ann = mk('a', 'Аня'), other = mk('o', 'Чужой');
+  for (const u of [ann, other]) { const k = dayKey(new Date()); u.state.days = { [k]: { x: { en: 30, tr: 10 } } }; u.state.xpLog = { [k]: 40 }; }
+  await call(teacher, 'POST /api/teacher/enable');
+  const { id, code, lang } = (await call(teacher, 'POST /api/classes', { name: 'Турецкий', lang: 'tr' })).data.class;
+  assert.equal(lang, 'tr');
+  await call(ann, 'POST /api/join', { code, consent: true });
+  const one = async () => (await call(teacher, 'GET /api/classes/one', {}, `?id=${id}`)).data;
+  assert.deepEqual([(await one()).students[0].week, (await one()).week[0].score], [10, 10]);
+  assert.equal((await call(ann, 'GET /api/classes')).data.joined[0].week[0].score, 10);
+  const today = dayKey(new Date());
+  assert.equal((await call(teacher, 'POST /api/classes/contest', { id, title: 'x', metric: 'xp', lang: 'en', start: today, end: today })).data.contest.lang, 'tr');
+  assert.equal((await call(other, 'POST /api/classes/language', { id, lang: 'en' })).status, 404);
+  assert.equal((await call(teacher, 'POST /api/classes/language', { id, lang: 'xx' })).status, 400);
+  assert.equal((await call(teacher, 'POST /api/classes/language', { id, lang: 'all' })).data.class.lang, null);
+  assert.equal('lang' in db.classes[id], false);
+  assert.equal((await one()).students[0].week, 40);
+});
