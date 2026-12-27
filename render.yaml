@@ -20,3 +20,6 @@ services:
       # E-mail модераторов жалоб на личные сообщения (через запятую), см. README.
       - key: LINGVA_ADMINS
         sync: false
+      # E-mail владельца сайта: только он видит страницу «Конкурсы» (#contests), см. README.
+      - key: LINGVA_OWNER
+        sync: false

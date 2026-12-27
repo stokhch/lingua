@@ -1636,3 +1636,6 @@ a.avatar.av-link{display:inline-grid;flex:none;padding:0;margin:0 2px;width:auto
 .tq{margin-bottom:20px}.tq p{margin:0 0 10px}
 .tq-opts{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 .tq .opt{font-size:16px}.tq-hint{min-height:1.4em;margin:8px 0 0!important}
+/* «Конкурсы» (страница владельца) */
+.contest .tbl{max-width:620px;table-layout:fixed}.contest .tbl th+th{width:84px;white-space:nowrap}.contest .tbl td:first-child{text-align:left}
+.ct-who{display:flex;align-items:center;gap:10px;min-width:0;overflow-wrap:anywhere}.ct-who i{font-style:normal;color:var(--muted);min-width:20px}

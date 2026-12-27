@@ -216,13 +216,22 @@ function updateHud() {
 // Без интернета: аккаунт ждёт связи с сервером, или браузер сам говорит, что сети нет
 const isOffline = () => store.offline || navigator.onLine === false;
 // Разделы, которым нужен сервер: друзья, рейтинг, сообщения, классы
-const ONLINE_ONLY = new Set(['friends', 'classes', 'class', 'join', 'students', 'messages', 'reports', 'extension', 'feed']);
+const ONLINE_ONLY = new Set(['friends', 'classes', 'class', 'join', 'students', 'messages', 'reports', 'extension', 'feed', 'contests']);
 function renderOffline(main) {
   main.innerHTML = `<section class="band narrow"><div class="empty">${mascot('calm', 110)}<h1>Нужен интернет</h1><p>Рейтинг, друзья, сообщения и классы работают только онлайн. Без сети можно учить слова, тренироваться, читать тексты и проходить уроки грамматики — прогресс сохранится на устройстве и отправится, когда появится связь.</p><div class="row gap"><a class="btn" href="#train">Тренировки</a><a class="btn ghost" href="#texts">Тексты</a></div></div></section>`;
 }
 let offlineShown = false;
 window.addEventListener('lingva:connection', () => { if (offlineShown && !isOffline() && $('#view')) route(); });
 window.addEventListener('online', () => { if (offlineShown && $('#view')) setTimeout(() => !isOffline() && route(), 300); });
+
+// «Конкурсы» видит только владелец сайта, поэтому остальным этот модуль не загружаем
+function renderContestsLazy(main) {
+  let stop = null, left = false;
+  main.innerHTML = '<section class="band"><h1>Конкурсы</h1><p class="muted">Загрузка…</p></section>';
+  import('./views/contests.js').then(m => { if (!left) stop = m.renderContests(main); })
+    .catch(() => { if (!left) main.innerHTML = '<section class="band"><h1>Конкурсы</h1><p>Не удалось загрузить страницу. Обновите её ещё раз.</p></section>'; });
+  return () => { left = true; stop?.(); };
+}
 
 function route() {
   const raw = location.hash.slice(1) || 'home';
@@ -254,6 +263,7 @@ function route() {
     students: () => renderStudents(main),
     messages: () => renderMessages(main, param),
     reports: () => renderReports(main),
+    ...(store.user?.owner ? { contests: () => renderContestsLazy(main) } : {}),
     feed: () => renderFeed(main, param),
     extension: () => renderExtension(main),
     exam: () => renderExam(main, param),
@@ -566,7 +576,7 @@ function renderProfile(main, param = '') {
   </section>
   ${installSettings()}
   ${reminderSettings()}
-  <section class="band"><a class="action friends-link" href="#friends">${icon('heart')}<div><b>Друзья и дуэли</b><span>Добавляйте друзей по коду или запросом, сравнивайте опыт за неделю и вызывайте на дуэль по словам</span></div></a><a class="action friends-link" href="#feed">${icon('trophy')}<div><b>Лента событий</b><span>Достижения, новые уровни и серии дней друзей и одноклассников — ставьте реакции и смотрите, кто отметил ваши</span></div></a><a class="action friends-link" href="#messages">${icon('mail')}<div><b>Сообщения</b><span>Переписка с друзьями и одноклассниками и подарки-картинки</span></div></a><a class="action friends-link" href="#students">${icon('chart')}<div><b>Все ученики</b><span>Уровни, опыт, стрики и языки всех учеников Лингвы${s.hideFromAll ? ' · вы сейчас скрыты' : ''}</span></div></a><a class="action friends-link" href="#classes">${icon('user')}<div><b>Классы</b><span>Вступайте в класс по коду учителя и соревнуйтесь с одноклассниками. Учителю — панель с прогрессом учеников</span></div></a><a class="action friends-link" href="#extension">${icon('globe')}<div><b>Расширение для браузера</b><span>Перевод по двойному клику на любом сайте и сохранение слов в словарь</span></div></a></section>
+  <section class="band"><a class="action friends-link" href="#friends">${icon('heart')}<div><b>Друзья и дуэли</b><span>Добавляйте друзей по коду или запросом, сравнивайте опыт за неделю и вызывайте на дуэль по словам</span></div></a><a class="action friends-link" href="#feed">${icon('trophy')}<div><b>Лента событий</b><span>Достижения, новые уровни и серии дней друзей и одноклассников — ставьте реакции и смотрите, кто отметил ваши</span></div></a><a class="action friends-link" href="#messages">${icon('mail')}<div><b>Сообщения</b><span>Переписка с друзьями и одноклассниками и подарки-картинки</span></div></a><a class="action friends-link" href="#students">${icon('chart')}<div><b>Все ученики</b><span>Уровни, опыт, стрики и языки всех учеников Лингвы${s.hideFromAll ? ' · вы сейчас скрыты' : ''}</span></div></a>${store.user?.owner ? `<a class="action friends-link" href="#contests">${icon('trophy')}<div><b>Конкурсы</b><span>Кто сколько слов выучил сегодня и за неделю в каждом языке. Видно только вам</span></div></a>` : ''}<a class="action friends-link" href="#classes">${icon('user')}<div><b>Классы</b><span>Вступайте в класс по коду учителя и соревнуйтесь с одноклассниками. Учителю — панель с прогрессом учеников</span></div></a><a class="action friends-link" href="#extension">${icon('globe')}<div><b>Расширение для браузера</b><span>Перевод по двойному клику на любом сайте и сохранение слов в словарь</span></div></a></section>
   <section class="band">
     <h2>Настройки</h2>
     <form class="settings" id="settings">

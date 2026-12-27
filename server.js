@@ -9,6 +9,7 @@
 //   GET  /api/avatar/<хеш>                        -> фото-аватарка ученика (avatar.js; сама аватарка — state.avatar)
 //   GET  /api/leaderboard?day=YYYY-MM-DD          -> топ по XP за день, неделю и всего
 //   GET  /api/students                            -> все ученики: имя, уровень, XP, стрик, языки (кроме скрывшихся; students.js)
+//   GET  /api/contests?day=мс&week=мс            -> кто сколько слов выучил по языкам, только владельцу сайта (contests.js)
 //   GET  /api/translate?q=word&lang=en|tr         -> перевод слова, которого нет во встроенном словаре
 //   GET  /api/translate-sentence?q=…&lang=en|tr   -> машинный перевод предложения (для чтения)
 //   GET  /api/tts?q=…&lang=en|tr|el|de|ar|kk|ru            -> mp3 с озвучкой, когда в браузере нет голоса для языка
@@ -33,6 +34,7 @@ import { createTeacher } from './teacher.js';
 import { createMessages } from './messages.js';
 import { trackProgress } from './feed.js';
 import { studentsList } from './students.js';
+import { ownerEmail, isOwner, contestBounds, contestsReport } from './contests.js';
 import { createExtensionApi } from './extension-api.js';
 import { createPush } from './push.js';
 import { createTranslator } from './translator.js';
@@ -136,7 +138,8 @@ function auth(req) {
   if (!s || s.expires < Date.now() || !db.users[s.userId]) return null;
   return { token, key, user: db.users[s.userId] };
 }
-const publicUser = u => ({ id: u.id, email: u.email, name: u.name, createdAt: u.createdAt });
+const OWNER = ownerEmail();
+const publicUser = u => ({ id: u.id, email: u.email, name: u.name, createdAt: u.createdAt, ...(isOwner(u, OWNER) ? { owner: true } : {}) });
 
 // ---------- лимиты запросов ----------
 // По адресу: вход и регистрация, перевод, озвучка, поиск по кодам приглашений.
@@ -384,6 +387,8 @@ async function api(req, res, url) {
 
   if (route === 'POST /api/logout') { delete db.sessions[session.key]; persist(); return send(res, 200, { ok: true }); }
   if (route === 'GET /api/me') return send(res, 200, { user: publicUser(session.user) });
+  // Остальным отвечаем как на несуществующий адрес
+  if (route === 'GET /api/contests' && isOwner(session.user, OWNER)) return send(res, 200, contestsReport(db.users, contestBounds(url.searchParams)));
   if (route === 'GET /api/state') return send(res, 200, { state: session.user.state });
   if (route === 'PUT /api/state') {
     const { state } = await readJson(req);

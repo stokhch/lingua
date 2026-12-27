@@ -9,8 +9,8 @@ import crypto from 'node:crypto';
 
 // Служебное, что не нужно для работы без сети
 const SKIP = new Set(['sw.js']);
-// Загружается только при открытии текста: фотографии достопримечательностей и вопросы к текстам
-const ON_DEMAND = ['img/landmarks/', 'js/data/questions/'];
+// Загружается только при открытии: фотографии достопримечательностей и вопросы к текстам, страница владельца сайта
+const ON_DEMAND = ['img/landmarks/', 'js/data/questions/', 'js/views/contests.js'];
 
 async function walk(dir, base = dir) {
   const out = [];
