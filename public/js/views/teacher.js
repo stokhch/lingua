@@ -39,6 +39,10 @@ function loader(main, title, fetcher, draw) {
   return () => { alive = false; };
 }
 
+// Язык класса: пункты списка и подпись
+const langOptions = (cur = null) => `<option value="all">Все языки</option>${Object.values(LANGS).map(l => `<option value="${l.id}" ${l.id === cur ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}`;
+const langNote = k => (k.lang ? ` · ${esc(langName(k.lang))}` : '');
+
 // Таблица рейтинга (недели или соревнования)
 function board(rows, fmt, { goal = 0, empty = 'В классе пока нет учеников.' } = {}) {
   if (!rows.length) return `<p class="muted">${empty}</p>`;
@@ -78,7 +82,7 @@ export function renderClasses(main) {
         <form id="join-f" class="add-f"><input name="code" placeholder="Код класса" maxlength="12" autocomplete="off" autocapitalize="characters" required aria-label="Код класса"><button class="btn">${icon('plus')} Вступить</button></form></div>
     </section>
     ${joined.map(k => `<section class="band">
-      <div class="sec-head"><h2>${esc(k.name)} <span class="muted small-h">· учитель ${esc(k.teacher)} · ${k.students} ${plural(k.students, 'ученик', 'ученика', 'учеников')}</span></h2><button class="btn ghost small" data-leave="${esc(k.id)}" data-name="${esc(k.name)}">Выйти из класса</button></div>
+      <div class="sec-head"><h2>${esc(k.name)} <span class="muted small-h">· учитель ${esc(k.teacher)} · ${k.students} ${plural(k.students, 'ученик', 'ученика', 'учеников')}${langNote(k)}</span></h2><button class="btn ghost small" data-leave="${esc(k.id)}" data-name="${esc(k.name)}">Выйти из класса</button></div>
       ${k.contests.length ? `<div class="contests">${k.contests.map(c => contestCard(c)).join('')}</div>` : ''}
       <h3 class="sub">Рейтинг класса за неделю</h3>
       ${board(k.week, n => `${n} XP`)}
@@ -86,8 +90,8 @@ export function renderClasses(main) {
     <section class="band">
       <h2>${icon('user')} Для учителя</h2>
       ${teacher ? `
-        ${teaching.length ? `<div class="class-list">${teaching.map(k => `<a class="action class-link" href="#class-${esc(k.id)}">${icon('chart')}<div><b>${esc(k.name)}</b><span>${k.students} ${plural(k.students, 'ученик', 'ученика', 'учеников')} · код ${esc(k.code)}${k.contests ? ` · ${k.contests} ${plural(k.contests, 'соревнование', 'соревнования', 'соревнований')}` : ''}</span></div></a>`).join('')}</div>` : '<p class="muted">Классов пока нет. Создайте первый и отправьте ученикам ссылку.</p>'}
-        <form id="new-class" class="add-f inline-form"><input name="name" placeholder="Название класса, например «7Б английский»" maxlength="60" required aria-label="Название класса"><button class="btn">${icon('plus')} Создать класс</button></form>`
+        ${teaching.length ? `<div class="class-list">${teaching.map(k => `<a class="action class-link" href="#class-${esc(k.id)}">${icon('chart')}<div><b>${esc(k.name)}</b><span>${k.students} ${plural(k.students, 'ученик', 'ученика', 'учеников')}${langNote(k)} · код ${esc(k.code)}${k.contests ? ` · ${k.contests} ${plural(k.contests, 'соревнование', 'соревнования', 'соревнований')}` : ''}</span></div></a>`).join('')}</div>` : '<p class="muted">Классов пока нет. Создайте первый и отправьте ученикам ссылку.</p>'}
+        <form id="new-class" class="add-f inline-form new-class"><input name="name" placeholder="Название класса, например «7Б английский»" maxlength="60" required aria-label="Название класса"><select name="lang" aria-label="Язык класса">${langOptions()}</select><button class="btn">${icon('plus')} Создать класс</button></form>`
       : `<p class="muted">Преподаёте? Создайте класс, пригласите учеников по коду или ссылке и следите за их прогрессом: опыт, серии дней, изученные слова, грамматика и последние занятия по каждому языку. Ученики вступают сами и сами решают, показывать ли вам прогресс.</p>
         <button class="btn" id="be-teacher">${icon('user')} Я учитель</button>`}
     </section>`;
@@ -96,7 +100,7 @@ export function renderClasses(main) {
     $('#be-teacher') && ($('#be-teacher').onclick = async () => { try { await store.api('POST', 'api/teacher/enable'); toast('Режим учителя включён'); load(); } catch (e) { toast(e.message); } });
     $('#new-class') && ($('#new-class').onsubmit = async e => {
       e.preventDefault();
-      try { const r = await store.api('POST', 'api/classes', { name: e.target.name.value }); location.hash = `class-${r.class.id}`; }
+      try { const r = await store.api('POST', 'api/classes', { name: e.target.name.value, lang: e.target.lang.value }); location.hash = `class-${r.class.id}`; }
       catch (err) { toast(err.message); }
     });
     $$('[data-leave]').forEach(b => b.onclick = () => modal(`<h2>Выйти из класса «${esc(b.dataset.name)}»?</h2><p class="muted">Учитель перестанет видеть ваш прогресс, а вы пропадёте из рейтинга класса. Вернуться можно по коду.</p><div class="row gap"><button class="btn danger" id="yes">Выйти</button><button class="btn ghost" data-close>Отмена</button></div>`,
@@ -119,7 +123,7 @@ export function renderJoin(main, code) {
     }
     main.innerHTML = `<section class="band narrow">
       <h1>Вступить в класс «${esc(k.name)}»</h1>
-      <p class="lead">Учитель: <b>${esc(k.teacher)}</b> · сейчас ${k.students} ${plural(k.students, 'ученик', 'ученика', 'учеников')}.</p>
+      <p class="lead">Учитель: <b>${esc(k.teacher)}</b> · сейчас ${k.students} ${plural(k.students, 'ученик', 'ученика', 'учеников')}${langNote(k)}.</p>
       <div class="panel consent">
         <h2>Что увидит учитель</h2>
         <ul class="ext-list">
@@ -145,7 +149,7 @@ export function renderClass(main, id) {
   let tab = 'students';
   return loader(main, 'Класс', () => store.api('GET', `api/classes/one?id=${encodeURIComponent(id)}`), function draw(data, load) {
     const k = data.class, list = data.students;
-    const totals = { week: list.reduce((n, s) => n + s.week, 0), known: list.reduce((n, s) => n + s.known, 0), active: list.filter(s => s.active && Date.parse(G.today()) - Date.parse(s.active) <= 7 * 86400000).length };
+    const totals = { week: list.reduce((n, s) => n + s.week, 0), known: list.reduce((n, s) => n + s.known, 0), active: list.filter(s => k.lang ? s.week > 0 : s.active && Date.parse(G.today()) - Date.parse(s.active) <= 7 * 86400000).length };
     const live = data.contests.filter(c => c.status !== 'done'), done = data.contests.filter(c => c.status === 'done');
     main.innerHTML = `
     <section class="band">
@@ -157,6 +161,8 @@ export function renderClass(main, id) {
         <span class="row gap"><button class="btn small" id="copy">${icon('check')} Скопировать ссылку</button><button class="btn ghost small" id="new-code" title="Старый код перестанет работать">Новый код</button></span>
       </div>
       <p class="muted small">Ученик открывает ссылку (или вводит код на странице «Классы»), видит, что вам будет виден его прогресс, и сам соглашается. Вы видите только тех, кто вступил.</p>
+      <div class="filters class-lang"><label>Язык класса <select id="class-lang">${langOptions(k.lang)}</select></label></div>
+      ${k.lang ? `<p class="muted small">Опыт за неделю, слова, грамматика, рейтинг и новые соревнования считаются только по языку класса. Уровень, общий опыт и дни подряд — по всем языкам.</p>` : ''}
       <div class="kpis small">
         <div class="kpi">${icon('user')}<b>${list.length}</b><span>${plural(list.length, 'ученик', 'ученика', 'учеников')}</span></div>
         <div class="kpi leaf">${icon('home')}<b>${totals.active}</b><span>занимались за неделю</span></div>
@@ -173,7 +179,7 @@ export function renderClass(main, id) {
     const tabs = {
       students: () => {
         body.innerHTML = list.length ? `<div class="tbl-wrap"><table class="tbl students">
-          <thead><tr><th>Ученик</th><th>Неделя</th><th>Серия</th><th>XP · уровень</th><th>Слова</th><th>Грамматика</th><th>Точность</th><th>Языки</th><th>Занятие</th></tr></thead>
+          <thead><tr><th>Ученик</th><th>Неделя</th><th>Серия</th><th>XP · уровень</th><th>Слова</th><th>Грамматика</th>${k.lang ? '' : '<th>Точность</th><th>Языки</th>'}<th>Занятие</th></tr></thead>
           <tbody>${list.map(s => `<tr data-uid="${esc(s.uid)}" tabindex="0" title="Подробнее о ${esc(s.name)}">
             <td><b>${esc(s.name)}</b></td>
             <td class="num">${n0(s.week)} XP${trend(s.week, s.prevWeek)}</td>
@@ -181,8 +187,8 @@ export function renderClass(main, id) {
             <td class="num">${n0(s.xp)} · ур. ${s.level}</td>
             <td class="num">${n0(s.known)}<span class="muted"> / ${n0(s.words)}</span>${s.due ? `<em class="due" title="Пора повторить">↻${s.due}</em>` : ''}</td>
             <td class="num">${s.lessons} ${plural(s.lessons, 'урок', 'урока', 'уроков')}</td>
-            <td class="num">${s.accuracy === null ? '—' : s.accuracy + '%'}</td>
-            <td>${s.langs.map(l => `<span class="lv${l.current ? ' cur' : ''}" title="${esc(LANGS[l.id]?.name || l.id)}: ${l.words.trained ?? l.words.known} слов изучено${l.current ? ' · учит сейчас' : ''}">${esc(langCode(l.id))}</span>`).join(' ')}</td>
+            ${k.lang ? '' : `<td class="num">${s.accuracy === null ? '—' : s.accuracy + '%'}</td>
+            <td>${s.langs.map(l => `<span class="lv${l.current ? ' cur' : ''}" title="${esc(LANGS[l.id]?.name || l.id)}: ${l.words.trained ?? l.words.known} слов изучено${l.current ? ' · учит сейчас' : ''}">${esc(langCode(l.id))}</span>`).join(' ')}</td>`}
             <td class="${s.active === G.today() ? 'ok' : ''}">${ago(s.active)}</td>
           </tr>`).join('')}</tbody></table></div>
           <p class="muted small">Нажмите на ученика, чтобы увидеть подробности по языкам и последние занятия.</p>`
@@ -190,7 +196,7 @@ export function renderClass(main, id) {
         $$('tr[data-uid]', body).forEach(tr => { tr.onclick = () => showStudent(main, k, tr.dataset.uid, () => draw(data, load), load); tr.onkeydown = e => { if (e.key === 'Enter') tr.click(); }; });
       },
       week: () => {
-        body.innerHTML = `<p class="muted">Опыт за последние 7 дней. Ученики видят этот рейтинг у себя на странице «Классы».</p>${board(data.week, n => `${n} XP`)}`;
+        body.innerHTML = `<p class="muted">Опыт за последние 7 дней${langNote(k)}. Ученики видят этот рейтинг у себя на странице «Классы».</p>${board(data.week, n => `${n} XP`)}`;
       },
       contests: () => {
         const today = G.today();
@@ -201,7 +207,7 @@ export function renderClass(main, id) {
             <div class="cf-grid">
               <label>Название<input name="title" maxlength="60" required placeholder="Например, «Словарный марафон»"></label>
               <label>Что считаем<select name="metric">${Object.entries(METRICS).map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>
-              <label>Язык<select name="lang"><option value="all">Все языки</option>${Object.values(LANGS).map(l => `<option value="${l.id}">${l.name}</option>`).join('')}</select></label>
+              ${k.lang ? '' : `<label>Язык<select name="lang">${langOptions()}</select></label>`}
               <label>Начало<input type="date" name="start" value="${today}" required></label>
               <label>Конец<input type="date" name="end" value="${plus(6)}" required></label>
               <label>Цель <span class="muted">(необязательно)</span><input type="number" name="goal" min="0" max="100000" placeholder="например, 30"></label>
@@ -226,6 +232,10 @@ export function renderClass(main, id) {
     $$('[data-tab]').forEach(b => b.onclick = () => show(b.dataset.tab));
     show(tab);
 
+    $('#class-lang').onchange = async e => {
+      try { await store.api('POST', 'api/classes/language', { id: k.id, lang: e.target.value }); load(); }
+      catch (err) { toast(err.message); e.target.value = k.lang || 'all'; }
+    };
     $('#copy').onclick = async () => { try { await navigator.clipboard.writeText(joinLink(k.code)); toast('Ссылка скопирована'); } catch { $('#link').select(); toast('Скопируйте ссылку из поля'); } };
     $('#new-code').onclick = () => modal(`<h2>Выдать новый код?</h2><p class="muted">Старый код и ссылка перестанут работать. Ученики, которые уже вступили, останутся в классе.</p><div class="row gap"><button class="btn" id="yes">Новый код</button><button class="btn ghost" data-close>Отмена</button></div>`,
       (el, close) => { $('#yes', el).onclick = async () => { close(); try { await store.api('POST', 'api/classes/code', { id: k.id }); load(); } catch (err) { toast(err.message); } }; });
@@ -257,11 +267,11 @@ async function showStudent(main, k, uid, back, reload) {
       <div class="kpi fire">${icon('fire')}<b>${s.streak}</b><span>${plural(s.streak, 'день', 'дня', 'дней')} подряд · рекорд ${s.bestStreak}</span></div>
       <div class="kpi leaf">${icon('check')}<b>${n0(s.known)}</b><span>слов изучено из ${n0(s.words)}${s.due ? ` · ${s.due} пора повторить` : ''}</span></div>
       <div class="kpi">${icon('grammar')}<b>${s.lessons}</b><span>${plural(s.lessons, 'урок пройден', 'урока пройдено', 'уроков пройдено')}</span></div>
-      <div class="kpi">${icon('brain')}<b>${s.accuracy === null ? '—' : s.accuracy + '%'}</b><span>верных ответов</span></div>
+      ${k.lang ? '' : `<div class="kpi">${icon('brain')}<b>${s.accuracy === null ? '—' : s.accuracy + '%'}</b><span>верных ответов</span></div>`}
     </div>
   </section>
   <section class="band">
-    <h2>По языкам</h2>
+    <h2>${k.lang ? 'Язык класса' : 'По языкам'}</h2>
     ${s.langs.length ? `<div class="tbl-wrap"><table class="tbl by-lang"><thead><tr><th>Язык</th><th>Изучено слов</th><th>Изучается</th><th>Пора повторить</th><th>Грамматика</th><th>Тексты</th><th>XP за 7 дней</th><th>XP за 30 дней</th></tr></thead>
       <tbody>${s.langs.map(l => `<tr><td><b>${esc(LANGS[l.id]?.name || l.id)}</b>${l.current ? ' <span class="muted small">· сейчас</span>' : ''}</td>
         <td class="num">${l.words.trained ?? l.words.known}</td><td class="num">${l.words.learning + l.words.new + (l.words.mastery || 0)}</td><td class="num">${l.words.due}</td>
@@ -270,8 +280,8 @@ async function showStudent(main, k, uid, back, reload) {
   </section>
   <section class="band">
     <h2>Активность за 2 недели</h2>
-    <p class="muted">${sumDays.on} ${plural(sumDays.on, 'день', 'дня', 'дней')} с занятиями · ${sumDays.t} ${plural(sumDays.t, 'тренировка', 'тренировки', 'тренировок')} · ${sumDays.c} из ${sumDays.a} ответов верно · ${sumDays.r} ${plural(sumDays.r, 'повторение', 'повторения', 'повторений')} карточек</p>
-    <div class="xp-chart">${s.days.map(d => `<div class="col ${d.xp >= s.goal ? 'hit' : ''}" title="${fmtDate(d.key)}: ${d.xp} XP${Object.keys(d.x).length ? ' (' + Object.entries(d.x).map(([l, v]) => `${langCode(l)} ${v}`).join(', ') + ')' : ''}${d.t ? ` · тренировок: ${d.t}` : ''}"><i style="height:${Math.round((d.xp / top) * 100)}%"></i><span>${wd[new Date(d.key + 'T12:00:00').getDay()]}</span></div>`).join('')}</div>
+    <p class="muted">${sumDays.on} ${plural(sumDays.on, 'день', 'дня', 'дней')} с занятиями${k.lang ? langNote(k) : ` · ${sumDays.t} ${plural(sumDays.t, 'тренировка', 'тренировки', 'тренировок')} · ${sumDays.c} из ${sumDays.a} ответов верно · ${sumDays.r} ${plural(sumDays.r, 'повторение', 'повторения', 'повторений')} карточек`}</p>
+    <div class="xp-chart">${s.days.map(d => `<div class="col ${d.xp >= s.goal ? 'hit' : ''}" title="${fmtDate(d.key)}: ${d.xp} XP${Object.keys(d.x).length ? ' (' + Object.entries(d.x).map(([l, v]) => `${langCode(l)} ${v}`).join(', ') + ')' : ''}${d.t && !k.lang ? ` · тренировок: ${d.t}` : ''}"><i style="height:${Math.round((d.xp / top) * 100)}%"></i><span>${wd[new Date(d.key + 'T12:00:00').getDay()]}</span></div>`).join('')}</div>
   </section>
   <section class="band two-col">
     <div class="panel"><h2>Последние слова</h2>

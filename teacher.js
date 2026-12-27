@@ -5,7 +5,8 @@
 //
 //   GET  /api/classes                       -> { teacher, teaching: [класс кратко], joined: [класс глазами ученика] }
 //   POST /api/teacher/enable                -> стать учителем
-//   POST /api/classes          { name }     -> создать класс
+//   POST /api/classes          { name, lang } -> создать класс (lang — язык класса или 'all')
+//   POST /api/classes/language { id, lang } -> сменить язык класса: прогресс и рейтинг считаются только по нему
 //   POST /api/classes/rename   { id, name }
 //   POST /api/classes/delete   { id }
 //   POST /api/classes/code     { id }       -> новый код приглашения (старый перестаёт работать)
@@ -33,6 +34,9 @@ export const METRICS = {
   answers: 'Верные ответы'
 };
 const DAY = 86400000;
+
+// Язык класса: один из изучаемых или null — все языки
+const classLang = x => (LANGS.includes(x) ? x : null);
 
 const isDate = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s + 'T12:00:00'));
 const noonOf = key => new Date(key + 'T12:00:00');
@@ -91,12 +95,16 @@ function langOf(s, id, now) {
   };
 }
 
-// Сводка по ученику для таблицы учителя
-export function studentSummary(s, now = new Date()) {
+// Опыт за день: общий или только по одному языку
+const dayXp = (s, key, only) => (only ? s.days?.[key]?.x?.[only] : s.xpLog?.[key]) || 0;
+
+// Сводка по ученику для таблицы учителя. only — язык класса: опыт за неделю, слова и уроки только по нему
+// (общий опыт, уровень, серия дней и точность по языкам не делятся)
+export function studentSummary(s, now = new Date(), only = null) {
   s ||= {};
-  const langs = LANGS.map(id => langOf(s, id, now)).filter(l => l.current || l.words.total || l.lessonsPassed || l.textsRead || l.xp30);
-  const week = lastDays(7, now).reduce((n, d) => n + (s.xpLog?.[d.key] || 0), 0);
-  const prevWeek = lastDays(7, new Date(now.getTime() - 7 * DAY)).reduce((n, d) => n + (s.xpLog?.[d.key] || 0), 0);
+  const langs = only ? [langOf(s, only, now)] : LANGS.map(id => langOf(s, id, now)).filter(l => l.current || l.words.total || l.lessonsPassed || l.textsRead || l.xp30);
+  const week = lastDays(7, now).reduce((n, d) => n + dayXp(s, d.key, only), 0);
+  const prevWeek = lastDays(7, new Date(now.getTime() - 7 * DAY)).reduce((n, d) => n + dayXp(s, d.key, only), 0);
   const st = s.stats || {};
   return {
     xp: s.xp || 0, level: levelOf(s.xp || 0), week, prevWeek, streak: liveStreak(s, now), bestStreak: s.bestStreak || 0,
@@ -111,14 +119,14 @@ export function studentSummary(s, now = new Date()) {
 }
 
 // Подробно: активность по дням и последние слова и уроки
-export function studentDetail(s, now = new Date()) {
+export function studentDetail(s, now = new Date(), only = null) {
   s ||= {};
   const days = lastDays(14, now).map(({ key }) => {
     const d = s.days?.[key] || {};
-    return { key, xp: s.xpLog?.[key] || 0, x: d.x || {}, t: d.t || 0, a: d.a || 0, c: d.c || 0, r: d.r || 0 };
+    return { key, xp: dayXp(s, key, only), x: only ? {} : d.x || {}, t: d.t || 0, a: d.a || 0, c: d.c || 0, r: d.r || 0 };
   });
   const words = [], lessons = [];
-  for (const id of LANGS) {
+  for (const id of only ? [only] : LANGS) {
     const d = langData(s, id);
     for (const w of Object.values(d.words)) {
       if (w.added) words.push({ lang: id, w: w.w, t: w.t, at: w.added, kind: 'added' });
@@ -175,15 +183,15 @@ export function createTeacher({ getDb, persist, send, readJson }) {
     return { ...c, status: contestStatus(c, now), metricName: METRICS[c.metric], rows, reached: c.goal ? rows.filter(r => r.score >= c.goal).length : null };
   }
   const weekBoard = (k, me, now) => rank(students(k).map(u => ({
-    me: u.id === me.id, name: u.name, avatar: avatarView(u.state), score: studentSummary(u.state, now).week, streak: liveStreak(u.state, now)
+    me: u.id === me.id, name: u.name, avatar: avatarView(u.state), score: studentSummary(u.state, now, k.lang).week, streak: liveStreak(u.state, now)
   })));
 
-  const brief = k => ({ id: k.id, name: k.name, code: k.code, created: k.created, students: k.students.length,
+  const brief = k => ({ id: k.id, name: k.name, lang: k.lang || null, code: k.code, created: k.created, students: k.students.length,
     contests: k.contests.filter(c => contestStatus(c) !== 'done').length });
 
   function studentClassView(k, me, now) {
     const t = users()[k.owner];
-    return { id: k.id, name: k.name, teacher: t?.name || 'Учитель', students: k.students.length,
+    return { id: k.id, name: k.name, lang: k.lang || null, teacher: t?.name || 'Учитель', students: k.students.length,
       week: weekBoard(k, me, now), contests: k.contests.filter(c => contestStatus(c, now) !== 'done' || dayKey(now) <= addDays(c.end, 14)).map(c => contestView(k, c, me, now, false)) };
   }
 
@@ -204,11 +212,12 @@ export function createTeacher({ getDb, persist, send, readJson }) {
 
     if (route === 'POST /api/classes') {
       if (!me.teacher) return send(res, 403, { error: 'Сначала включите режим учителя' });
-      const name = String((await readJson(req)).name || '').trim().slice(0, 60);
+      const input = await readJson(req), lang = classLang(input.lang);
+      const name = String(input.name || '').trim().slice(0, 60);
       if (!name) return send(res, 400, { error: 'Назовите класс' });
       if (Object.values(db().classes).filter(k => k.owner === me.id).length >= MAX_CLASSES) return send(res, 400, { error: `Не больше ${MAX_CLASSES} классов` });
       const id = crypto.randomBytes(8).toString('base64url');
-      const k = { id, name, owner: me.id, code: newCode(), created: Date.now(), students: [], contests: [] };
+      const k = { id, name, owner: me.id, code: newCode(), created: Date.now(), students: [], contests: [], ...(lang ? { lang } : {}) };
       db().classes[id] = k; persist();
       return send(res, 201, { class: brief(k) });
     }
@@ -216,7 +225,7 @@ export function createTeacher({ getDb, persist, send, readJson }) {
     if (route === 'GET /api/classes/one') {
       const k = own(me, url.searchParams.get('id'));
       if (!k) return send(res, 404, { error: 'Класс не найден' });
-      const list = students(k).map(u => ({ uid: u.id, name: u.name, ...studentSummary(u.state, now) }))
+      const list = students(k).map(u => ({ uid: u.id, name: u.name, ...studentSummary(u.state, now, k.lang) }))
         .sort((a, b) => b.week - a.week || b.xp - a.xp);
       return send(res, 200, {
         class: brief(k), students: list, week: weekBoard(k, me, now),
@@ -229,13 +238,13 @@ export function createTeacher({ getDb, persist, send, readJson }) {
       const uid = url.searchParams.get('uid');
       if (!k || !k.students.includes(uid) || !users()[uid]) return send(res, 404, { error: 'Ученик не найден в этом классе' });
       const u = users()[uid];
-      return send(res, 200, { class: brief(k), student: { uid, name: u.name, ...studentSummary(u.state, now), ...studentDetail(u.state, now) } });
+      return send(res, 200, { class: brief(k), student: { uid, name: u.name, ...studentSummary(u.state, now, k.lang), ...studentDetail(u.state, now, k.lang) } });
     }
 
     if (route === 'GET /api/join') {
       const k = byCode(url.searchParams.get('code'));
       if (!k) return send(res, 404, { error: 'Класс с таким кодом не найден' });
-      return send(res, 200, { class: { name: k.name, teacher: users()[k.owner]?.name || 'Учитель', students: k.students.length },
+      return send(res, 200, { class: { name: k.name, lang: k.lang || null, teacher: users()[k.owner]?.name || 'Учитель', students: k.students.length },
         joined: k.students.includes(me.id), own: k.owner === me.id });
     }
 
@@ -268,6 +277,13 @@ export function createTeacher({ getDb, persist, send, readJson }) {
       k.name = name; persist();
       return send(res, 200, { class: brief(k) });
     }
+    if (route === 'POST /api/classes/language') {
+      const lang = classLang(body.lang);
+      if (!lang && body.lang !== 'all') return send(res, 400, { error: 'Такого языка нет' });
+      if (lang) k.lang = lang; else delete k.lang;
+      persist();
+      return send(res, 200, { class: brief(k) });
+    }
     if (route === 'POST /api/classes/delete') { delete db().classes[k.id]; persist(); return send(res, 200, { ok: true }); }
     if (route === 'POST /api/classes/code') { k.code = newCode(); persist(); return send(res, 200, { class: brief(k) }); }
     if (route === 'POST /api/classes/remove') {
@@ -275,7 +291,7 @@ export function createTeacher({ getDb, persist, send, readJson }) {
       return send(res, 200, { ok: true });
     }
     if (route === 'POST /api/classes/contest') {
-      const c = cleanContest(body, now);
+      const c = cleanContest(k.lang ? { ...body, lang: k.lang } : body, now);
       if (!c) return send(res, 400, { error: 'Проверьте название, показатель и даты (не дольше 3 месяцев, конец — не в прошлом)' });
       if (k.contests.length >= MAX_CONTESTS) k.contests = k.contests.filter(x => contestStatus(x, now) !== 'done');
       if (k.contests.length >= MAX_CONTESTS) return send(res, 400, { error: `Не больше ${MAX_CONTESTS} соревнований` });
