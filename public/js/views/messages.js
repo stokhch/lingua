@@ -198,14 +198,17 @@ function renderThread(main, code) {
   const back = `<a class="back" href="#messages">${icon('back')} Сообщения</a>`;
   main.innerHTML = `<section class="band narrow">${back}<p class="muted">Загрузка…</p></section>`;
   let alive = true, data = null, timer = null, draft = '';
+  let editing = null; // { id, text } — своё сообщение, которое сейчас исправляют; черновик нового при этом сохраняется
 
   const load = async (quiet = false) => {
     try {
       const d = await store.api('GET', 'api/messages/thread?with=' + encodeURIComponent(code));
       if (!alive) return;
-      const changed = !data || d.msgs.length !== data.msgs.length || d.msgs.at(-1)?.id !== data.msgs.at(-1)?.id || d.canSend !== data.canSend;
+      const added = !data || d.msgs.length !== data.msgs.length || d.msgs.at(-1)?.id !== data.msgs.at(-1)?.id || d.canSend !== data.canSend;
+      const edited = !added && d.msgs.some((m, i) => m.edited !== data.msgs[i].edited);
+      for (const m of d.msgs) if (m.edit) m.until = Date.now() + m.edit;
       data = d;
-      if (!quiet || changed) draw();
+      if (!quiet || added || edited) draw(quiet && !added);
       refreshUnread();
     } catch (e) {
       if (alive && !quiet) { main.innerHTML = `<section class="band narrow">${back}<div class="empty"><p>${esc(e.message)}</p></div></section>`; }
@@ -216,10 +219,14 @@ function renderThread(main, code) {
     ${m.badge ? `<p class="kudos-badge"${rareAttrs(m.badge)}>${badgeArt(m.badge)} ${m.mine ? 'Вы поздравили' : 'Поздравляет'} с достижением «${esc(BADGE_TITLES[m.badge] || m.badge)}»</p>` : ''}
     ${m.gift ? giftImg(m.gift, 'big') : ''}
     ${m.text ? `<p>${esc(m.text)}</p>` : ''}
-    <time>${time(m.at)}</time></li>`;
+    <time>${m.until > Date.now() && data.canSend ? `<button type="button" class="msg-edit" data-edit="${esc(m.id)}" title="Исправить (в течение 5 минут)" aria-label="Исправить сообщение">${icon('pen')}</button>` : ''}${m.edited ? 'изменено · ' : ''}${time(m.at)}</time></li>`;
 
-  const draw = () => {
+  // keepScroll — не прокручивать к последнему сообщению (собеседник исправил старое, а новых нет)
+  const draw = (keepScroll = false) => {
     const d = data, w = d.with;
+    // перерисовка не должна сбивать набор текста
+    const old = $('#send textarea'), caret = old && document.activeElement === old ? [old.selectionStart, old.selectionEnd] : null;
+    const top = keepScroll ? $('#msgs')?.scrollTop : null;
     main.innerHTML = `
     <section class="band narrow chat">
       ${back}
@@ -233,14 +240,15 @@ function renderThread(main, code) {
         </span>
       </div>
       <ol class="msgs" id="msgs">${d.msgs.length ? d.msgs.map(bubble).join('') : `<li class="muted center small">Сообщений пока нет. Напишите первым — например, на изучаемом языке!</li>`}</ol>
-      ${d.canSend ? `<form class="composer" id="send">
-          <button type="button" class="icon-btn" id="gift" title="Подарить картинку" aria-label="Подарить картинку">${icon('gift')}</button>
-          <textarea name="text" rows="1" maxlength="1000" placeholder="Сообщение" aria-label="Сообщение" required>${esc(draft)}</textarea>
-          <button class="btn" aria-label="Отправить">Отправить</button>
+      ${d.canSend ? `${editing ? '<p class="muted small edit-note">Исправление сообщения</p>' : ''}<form class="composer" id="send">
+          ${editing ? `<button type="button" class="icon-btn" id="edit-off" title="Не исправлять" aria-label="Не исправлять">${icon('x')}</button>`
+            : `<button type="button" class="icon-btn" id="gift" title="Подарить картинку" aria-label="Подарить картинку">${icon('gift')}</button>`}
+          <textarea name="text" rows="1" maxlength="1000" placeholder="Сообщение" aria-label="${editing ? 'Исправленный текст' : 'Сообщение'}">${esc(editing ? editing.text : draft)}</textarea>
+          <button class="btn">${editing ? 'Сохранить' : 'Отправить'}</button>
         </form>` : `<p class="note">${esc(d.reason || 'Сюда сейчас нельзя написать')}</p>`}
       <p class="muted small">${SAFETY}</p>
     </section>`;
-    const list = $('#msgs'); list.scrollTop = list.scrollHeight;
+    const list = $('#msgs'); list.scrollTop = top ?? list.scrollHeight;
     bindReqButtons($('.chat-head'), (pid, rel) => { if (rel === 'friend') load(); else { w.req = rel; draw(); } });
     $('#block').onclick = async () => {
       try { await store.api('POST', 'api/messages/block', { code, block: !d.blocked }); toast(d.blocked ? 'Разблокировано' : 'Заблокировано: писать вам и добавлять вас в друзья этот ученик больше не сможет'); load(); } catch (e) { toast(e.message); }
@@ -257,14 +265,32 @@ function renderThread(main, code) {
     if (!form) return;
     const ta = form.text;
     const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(160, ta.scrollHeight) + 'px'; };
-    ta.oninput = () => { draft = ta.value; grow(); };
-    ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } };
+    const edit = m => { editing = m && { id: m.id, text: m.text }; draw(true); const t = $('#send textarea'); t?.focus(); t?.setSelectionRange(t.value.length, t.value.length); };
+    $$('[data-edit]', list).forEach(b => {
+      const m = d.msgs.find(x => x.id === b.dataset.edit);
+      b.onclick = () => edit(m);
+      setTimeout(() => b.remove(), m.until - Date.now()); // время вышло — карандаш исчезает
+    });
+    if ($('#edit-off')) $('#edit-off').onclick = () => edit(null);
+    if (caret) { ta.focus(); ta.setSelectionRange(...caret); }
+    ta.oninput = () => { if (editing) editing.text = ta.value; else draft = ta.value; grow(); };
+    ta.onkeydown = e => { if (e.key === 'Escape' && editing) return edit(null); if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } };
     grow();
-    $('#gift').onclick = () => kudosModal({ code, name: w.name, onSent: () => load() });
+    if ($('#gift')) $('#gift').onclick = () => kudosModal({ code, name: w.name, onSent: () => load() });
     form.onsubmit = async e => {
       e.preventDefault();
-      const text = ta.value.trim(); if (!text) return;
-      const btn = $('button.btn', form); btn.disabled = true;
+      const text = ta.value.trim();
+      const btn = $('button.btn', form);
+      if (editing) {
+        const { id } = editing, m = d.msgs.find(x => x.id === id);
+        if (!text && !m?.gift && !m?.badge) return;
+        btn.disabled = true;
+        try { await store.api('POST', 'api/messages/edit', { to: code, id, text }); editing = null; await load(); $('#send textarea')?.focus(); }
+        catch (err) { btn.disabled = false; toast(err.message); }
+        return;
+      }
+      if (!text) return;
+      btn.disabled = true;
       try { await store.api('POST', 'api/messages/send', { to: code, text }); draft = ''; await load(); $('#send textarea')?.focus(); }
       catch (err) { btn.disabled = false; toast(err.message); }
     };
@@ -289,7 +315,7 @@ export function renderReports(main) {
         ${reports.length ? reports.map(r => `<div class="report ${r.status}">
           <p><b>${esc(r.byName)}</b> жалуется на <b>${esc(r.againstName)}</b> · ${time(r.at)} · ${r.status === 'open' ? 'открыта' : r.status === 'resolved' ? 'приняты меры' : 'отклонена'}${r.againstMuted ? ' · отправка отключена' : ''}</p>
           ${r.reason ? `<p class="muted">«${esc(r.reason)}»</p>` : ''}
-          <details><summary>Сообщения (${r.msgs.length})</summary><ol class="msgs plain">${r.msgs.map(m => `<li><b>${esc(m.fromName)}</b> <time>${time(m.at)}</time>${m.badge ? ` · поздравление «${esc(BADGE_TITLES[m.badge] || m.badge)}»` : ''}${m.gift ? ` · подарок «${esc(giftById(m.gift)?.title || m.gift)}»` : ''}<p>${esc(m.text)}</p></li>`).join('')}</ol></details>
+          <details><summary>Сообщения (${r.msgs.length})</summary><ol class="msgs plain">${r.msgs.map(m => `<li><b>${esc(m.fromName)}</b> <time>${time(m.at)}</time>${m.badge ? ` · поздравление «${esc(BADGE_TITLES[m.badge] || m.badge)}»` : ''}${m.gift ? ` · подарок «${esc(giftById(m.gift)?.title || m.gift)}»` : ''}<p>${esc(m.text)}</p>${(m.was || []).map(x => `<p class="muted small">до исправления (${time(x.at)}): ${esc(x.text) || '—'}</p>`).join('')}</li>`).join('')}</ol></details>
           <div class="row gap">${r.status === 'open' ? `<button class="btn danger small" data-act="mute" data-id="${r.id}">Отключить отправку</button><button class="btn ghost small" data-act="dismiss" data-id="${r.id}">Отклонить</button>` : ''}${r.againstMuted ? `<button class="btn ghost small" data-act="unmute" data-id="${r.id}">Вернуть отправку</button>` : ''}</div>
         </div>`).join('') : '<div class="empty"><p>Жалоб нет.</p></div>'}</section>`;
       $$('[data-act]').forEach(b => b.onclick = async () => { try { await store.api('POST', 'api/reports/resolve', { id: b.dataset.id, action: b.dataset.act }); load(); } catch (e) { toast(e.message); } });

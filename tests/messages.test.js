@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createSocial } from '../social.js';
-import { createMessages, cleanText, rateCheck, relation, denyReason, convId, preview, PER_MINUTE, MAX_LEN, AUTO_MUTE_REPORTS } from '../messages.js';
+import { createMessages, cleanText, rateCheck, relation, denyReason, convId, preview, PER_MINUTE, MAX_LEN, EDIT_MS, MAX_EDITS, AUTO_MUTE_REPORTS } from '../messages.js';
 import { GIFTS, BADGE_TITLES } from '../public/js/kudos.js';
 
 function world() {
@@ -91,6 +91,39 @@ test('Сообщения: лимит частоты на сервере', async 
   const { call } = world();
   for (let i = 0; i < PER_MINUTE; i++) assert.equal((await call('ann', 'POST /api/messages/send', { to: 'CBOB', text: 'x' + i })).status, 201);
   assert.equal((await call('ann', 'POST /api/messages/send', { to: 'CBOB', text: 'ещё' })).status, 429);
+});
+
+test('Сообщения: своё сообщение можно исправить в течение 5 минут', async () => {
+  const { db, call } = world();
+  const { id, edit } = (await call('ann', 'POST /api/messages/send', { to: 'CBOB', text: 'Merhba' })).data.msg;
+  assert.ok(edit > EDIT_MS - 5000 && edit <= EDIT_MS);
+  const fix = (who, to, text, mid = id) => call(who, 'POST /api/messages/edit', { to, id: mid, text });
+  const seen = async () => (await call('bob', 'GET /api/messages/thread', {}, '?with=CANN')).data.msgs[0];
+  assert.equal((await fix('bob', 'CANN', 'чужое')).status, 404);
+  assert.equal((await fix('ann', 'CCAT', 'не та переписка')).status, 404);
+  assert.equal((await fix('ann', 'CBOB', '  ')).status, 400);
+  assert.equal((await fix('ann', 'CBOB', 'Merhba')).data.msg.edited, undefined, 'без изменений пометки нет');
+  const r = await fix('ann', 'CBOB', ' Merhaba ');
+  assert.equal(r.status, 200); assert.equal(r.data.msg.text, 'Merhaba'); assert.ok(r.data.msg.edited);
+  // собеседник видит новый текст и пометку, но не прежний текст, и исправить не может
+  const m = await seen();
+  assert.equal(m.text, 'Merhaba'); assert.ok(m.edited); assert.equal(m.edit, undefined); assert.ok(!JSON.stringify(m).includes('Merhba'));
+  // модератор в жалобе видит и прежний текст
+  await call('bob', 'POST /api/messages/report', { code: 'CANN', block: false });
+  assert.equal(db.reports[0].msgs[0].was[0].text, 'Merhba');
+  // время вышло
+  const msg = db.dms[convId('ann', 'bob')].msgs[0];
+  msg.at = Date.now() - EDIT_MS;
+  assert.match((await fix('ann', 'CBOB', 'поздно')).data.error, /5 минут/);
+  assert.equal((await call('ann', 'GET /api/messages/thread', {}, '?with=CBOB')).data.msgs[0].edit, undefined);
+  assert.equal((await seen()).text, 'Merhaba');
+  // не больше MAX_EDITS исправлений; заблокированный исправлять не может
+  msg.at = Date.now();
+  for (let i = 1; i < MAX_EDITS; i++) assert.equal((await fix('ann', 'CBOB', 'v' + i)).status, 200);
+  assert.equal((await fix('ann', 'CBOB', 'ещё')).status, 403);
+  const two = (await call('ann', 'POST /api/messages/send', { to: 'CBOB', text: 'два' })).data.msg;
+  await call('bob', 'POST /api/messages/block', { code: 'CANN' });
+  assert.equal((await fix('ann', 'CBOB', 'после блокировки', two.id)).status, 403);
 });
 
 test('Сообщения: блокировка снимает дружбу и запрещает писать и добавляться', async () => {
