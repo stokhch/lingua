@@ -49,15 +49,17 @@ test('опыт за неделю считается отдельно по язы
 });
 
 test('выбор языка: только те, кто им занимается, порядок по этому языку', () => {
-  const L = (id, words, week, more = {}) => ({ id, words, week, texts: 0, level: null, ...more });
+  const L = (id, words, week, more = {}) => ({ id, words, week, known: 0, texts: 0, level: null, ...more });
   const all = [
-    { name: 'Аня', week: 900, xp: 900, streak: 1, langs: [L('en', 50, 890), L('tr', 5, 10)] },
-    { name: 'Боря', week: 100, xp: 100, streak: 2, langs: [L('tr', 3, 100)] },
+    { name: 'Аня', week: 900, xp: 900, streak: 1, langs: [L('en', 50, 890, { known: 9 }), L('tr', 5, 10)] },
+    { name: 'Боря', week: 100, xp: 100, streak: 2, langs: [L('tr', 3, 100, { known: 2 })] },
     { name: 'Вера', week: 500, xp: 500, streak: 3, langs: [L('tr', 0), L('en', 9, 500)] }
   ];
   const names = v => studentsView(all, { sort: 'week', q: '', ...v }).map(s => s.name);
   assert.deepEqual(names({ lang: 'all' }), ['Аня', 'Вера', 'Боря']);
   assert.deepEqual(names({ lang: 'tr' }), ['Боря', 'Аня']);
   assert.deepEqual(names({ lang: 'tr', sort: 'words' }), ['Аня', 'Боря']);
+  assert.deepEqual(names({ lang: 'tr', sort: 'known' }), ['Боря', 'Аня']);
+  assert.deepEqual(names({ lang: 'all', sort: 'known' }), ['Аня', 'Боря', 'Вера']);
   assert.deepEqual(names({ lang: 'en', q: 'ве' }), ['Вера']);
 });

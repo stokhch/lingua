@@ -9,8 +9,9 @@ import { rankFor } from '../ranks.js';
 import { reqButton, bindReqButtons } from '../friendreq.js';
 
 const V = { sort: 'week', lang: 'all', q: '' };
-const SORTS = [['week', 'Опыт за неделю'], ['xp', 'Опыт всего'], ['streak', 'Дней подряд'], ['words', 'Слов в словарях']];
+const SORTS = [['week', 'Опыт за неделю'], ['xp', 'Опыт всего'], ['streak', 'Дней подряд'], ['words', 'Слов в словарях'], ['known', 'Выучено слов']];
 const wordsOf = s => s.langs.reduce((n, l) => n + l.words, 0);
+const knownOf = s => s.langs.reduce((n, l) => n + l.known, 0);
 const langOf = (s, id) => s.langs.find(l => l.id === id);
 // Занимался языком: есть слова, прочитанные тексты или уровень. Просто выбранный в шапке язык не считается.
 export const studies = (s, id) => { const l = langOf(s, id); return !!l && !!(l.words || l.texts || l.level); };
@@ -19,7 +20,8 @@ export function studentsView(all, { lang, sort, q }) {
   const one = lang !== 'all', text = q.trim().toLowerCase();
   const week = s => (one ? langOf(s, lang).week || 0 : s.week);
   const words = s => (one ? langOf(s, lang).words : wordsOf(s));
-  const key = { week, xp: s => s.xp, streak: s => s.streak, words }[sort] || week;
+  const known = s => (one ? langOf(s, lang).known : knownOf(s));
+  const key = { week, known, xp: s => s.xp, streak: s => s.streak, words }[sort] || week;
   return all.filter(s => (!one || studies(s, lang)) && (!text || s.name.toLowerCase().includes(text)))
     .sort((a, b) => key(b) - key(a) || week(b) - week(a) || words(b) - words(a) || b.xp - a.xp);
 }
@@ -43,6 +45,13 @@ export function renderStudents(main) {
     if (one && V.sort === 'xp') V.sort = 'week'; // общий опыт складывается из всех языков
     const list = studentsView(all, V), learners = one ? all.filter(s => studies(s, V.lang)).length : 0;
     const active = all.filter(s => s.week > 0).length;
+    // В главном столбце — то, по чему отсортировано (на телефоне виден только он)
+    const mainCol = s => {
+      const l = one && langOf(s, V.lang);
+      if (V.sort === 'known') { const n = l ? l.known : knownOf(s); return ['Выучено слов', `${n} ${plural(n, 'слово', 'слова', 'слов')}`]; }
+      if (V.sort === 'words') { const n = l ? l.words : wordsOf(s); return ['Слов в словаре', `${n} ${plural(n, 'слово', 'слова', 'слов')}`]; }
+      return ['Опыт за неделю', `${l ? l.week || 0 : s.week} XP`];
+    };
     main.innerHTML = `
     <section class="band">
       ${head}
@@ -57,11 +66,11 @@ export function renderStudents(main) {
       ${one ? `<p class="muted">${esc(name)}: ${learners} ${plural(learners, 'ученик', 'ученика', 'учеников')} из ${all.length}. Опыт за неделю и слова — только по этому языку.</p>` : ''}
       ${list.length ? `<ol class="leaders students">${list.map((s, i) => `<li class="${s.me ? 'me' : ''}"><span class="pos">${i + 1}</span>
         <div class="fr-name fr-who">${avatarHtml(s, 36)}<div><b>${esc(s.name)}${s.me ? ' (вы)' : ''}</b><span>${esc(rankFor(s.level).title)} · ур. ${s.level} · ${ago(s.active)}</span>
-          <span class="st-langs">${(one ? [langOf(s, V.lang)] : s.langs).map(l => `<i title="${esc(LANGS[l.id]?.name || l.id)}: ${l.words} ${plural(l.words, 'слово', 'слова', 'слов')}, изучено ${l.known}, текстов ${l.texts}">${esc(LANGS[l.id]?.code || l.id)}${l.level ? ' ' + esc(l.level) : ''} · ${l.words} ${plural(l.words, 'слово', 'слова', 'слов')}</i>`).join('')}</span>
+          <span class="st-langs">${(one ? [langOf(s, V.lang)] : s.langs).map(l => `<i title="${esc(LANGS[l.id]?.name || l.id)}: ${l.words} ${plural(l.words, 'слово', 'слова', 'слов')}, выучено ${l.known}, текстов ${l.texts}">${esc(LANGS[l.id]?.code || l.id)}${l.level ? ' ' + esc(l.level) : ''} · ${l.words} ${plural(l.words, 'слово', 'слова', 'слов')}</i>`).join('')}</span>
           ${s.pid ? `<span class="st-act">${reqButton(s.rel, s.pid, s.name)}</span>` : ''}</div></div>
         <span title="Дней подряд (рекорд ${s.best})">${icon('fire')}${s.streak}</span>
-        <span class="num" title="Опыт за неделю${one ? `: ${esc(name)}` : ''}">${one ? langOf(s, V.lang).week || 0 : s.week} XP</span>
-        ${one ? `<span class="num total" title="Изучено слов: ${esc(name)}">${langOf(s, V.lang).known} изуч.</span>` : `<span class="num total" title="Опыт всего">${s.xp}</span>`}</li>`).join('')}</ol>`
+        <span class="num" title="${mainCol(s)[0]}${one ? `: ${esc(name)}` : ''}">${mainCol(s)[1]}</span>
+        ${one ? `<span class="num total" title="Выучено слов: ${esc(name)}">${langOf(s, V.lang).known} выуч.</span>` : `<span class="num total" title="Опыт всего">${s.xp}</span>`}</li>`).join('')}</ol>`
         : '<div class="empty"><p>Никого не найдено.</p></div>'}
       ${data.total > all.length ? `<p class="muted small">Показаны первые ${all.length} по опыту за неделю.</p>` : ''}
     </section>`;
