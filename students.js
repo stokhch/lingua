@@ -36,7 +36,7 @@ function sumLog(log, date) {
   }
   return out;
 }
-const countSince = (words, field, start) => SPANS.map(n => words.filter(w => w?.[field] >= start - (n - 1) * DAY).length);
+export const countSince = (words, field, start) => SPANS.map(n => words.filter(w => w?.[field] >= start - (n - 1) * DAY).length);
 
 // Языки ученика: текущий хранится в корне состояния, остальные — в byLang.
 // known — выученные слова. По периодам [день, неделя, месяц]: k — выучено, a — добавлено в словарь,

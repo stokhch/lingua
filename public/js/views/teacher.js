@@ -39,6 +39,13 @@ function loader(main, title, fetcher, draw) {
   return () => { alive = false; };
 }
 
+// Период для столбца «Выучено слов»; число за всё время — known
+const PERIODS = [['day', 'За день'], ['week', 'За неделю'], ['month', 'За месяц'], ['all', 'За всё время']];
+let period = 'week';
+const learnedOf = (s, p = period) => (p === 'all' ? s.known : s.learned[['day', 'week', 'month'].indexOf(p)]);
+// Сегодня по часам учителя: сервер работает по UTC
+const todayQuery = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return `&date=${G.today()}&day=${d.getTime()}`; };
+
 // Язык класса: пункты списка и подпись
 const langOptions = (cur = null) => `<option value="all">Все языки</option>${Object.values(LANGS).map(l => `<option value="${l.id}" ${l.id === cur ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}`;
 const langNote = k => (k.lang ? ` · ${esc(langName(k.lang))}` : '');
@@ -147,9 +154,9 @@ export function renderJoin(main, code) {
 export function renderClass(main, id) {
   if (store.mode !== 'server') return needAccount(main, 'Класс', 'Панель учителя работает с аккаунтом.');
   let tab = 'students';
-  return loader(main, 'Класс', () => store.api('GET', `api/classes/one?id=${encodeURIComponent(id)}`), function draw(data, load) {
+  return loader(main, 'Класс', () => store.api('GET', `api/classes/one?id=${encodeURIComponent(id)}${todayQuery()}`), function draw(data, load) {
     const k = data.class, list = data.students;
-    const totals = { week: list.reduce((n, s) => n + s.week, 0), known: list.reduce((n, s) => n + s.known, 0), active: list.filter(s => k.lang ? s.week > 0 : s.active && Date.parse(G.today()) - Date.parse(s.active) <= 7 * 86400000).length };
+    const totals = { week: list.reduce((n, s) => n + s.week, 0), learned: list.reduce((n, s) => n + learnedOf(s, 'week'), 0), active: list.filter(s => k.lang ? s.week > 0 : s.active && Date.parse(G.today()) - Date.parse(s.active) <= 7 * 86400000).length };
     const live = data.contests.filter(c => c.status !== 'done'), done = data.contests.filter(c => c.status === 'done');
     main.innerHTML = `
     <section class="band">
@@ -167,7 +174,7 @@ export function renderClass(main, id) {
         <div class="kpi">${icon('user')}<b>${list.length}</b><span>${plural(list.length, 'ученик', 'ученика', 'учеников')}</span></div>
         <div class="kpi leaf">${icon('home')}<b>${totals.active}</b><span>занимались за неделю</span></div>
         <div class="kpi gold">${icon('star')}<b>${n0(totals.week)}</b><span>XP класса за неделю</span></div>
-        <div class="kpi">${icon('check')}<b>${n0(totals.known)}</b><span>слов изучено всего</span></div>
+        <div class="kpi">${icon('check')}<b>${n0(totals.learned)}</b><span>${plural(totals.learned, 'слово выучено', 'слова выучено', 'слов выучено')} за неделю</span></div>
       </div>
     </section>
     <section class="band">
@@ -178,14 +185,17 @@ export function renderClass(main, id) {
     const body = $('#tab-body');
     const tabs = {
       students: () => {
-        body.innerHTML = list.length ? `<div class="tbl-wrap"><table class="tbl students">
-          <thead><tr><th>Ученик</th><th>Неделя</th><th>Серия</th><th>XP · уровень</th><th>Слова</th><th>Грамматика</th>${k.lang ? '' : '<th>Точность</th><th>Языки</th>'}<th>Занятие</th></tr></thead>
-          <tbody>${list.map(s => `<tr data-uid="${esc(s.uid)}" tabindex="0" title="Подробнее о ${esc(s.name)}">
+        const rows = [...list].sort((a, b) => learnedOf(b) - learnedOf(a) || b.week - a.week || b.xp - a.xp);
+        body.innerHTML = list.length ? `<div class="filters class-lang"><label>Выучено слов <select id="learned-period">${PERIODS.map(([v, t]) => `<option value="${v}" ${v === period ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
+          <div class="tbl-wrap"><table class="tbl students">
+          <thead><tr><th>Ученик</th><th>Выучено слов</th><th>XP за неделю</th><th>Серия</th><th>XP · уровень</th><th>В словаре</th><th>Грамматика</th>${k.lang ? '' : '<th>Точность</th><th>Языки</th>'}<th>Занятие</th></tr></thead>
+          <tbody>${rows.map(s => `<tr data-uid="${esc(s.uid)}" tabindex="0" title="Подробнее о ${esc(s.name)}">
             <td><b>${esc(s.name)}</b></td>
+            <td class="num learned">${n0(learnedOf(s))}</td>
             <td class="num">${n0(s.week)} XP${trend(s.week, s.prevWeek)}</td>
             <td class="num">${icon('fire')}${s.streak}</td>
             <td class="num">${n0(s.xp)} · ур. ${s.level}</td>
-            <td class="num">${n0(s.known)}<span class="muted"> / ${n0(s.words)}</span>${s.due ? `<em class="due" title="Пора повторить">↻${s.due}</em>` : ''}</td>
+            <td class="num">${n0(s.words)}${s.due ? `<em class="due" title="Пора повторить">↻${s.due}</em>` : ''}</td>
             <td class="num">${s.lessons} ${plural(s.lessons, 'урок', 'урока', 'уроков')}</td>
             ${k.lang ? '' : `<td class="num">${s.accuracy === null ? '—' : s.accuracy + '%'}</td>
             <td>${s.langs.map(l => `<span class="lv${l.current ? ' cur' : ''}" title="${esc(LANGS[l.id]?.name || l.id)}: ${l.words.trained ?? l.words.known} слов изучено${l.current ? ' · учит сейчас' : ''}">${esc(langCode(l.id))}</span>`).join(' ')}</td>`}
@@ -193,6 +203,7 @@ export function renderClass(main, id) {
           </tr>`).join('')}</tbody></table></div>
           <p class="muted small">Нажмите на ученика, чтобы увидеть подробности по языкам и последние занятия.</p>`
           : `<div class="empty"><p>В классе пока нет учеников. Отправьте им ссылку или код <b>${esc(k.code)}</b>.</p></div>`;
+        $('#learned-period') && ($('#learned-period').onchange = e => { period = e.target.value; tabs.students(); $('#learned-period').focus(); });
         $$('tr[data-uid]', body).forEach(tr => { tr.onclick = () => showStudent(main, k, tr.dataset.uid, () => draw(data, load), load); tr.onkeydown = e => { if (e.key === 'Enter') tr.click(); }; });
       },
       week: () => {
@@ -252,7 +263,7 @@ const trend = (cur, prev) => !prev ? '' : cur >= prev ? ` <em class="up" title="
 async function showStudent(main, k, uid, back, reload) {
   main.innerHTML = `<section class="band"><p class="muted">Загрузка…</p></section>`;
   let s;
-  try { s = (await store.api('GET', `api/classes/student?id=${encodeURIComponent(k.id)}&uid=${encodeURIComponent(uid)}`)).student; }
+  try { s = (await store.api('GET', `api/classes/student?id=${encodeURIComponent(k.id)}&uid=${encodeURIComponent(uid)}${todayQuery()}`)).student; }
   catch (e) { toast(e.message); return back(); }
   const top = Math.max(1, ...s.days.map(d => d.xp));
   const wd = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
@@ -265,7 +276,7 @@ async function showStudent(main, k, uid, back, reload) {
     <div class="kpis">
       <div class="kpi gold">${icon('star')}<b>${n0(s.xp)}</b><span>XP всего · ${n0(s.week)} за неделю</span></div>
       <div class="kpi fire">${icon('fire')}<b>${s.streak}</b><span>${plural(s.streak, 'день', 'дня', 'дней')} подряд · рекорд ${s.bestStreak}</span></div>
-      <div class="kpi leaf">${icon('check')}<b>${n0(s.known)}</b><span>слов изучено из ${n0(s.words)}${s.due ? ` · ${s.due} пора повторить` : ''}</span></div>
+      <div class="kpi leaf">${icon('check')}<b>${n0(s.known)}</b><span>слов выучено из ${n0(s.words)} · ${n0(learnedOf(s, 'week'))} за неделю${s.due ? ` · ${s.due} пора повторить` : ''}</span></div>
       <div class="kpi">${icon('grammar')}<b>${s.lessons}</b><span>${plural(s.lessons, 'урок пройден', 'урока пройдено', 'уроков пройдено')}</span></div>
       ${k.lang ? '' : `<div class="kpi">${icon('brain')}<b>${s.accuracy === null ? '—' : s.accuracy + '%'}</b><span>верных ответов</span></div>`}
     </div>
