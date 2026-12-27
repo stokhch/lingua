@@ -7,7 +7,7 @@ import { setLevel, trackOf } from './trail.js';
 
 const TRACKS = ['A1', 'A2', 'B1', 'B2'];
 // Уровни (тропы), для которых есть файлы
-export const EXAMPLE_LEVELS = { en: ['A2', 'B1', 'B2'], de: ['A1', 'A2', 'B1', 'B2'], tr: ['A1', 'A2', 'B1'] };
+export const EXAMPLE_LEVELS = { en: ['A2', 'B1', 'B2'], de: ['A1', 'A2', 'B1', 'B2'], tr: ['A1', 'A2', 'B1'], el: ['A1', 'A2', 'B1'] };
 export const exampleFile = (id, level) => `js/data/examples/${id}-${level}.json`;
 
 const homes = {}, files = {}, ready = new Set();
