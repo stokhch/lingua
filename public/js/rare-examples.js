@@ -7,7 +7,7 @@ import { setLevel, trackOf } from './trail.js';
 
 const TRACKS = ['A1', 'A2', 'B1', 'B2'];
 // Уровни (тропы), для которых есть файлы
-export const EXAMPLE_LEVELS = { en: ['B2'], de: ['B2'], tr: ['A1', 'A2', 'B1'] };
+export const EXAMPLE_LEVELS = { en: ['A2', 'B1', 'B2'], de: ['A1', 'A2', 'B1', 'B2'], tr: ['A1', 'A2', 'B1'] };
 export const exampleFile = (id, level) => `js/data/examples/${id}-${level}.json`;
 
 const homes = {}, files = {}, ready = new Set();
@@ -45,7 +45,8 @@ export async function loadRareExamples(lang, words, get = fetch) {
       if (!ANSWER_EXAMPLES.has(lang.id)) ANSWER_EXAMPLES.set(lang.id, new Map());
       const examples = ANSWER_EXAMPLES.get(lang.id);
       for (const [w, [sentence, translation]] of Object.entries(await res.json())) {
-        if (!examples.has(w)) examples.set(w, { sentence, translation });
+        // прежний пример, если он был, длиннее нормы уровня — поэтому слово и попало в файл
+        examples.set(w, { sentence, translation });
       }
       ready.add(file);
       return true;
