@@ -109,7 +109,7 @@ export const LANGS = {
   de: {
     id: 'de', code: 'DE', name: 'Немецкий', acc: 'немецкий', gen: 'немецкого', prep: 'немецком', flag: '🇩🇪',
     tts: 'de-DE', voiceRe: /^de/i, preferVoice: /de[-_]DE/i,
-    nounCaps: true, letters: 'A-Za-zÄÖÜäöüß', tokenRe: /[A-Za-zÄÖÜäöüß’'-]+/g, extraKeys: ['ä', 'ö', 'ü', 'ß'],
+    nounCaps: true, letters: 'A-Za-zÄÖÜäöüßéÉ', tokenRe: /[A-Za-zÄÖÜäöüßéÉ’'-]+/g, extraKeys: ['ä', 'ö', 'ü', 'ß'],
     sample: 'Reise', sampleTr: 'Apfel;яблоко', firstSet: 'easy', START_TITLE: 'Буквы и звуки',
     lower: deDict.lower, translitRu: w => deBeginner().has(deDict.lower(w)) ? deTranslitRu(w) : '', letterNames: DE_LETTER_NAMES,
     DICT: deDict.DICT, SETS: deDict.SETS, SET_INFO: deDict.SET_INFO, lemma: deDict.lemma, lookup: deDict.lookup,
