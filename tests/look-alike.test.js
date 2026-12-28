@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lookAlike, likeness, setIndex, ruKind, sameMeaning, markHard, hardCount, canBeHard, decoyLetters } from '../public/js/look-alike.js';
+import { meanings } from '../public/js/look-alike.js';
+import { politeKind } from '../public/js/meaning-groups.js';
 import { similarTiles } from '../public/js/drill-check.js';
 import * as en from '../public/js/data/dictionary.js';
 import * as tr from '../public/js/data/tr/dictionary.js';
@@ -57,6 +59,22 @@ test('Часть речи: «мечеть» и «ночь» — не глаго�
   for (const t of ['мечеть', 'ночь', 'новость', 'шесть', 'почти', 'здание', 'гостиная', 'животное', 'сливочное масло', 'комментарий']) assert.equal(ruKind(t), 'other', t);
   for (const t of ['видеть', 'идти', 'нести', 'помочь', 'получать', 'пить; выпивать', 'учиться', 'печь', 'мыть посуду']) assert.equal(ruKind(t), 'verb', t);
   for (const t of ['синий', 'тихий', 'многие', 'большой', 'похожий', 'уверенный в себе', 'рыжая']) assert.equal(ruKind(t), 'adj', t);
+});
+
+test('К вежливой фразе или пожеланию — только вежливые фразы, к обычным словам они не попадают', () => {
+  for (const m of [en, tr]) {
+    const sets = setIndex(m.SETS), pool = poolOf(m), polite = t => politeKind(meanings(t)) >= 0;
+    for (const word of pool.filter(p => polite(p.t))) {
+      const d = lookAlike(word, pool, { n: 4, sets, rnd: fixed });
+      assert.ok(d.every(p => polite(p.t)), `${word.w} → ${d.map(p => p.t).join(' | ')}`);
+    }
+    for (const word of pool.filter((p, k) => !polite(p.t) && k % 25 === 0)) {
+      const d = lookAlike(word, pool, { n: 4, sets, rnd: fixed });
+      assert.ok(!d.some(p => polite(p.t)), `${word.w} → ${d.map(p => p.t).join(' | ')}`);
+    }
+  }
+  const d = lookAlike({ w: 'kolay gelsin', t: tr.DICT.get('kolay gelsin') }, poolOf(tr), { n: 4, sets: setIndex(tr.SETS), rnd: fixed });
+  assert.ok(d.every(p => politeKind(meanings(p.t)) === 3), d.map(p => p.t).join(' | '));
 });
 
 test('Обманки не повторяют друг друга: «делать» в вариантах один раз', () => {
