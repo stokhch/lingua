@@ -2,6 +2,7 @@
 // Раздаёт статику из ./public и предоставляет JSON API:
 //   POST /api/register {email, name, password}   -> {token, user}
 //   POST /api/login    {email, password}         -> {token, user}
+//   POST /api/password/change                    -> новый пароль из профиля (password-reset.js)
 //   POST /api/password/find|link                 -> ссылка для нового пароля ученика, только владельцу сайта (password-reset.js)
 //   POST /api/password/forgot|reset              -> сброс забытого пароля по ссылке из письма (password-reset.js)
 //   POST /api/logout
@@ -146,7 +147,7 @@ function auth(req) {
   return { token, key, user: db.users[s.userId] };
 }
 const OWNER = ownerEmail();
-const publicUser = u => ({ id: u.id, email: u.email, name: u.name, createdAt: u.createdAt, ...(isOwner(u, OWNER) ? { owner: true } : {}) });
+const publicUser = u => ({ id: u.id, email: u.email, name: u.name, createdAt: u.createdAt, ...(u.passwordAt ? { passwordAt: u.passwordAt } : {}), ...(isOwner(u, OWNER) ? { owner: true } : {}) });
 
 // ---------- лимиты запросов ----------
 // По адресу: вход и регистрация, перевод, озвучка, поиск по кодам приглашений.
@@ -282,7 +283,8 @@ const messages = createMessages({ getDb: () => db, persist, send, readJson, code
 const teacher = createTeacher({ getDb: () => db, persist, send, readJson });
 const ext = createExtensionApi({ root: ROOT, send, readJson, translate, persist });
 const passwordReset = createPasswordReset({ getDb: () => db, persist, send, readJson, mailer: createMailer(), site: siteUrl(), authLimit: LIMITS.auth, passwordError,
-  setPassword: (user, password) => { user.password = hashPassword(password); LIMITS.loginFail.reset(user.email); },
+  setPassword: (user, password) => { user.password = hashPassword(password); user.passwordAt = Date.now(); LIMITS.loginFail.reset(user.email); },
+  publicUser, notify: user => push.notifyUser(user, { title: 'Пароль изменён', body: 'Это были не вы? Откройте профиль и задайте новый пароль.', url: '/#profile', tag: 'lingva-password' }),
   signIn: user => ({ token: newSession(user.id), user: publicUser(user) }) });
 const push = createPush({ getDb: () => db, persist, send, readJson });
 
@@ -400,6 +402,7 @@ async function api(req, res, url) {
   if (route === 'GET /api/me') return send(res, 200, { user: publicUser(session.user) });
   // Остальным отвечаем как на несуществующий адрес
   if (route === 'GET /api/contests' && isOwner(session.user, OWNER)) return send(res, 200, contestsReport(db.users, contestBounds(url.searchParams)));
+  if (await passwordReset.handleAuthed(route, req, res, session) !== false) return;
   if (isOwner(session.user, OWNER) && await passwordReset.handleOwner(route, req, res, session.user) !== false) return;
   if (route === 'GET /api/state') return send(res, 200, { state: session.user.state });
   if (route === 'PUT /api/state') {

@@ -1,6 +1,6 @@
-// Забытый пароль: запрос письма и новый пароль по ссылке из него (сервер — password-reset.js).
+// Забытый пароль: запрос письма, новый пароль по ссылке из него и новый пароль из профиля (сервер — password-reset.js).
 // Файл загружается только когда нужен: без сети он бесполезен.
-import { $, esc } from '../ui.js';
+import { $, esc, passwordField, toast } from '../ui.js';
 import { store } from '../store.js';
 
 const FAILED = 'Не получилось. Попробуйте ещё раз';
@@ -45,8 +45,8 @@ export function renderNewPassword(form, token, { done, back, forgot }) {
   form.innerHTML = `
     <h2>Новый пароль</h2>
     <p class="muted">Придумайте пароль не короче 6 символов. На других устройствах нужно будет войти заново.</p>
-    <label>Новый пароль<input name="password" type="password" autocomplete="new-password" minlength="6" maxlength="200" required></label>
-    <label>Ещё раз<input name="again" type="password" autocomplete="new-password" maxlength="200" required></label>
+    ${passwordField('Новый пароль', 'password', 'autocomplete="new-password"')}
+    ${passwordField('Ещё раз', 'again', 'autocomplete="new-password"')}
     <p class="err" role="alert"></p>
     <button class="btn big" type="submit">Сохранить и войти</button>
     ${store.canResetPassword ? '<button class="link" type="button" data-forgot>Запросить новое письмо</button>' : ''}
@@ -60,5 +60,25 @@ export function renderNewPassword(form, token, { done, back, forgot }) {
     if (password !== f.get('again')) throw new Error('Пароли не совпадают');
     await store.auth('reset', { token, password });
     done();
+  });
+}
+
+/** Новый пароль из профиля. Старый не спрашиваем: сюда приходят и те, кто его забыл. */
+export function renderChangePassword(form, close) {
+  form.innerHTML = `
+    <h2>Новый пароль</h2>
+    <p class="muted">Старый пароль вводить не нужно. Посмотреть его нельзя: сайт хранит только зашифрованный отпечаток.</p>
+    <input type="email" autocomplete="username" value="${esc(store.user?.email || '')}" readonly hidden>
+    ${passwordField('Новый пароль, не короче 6 символов', 'password', 'autocomplete="new-password"')}
+    <p class="muted small">Нажмите на глазок, чтобы проверить, что ввели. Устройства, где вошли позже, чем на этом, выйдут из аккаунта.</p>
+    <p class="err" role="alert"></p>
+    <div class="row gap"><button class="btn" type="submit">Сохранить</button><button class="btn ghost" type="button" data-close>Отмена</button></div>`;
+  $('[name=password]', form).focus();
+  onSubmit(form, async f => {
+    const password = String(f.get('password'));
+    if (password.length < 6) throw new Error('Пароль должен быть не короче 6 символов');
+    await store.changePassword(password);
+    close();
+    toast('Пароль изменён');
   });
 }
