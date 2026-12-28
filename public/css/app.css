@@ -1648,6 +1648,7 @@ a.avatar.av-link{display:inline-grid;flex:none;padding:0;margin:0 2px;width:auto
 .tbl.students td.learned{font-size:18px;color:var(--ok)}
 
 /* поле пароля с глазком */
-.pw{position:relative;display:block}.pw input{padding-right:54px}
+/* высота постоянная: у точек и букв на Android разные шрифты, и поле с глазком не должно от них меняться */
+.pw{position:relative;display:block;height:46px}.pw input{height:46px;padding-block:0;line-height:22px;padding-right:54px}
 .pw [data-eye]{position:absolute;right:2px;top:0;bottom:0;width:48px;border:0;background:none;color:var(--muted);cursor:pointer;display:grid;place-items:center}
 .pw [data-eye] .ic{width:24px;height:24px}.pw [aria-pressed=false] .pw-off{display:none}
