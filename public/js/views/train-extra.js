@@ -13,6 +13,7 @@ import { myLevel } from './placement.js';
 import { PHRASE_ROUND_SIZE, pickPhrases, pickDecoys, decoyCount, phraseTokens, tileCase } from '../phrase-pick.js';
 import { lastPhraseAttempt, phraseBuildComplete } from '../phrase-builds.js';
 import { spansIn, buildCorpus, buildAnswerCorpus, bilingualExamples, indexCorpus, findContext, pickExample, answerExample, answerExampleTranslation, gapParts, pickDistractors, letterHint, basicWords, wordParts } from '../ctx-pick.js';
+import { nextFact } from '../kid-facts.js';
 import { MORE_ANSWER_EXAMPLES } from '../data/more-answer-examples.js';
 
 export const EXTRA_INFO = {
@@ -57,6 +58,9 @@ export function trainingAnswerExamples(word, limit = 3) {
   }
   return examples;
 }
+
+// Факт для начинающих с этим словом (или null) — показывается после ошибки перед обычными примерами
+export const trainingFact = word => nextFact(word, L(), exampleLevel());
 
 // Предложение с этим словом для пропуска; лучше то, у которого есть перевод
 export function trainingGap(word) {
