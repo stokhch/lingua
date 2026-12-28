@@ -61,7 +61,7 @@ export function fillInstallCard() {
     if (!el.isConnected) return;
     const show = canInstall() && isMobile() && !hidden();
     el.hidden = !show; if (!show) { el.innerHTML = ''; return; }
-    el.innerHTML = `<div class="action install-cta"><img src="icons/icon-192.png" alt="" width="48" height="48"><div><b>Лингва на экране телефона</b><span>Добавьте иконку — и занимайтесь в одно касание, как в приложении</span></div><div class="row gap"><button class="btn" id="install-go">${icon('plus')} ${deferred ? 'Установить' : 'Как добавить'}</button><button class="btn ghost" id="install-no" aria-label="Скрыть подсказку">${icon('x')}</button></div></div>`;
+    el.innerHTML = `<div class="action install-cta"><img src="icons/kirpi-192.png" alt="" width="48" height="48"><div><b>Лингва на экране телефона</b><span>Добавьте иконку — и занимайтесь в одно касание, как в приложении</span></div><div class="row gap"><button class="btn" id="install-go">${icon('plus')} ${deferred ? 'Установить' : 'Как добавить'}</button><button class="btn ghost" id="install-no" aria-label="Скрыть подсказку">${icon('x')}</button></div></div>`;
     $('#install-go', el).onclick = install;
     $('#install-no', el).onclick = () => { try { localStorage.setItem(LS_HIDE, String(Date.now() + 30 * 86400000)); } catch {} draw(); toast('Подсказка скрыта. Установить можно в профиле'); };
   };
@@ -72,6 +72,6 @@ export function fillInstallCard() {
 /** Блок в профиле: виден всегда, пока Лингва не установлена. */
 export function installSettings() {
   if (isStandalone()) return '';
-  return `<section class="band"><div class="action install-cta"><img src="icons/icon-192.png" alt="" width="48" height="48"><div><b>Иконка на экране телефона</b><span>Лингва откроется на весь экран, как приложение. Работает на Android и iPhone</span></div><button class="btn" id="install-prof">${icon('plus')} Добавить</button></div></section>`;
+  return `<section class="band"><div class="action install-cta"><img src="icons/kirpi-192.png" alt="" width="48" height="48"><div><b>Иконка на экране телефона</b><span>Лингва откроется на весь экран, как приложение. Работает на Android и iPhone</span></div><button class="btn" id="install-prof">${icon('plus')} Добавить</button></div></section>`;
 }
 export function bindInstallSettings() { const b = $('#install-prof'); if (b) b.onclick = install; }
