@@ -8,6 +8,7 @@ import { cleanSavedTranslations } from './word-translation.js';
 import { restoreCompletedWords } from './word-practice.js';
 import { applyWordPracticeChanges } from './word-practice-sync.js';
 import { fixKrcState } from './krc-renames.js';
+import { fixArState } from './ar-renames.js';
 import { DEFAULT_DAILY_GOAL, normalizeDailyGoal } from './daily-goal.js';
 import { mergePhraseBuilds, mergePhraseSeen } from './phrase-builds.js';
 
@@ -42,6 +43,7 @@ function normalize(s) {
   for (const bucket of Object.values(s?.byLang || {})) restoreCompletedWords(bucket?.words);
   cleanSavedTranslations(s);
   fixKrcState(s); // карачаевские слова, написание которых поправил носитель (ынна → ання и др.)
+  fixArState(s); // арабские слова, у которых была опечатка в огласовке
   const base = emptyState(s?.name);
   return { ...base, ...s, goal: normalizeDailyGoal(s?.goal), stats: { ...base.stats, ...(s?.stats || {}) } };
 }
