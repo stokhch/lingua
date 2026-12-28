@@ -93,8 +93,7 @@
   <ellipse cx="90" cy="168" rx="58" ry="8" fill="rgba(0,0,0,.12)"/>
   <path d="M32.3 116.4L3.1 113.8L30.0 102.2Z" fill="#b77a34"/><path d="M30.1 95.9L3.6 83.5L32.8 81.8Z" fill="#905721"/><path d="M35.1 75.9L14.3 55.2L42.4 63.5Z" fill="#b77a34"/><path d="M46.5 58.7L33.9 32.2L57.6 49.5Z" fill="#905721"/><path d="M63.1 46.4L60.2 17.2L76.6 41.5Z" fill="#b77a34"/><path d="M82.8 40.4L90.0 12.0L97.2 40.4Z" fill="#905721"/><path d="M103.4 41.5L119.8 17.2L116.9 46.4Z" fill="#b77a34"/><path d="M122.4 49.5L146.1 32.2L133.5 58.7Z" fill="#905721"/><path d="M137.6 63.5L165.7 55.2L144.9 75.9Z" fill="#b77a34"/><path d="M147.2 81.8L176.4 83.5L149.9 95.9Z" fill="#905721"/><path d="M150.0 102.2L176.9 113.8L147.7 116.4Z" fill="#b77a34"/><path d="M67.9 49.6L60.6 9.6L78.3 46.3Z" fill="#78491f"/><path d="M84.5 45.3L90.0 5.0L95.5 45.3Z" fill="#78491f"/><path d="M101.7 46.3L119.4 9.6L112.1 49.6Z" fill="#78491f"/><path d="M117.7 52.5L145.8 23.1L126.6 59.0Z" fill="#78491f"/><path d="M131.0 63.4L166.9 44.2L137.5 72.3Z" fill="#78491f"/><path d="M140.4 77.9L180.4 70.6L143.7 88.3Z" fill="#78491f"/><path d="M144.7 94.5L185.0 100.0L144.7 105.5Z" fill="#78491f"/>
   <ellipse cx="90" cy="112" rx="56" ry="50" fill="#b77a34"/>
-  <ellipse cx="90" cy="108" rx="40" ry="42" fill="#f1cb85"/>
-  <ellipse cx="90" cy="96" rx="34" ry="32" fill="#ffe6ac"/>
+  <ellipse cx="90" cy="99" rx="40" ry="34" fill="#ffe6ac"/>
   <circle cx="76" cy="90" r="5" fill="#2a1d14"/><circle cx="104" cy="90" r="5" fill="#2a1d14"/><circle cx="78" cy="88" r="1.6" fill="#fff"/><circle cx="106" cy="88" r="1.6" fill="#fff"/>
   <ellipse cx="66" cy="104" rx="7" ry="4" fill="#ecaa64" opacity=".7"/><ellipse cx="114" cy="104" rx="7" ry="4" fill="#ecaa64" opacity=".7"/>
   <ellipse cx="90" cy="100" rx="6" ry="4.5" fill="#2a1d14"/>

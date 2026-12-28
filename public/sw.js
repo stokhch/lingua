@@ -130,7 +130,7 @@ self.addEventListener('push', e => {
   try { m = e.data?.json() || {}; } catch { m = { body: e.data?.text() }; }
   e.waitUntil(self.registration.showNotification(m.title || 'Лингва', {
     body: m.body || 'Кирпи ждёт вас на тренировке',
-    icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', lang: 'ru',
+    icon: 'icons/kirpi-192.png', badge: 'icons/kirpi-192.png', lang: 'ru',
     tag: m.tag || 'lingva-reminder', renotify: true, data: { url: m.url || '/#home' }
   }));
 });
