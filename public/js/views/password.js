@@ -49,10 +49,10 @@ export function renderNewPassword(form, token, { done, back, forgot }) {
     <label>Ещё раз<input name="again" type="password" autocomplete="new-password" maxlength="200" required></label>
     <p class="err" role="alert"></p>
     <button class="btn big" type="submit">Сохранить и войти</button>
-    <button class="link" type="button" data-forgot>Запросить новое письмо</button>
+    ${store.canResetPassword ? '<button class="link" type="button" data-forgot>Запросить новое письмо</button>' : ''}
     <button class="btn ghost" type="button" data-back>Не менять пароль</button>`;
   $('[data-back]', form).onclick = back;
-  $('[data-forgot]', form).onclick = forgot;
+  if (store.canResetPassword) $('[data-forgot]', form).onclick = forgot;
   $('input', form).focus();
   onSubmit(form, async f => {
     const password = String(f.get('password'));
