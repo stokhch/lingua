@@ -1,6 +1,7 @@
 // Сброс забытого пароля по ссылке из письма.
 //   POST /api/password/forgot {email}            -> {ok} — ответ один и тот же, есть такой аккаунт или нет
 //   POST /api/password/reset  {token, password}  -> {token, user} — новый пароль и сразу вход
+//   POST /api/password/change {password}         -> {user} — новый пароль из профиля, старый не нужен (его могли забыть)
 //   Только владельцу сайта (страница #passwords), когда письма не подключены или не доходят:
 //   POST /api/password/find   {q}                -> {users, more} — поиск ученика по имени или e-mail
 //   POST /api/password/link   {id}               -> {url} — ссылка, которую владелец сам передаёт ученику
@@ -34,7 +35,7 @@ export function siteUrl(env = process.env) {
   return String(env.LINGVA_URL || env.RENDER_EXTERNAL_URL || `http://localhost:${env.PORT || 3000}`).trim().replace(/\/+$/, '');
 }
 
-export function createPasswordReset({ getDb, persist, send, readJson, mailer, site, authLimit, passwordError, setPassword, signIn }) {
+export function createPasswordReset({ getDb, persist, send, readJson, mailer, site, authLimit, passwordError, setPassword, signIn, publicUser, notify = async () => {} }) {
   const perEmail = new RateLimit(3, 60 * 60_000);
   const perDay = new RateLimit(200, 24 * 60 * 60_000); // у Brevo бесплатно 300 писем в день
 
@@ -82,6 +83,21 @@ export function createPasswordReset({ getDb, persist, send, readJson, mailer, si
     return send(res, 200, signIn(user));
   }
 
+  // Кто-то мог взять чужой открытый телефон, поэтому выходят только устройства, где вошли позже этого:
+  // настоящего хозяина с его прежних устройств так не выгнать, а он сам выгонит чужого новой сменой пароля.
+  async function change(req, res, { user, key }) {
+    const { password = '' } = await readJson(req);
+    const error = passwordError(password);
+    if (error) return send(res, 400, { error });
+    delete user.reset;
+    setPassword(user, String(password));
+    const { sessions } = getDb(), own = sessions[key].expires; // срок у всех одинаковый, поэтому позже истекает тот, кто позже вошёл
+    for (const [k, s] of Object.entries(sessions)) if (k !== key && s.userId === user.id && s.expires >= own) delete sessions[k];
+    persist();
+    Promise.resolve(notify(user)).catch(e => console.error('Смена пароля: уведомление не отправлено:', e.message));
+    return send(res, 200, { user: publicUser(user) });
+  }
+
   async function find(req, res) {
     const q = String((await readJson(req)).q || '').trim().toLowerCase();
     if (!q) return send(res, 400, { error: 'Введите имя или e-mail' });
@@ -104,6 +120,9 @@ export function createPasswordReset({ getDb, persist, send, readJson, mailer, si
       if (route === 'POST /api/password/forgot') return forgot(req, res, ip);
       if (route === 'POST /api/password/reset') return reset(req, res, ip);
       return false;
+    },
+    async handleAuthed(route, req, res, session) {
+      return route === 'POST /api/password/change' ? change(req, res, session) : false;
     },
     async handleOwner(route, req, res, owner) {
       if (route === 'POST /api/password/find') return find(req, res);

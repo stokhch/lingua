@@ -183,6 +183,12 @@ export const store = {
     return res.user;
   },
 
+  /** Новый пароль для аккаунта, в который уже вошли. */
+  async changePassword(password) {
+    this.user = (await this.api('POST', 'api/password/change', { password })).user;
+    writeAccount(this.user, this.state, !!readAccount()?.dirty);
+  },
+
   async logout() {
     if (this.mode === 'server') {
       if (readAccount()?.dirty) await this.saveNow();

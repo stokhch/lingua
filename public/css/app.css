@@ -1646,3 +1646,8 @@ a.avatar.av-link{display:inline-grid;flex:none;padding:0;margin:0 2px;width:auto
 .class-lang{margin:12px 0}.class-lang label{display:flex;align-items:center;gap:10px;font-weight:800}
 .new-class{flex-wrap:wrap}.new-class input{flex:1 1 220px;text-transform:none;letter-spacing:0}.new-class select{flex:0 1 auto;width:auto}
 .tbl.students td.learned{font-size:18px;color:var(--ok)}
+
+/* поле пароля с глазком */
+.pw{position:relative;display:block}.pw input{padding-right:54px}
+.pw [data-eye]{position:absolute;right:2px;top:0;bottom:0;width:48px;border:0;background:none;color:var(--muted);cursor:pointer;display:grid;place-items:center}
+.pw [data-eye] .ic{width:24px;height:24px}.pw [aria-pressed=false] .pw-off{display:none}

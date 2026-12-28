@@ -88,7 +88,7 @@ test('сброс пароля от письма до входа', () => withServ
 
   const done = await call('POST', '/api/password/reset', { token, password: 'newpass' });
   assert.equal(done.status, 200);
-  assert.deepEqual(Object.keys(done.data.user).sort(), ['createdAt', 'email', 'id', 'name']);
+  assert.deepEqual(Object.keys(done.data.user).sort(), ['createdAt', 'email', 'id', 'name', 'passwordAt']);
   assert.equal((await call('GET', '/api/me', null, done.data.token)).data.user.email, 'a@x.ru');
   assert.equal((await call('GET', '/api/me', null, old)).status, 401);
   assert.equal((await call('GET', '/api/me', null, other)).status, 200);
@@ -120,4 +120,28 @@ test('владелец выдаёт ученику ссылку и без поч
   assert.equal((await call('POST', '/api/password/reset', { token: second, password: 'newpass' })).data.user.email, 'ann@x.ru');
   assert.equal((await call('POST', '/api/login', { email: 'ann@x.ru', password: 'newpass' })).status, 200);
   assert.equal((await call('GET', '/api/me', null, me.token)).status, 200);
+}));
+
+test('новый пароль из профиля: выходят только устройства, где вошли позже', () => withServer({}, async ({ call }) => {
+  const login = async password => (await call('POST', '/api/login', { email: 'a@x.ru', password })).data.token;
+  const first = (await call('POST', '/api/register', { email: 'a@x.ru', password: 'oldpass' })).data;
+  const other = (await call('POST', '/api/register', { email: 'b@x.ru', password: 'oldpass' })).data.token;
+  await new Promise(r => setTimeout(r, 5));
+  const phone = await login('oldpass');
+  await new Promise(r => setTimeout(r, 5));
+  const later = await login('oldpass');
+  const alive = async t => (await call('GET', '/api/me', null, t)).status === 200;
+
+  assert.equal((await call('POST', '/api/password/change', { password: 'newpass' })).status, 401);
+  assert.equal((await call('POST', '/api/password/change', { password: '123' }, phone)).status, 400);
+  assert.ok(await alive(later));
+  const r = await call('POST', '/api/password/change', { password: 'newpass' }, phone);
+  assert.equal(r.status, 200);
+  assert.ok(r.data.user.passwordAt > 0 && !('token' in r.data));
+  assert.deepEqual([await alive(first.token), await alive(phone), await alive(later), await alive(other)], [true, true, false, true]);
+  assert.equal(await login('oldpass'), undefined);
+  // Хозяин с более раннего устройства выгоняет всех, кто вошёл после него
+  const thief = await login('newpass');
+  assert.equal((await call('POST', '/api/password/change', { password: 'mine-again' }, first.token)).status, 200);
+  assert.deepEqual([await alive(first.token), await alive(phone), await alive(thief)], [true, false, false]);
 }));

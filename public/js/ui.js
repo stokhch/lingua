@@ -144,6 +144,17 @@ export function toast(text, kind = 'info', ic = null) {
   setTimeout(() => el.remove(), 3100);
 }
 
+// Поле пароля с глазком: показать или скрыть то, что введено
+const EYE = '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
+export const passwordField = (label, name, attrs = '') => `<label>${label}<span class="pw"><input name="${name}" type="password" maxlength="200" required ${attrs}><button type="button" data-eye aria-label="Показать пароль" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${EYE}<path class="pw-off" d="M4 4l16 16"/></svg></button></span></label>`;
+globalThis.document?.addEventListener?.('click', e => {
+  const b = e.target.closest?.('[data-eye]'); if (!b) return;
+  const input = b.previousElementSibling, show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  b.setAttribute('aria-pressed', show);
+  b.setAttribute('aria-label', show ? 'Скрыть пароль' : 'Показать пароль');
+});
+
 export function modal(html, onMount, onClose) {
   const wrap = document.createElement('div');
   wrap.className = 'modal-wrap';

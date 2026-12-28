@@ -3,7 +3,7 @@ import { fernRow } from './jungle.js';
 import { sideScenery, postcard } from './scenery.js';
 import { store } from './store.js';
 import { DAILY_GOAL_PRESETS, MIN_DAILY_GOAL, normalizeDailyGoal } from './daily-goal.js';
-import { esc, $, $$, icon, mascot, toast, modal, plural, setMascotWear } from './ui.js';
+import { esc, $, $$, icon, mascot, toast, modal, plural, setMascotWear, passwordField } from './ui.js';
 import { hush, praise } from './speech.js';
 import { cheerHtml, pickCheer } from './kirpi-says.js';
 import { stopTune } from './holiday-music.js';
@@ -513,7 +513,7 @@ function renderAuth() {
       <div class="tabs" role="tablist"><button type="button" class="on" data-k="login">Вход</button><button type="button" data-k="register">Регистрация</button></div>
       <label class="reg-only" hidden>Имя<input name="name" autocomplete="nickname" maxlength="40"></label>
       <label>E-mail<input name="email" type="email" autocomplete="email" required></label>
-      <label>Пароль<input name="password" type="password" autocomplete="current-password" minlength="6" required></label>
+      ${passwordField('Пароль', 'password', 'autocomplete="current-password"')}
       <p class="err" id="auth-err" role="alert"></p>
       <button class="btn big" type="submit" id="auth-submit">Войти</button>
       ${store.canResetPassword ? '<button class="link" type="button" id="forgot">Забыли пароль?</button>' : ''}
@@ -615,8 +615,9 @@ function renderProfile(main, param = '') {
       <button class="btn ghost" id="export">Экспорт словаря</button>
       <button class="btn ghost" id="import">Импорт слов</button>
       <button class="btn ghost danger" id="reset">Сбросить прогресс</button>
-      ${store.mode === 'server' ? `<button class="btn ghost" id="logout">${icon('logout')} Выйти</button>` : store.serverAvailable ? `<button class="btn ghost" id="login">Войти или создать аккаунт</button>` : ''}
+      ${store.mode === 'server' ? `<button class="btn ghost" id="new-password">Сменить пароль</button><button class="btn ghost" id="logout">${icon('logout')} Выйти</button>` : store.serverAvailable ? `<button class="btn ghost" id="login">Войти или создать аккаунт</button>` : ''}
     </div>
+    ${store.mode === 'server' && store.user?.passwordAt ? `<p class="muted small">Пароль изменён ${new Date(store.user.passwordAt).toLocaleString('ru-RU', { dateStyle: 'long', timeStyle: 'short' })}. Если это были не вы, задайте новый.</p>` : ''}
   </section>`;
 
   $('#ava-edit').onclick = () => openAvatarEditor(() => { updateHud(); renderProfile(main, param); });
@@ -653,6 +654,8 @@ function renderProfile(main, param = '') {
   showMyReactions($('#my-badges'));
   if (param === 'badges') requestAnimationFrame(() => $('#my-badges')?.scrollIntoView({ block: 'start' }));
   $('#logout') && ($('#logout').onclick = logoutNow);
+  if ($('#new-password')) $('#new-password').onclick = () => passwordView(v => modal('<form class="mat-form" novalidate></form>',
+    (el, close) => v.renderChangePassword($('form', el), close), () => { if (curView === 'profile') renderProfile(main, param); }));
   $('#login') && ($('#login').onclick = () => { location.hash = ''; renderAuth(); });
 
   // Рейтинг дня и недели (только с сервером) — сразу под статистикой
