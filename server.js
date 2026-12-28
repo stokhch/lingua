@@ -40,6 +40,7 @@ import { createPush } from './push.js';
 import { createTranslator } from './translator.js';
 import { scrubNotices } from './public/js/mt-notice.js';
 import { fixKrcState } from './public/js/krc-renames.js';
+import { fixArState } from './public/js/ar-renames.js';
 import { buildPrecache, fileEtag, pickEncoding } from './precache.js';
 import { avatarView, avatarPhoto, sanitizeStateAvatar } from './avatar.js';
 import { clientIp, RateLimit, securityHeaders, hashToken, migrateSessions, cleanName, sanitizeState } from './security.js';
@@ -102,6 +103,7 @@ function persist() {
 // Раньше служебное предупреждение MyMemory о лимите могло сохраниться в словаре как перевод — убираем
 { let n = 0; for (const u of Object.values(db.users || {})) n += scrubNotices(u.state); if (n) { console.log(`Убрано служебных «переводов» MyMemory: ${n}`); persist(); } }
 { let n = 0; for (const u of Object.values(db.users || {})) n += fixKrcState(u.state); if (n) { console.log(`Исправлено карачаевских слов в словарях учеников: ${n}`); persist(); } }
+{ let n = 0; for (const u of Object.values(db.users || {})) n += fixArState(u.state); if (n) { console.log(`Исправлено арабских слов в словарях учеников: ${n}`); persist(); } }
 
 // Сессии в базе — только хеши токенов; числа в прогрессе — только числа (см. security.js)
 {
@@ -395,6 +397,7 @@ async function api(req, res, url) {
     if (!state || typeof state !== 'object' || Array.isArray(state)) return send(res, 400, { error: 'state required' });
     const sentPhrases = { phraseBuilds: state.phraseBuilds, phraseSeen: state.phraseSeen };
     const sentWords = { lang: state.lang, words: state.words, byLang: state.byLang };
+    fixArState(state); // страница, открытая до правки, ещё присылает старое написание
     sanitizeStateAvatar(state);
     const fixes = sanitizeState(state, session.user.state);
     if (fixes.length) console.warn(`Прогресс поправлен (${session.user.id}): ${fixes.join(', ')}`);
