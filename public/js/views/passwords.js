@@ -34,7 +34,7 @@ export function renderPasswords(main) {
     err.textContent = '';
     try {
       const { users, more } = await store.api('POST', 'api/password/find', { q: new FormData(form).get('q') });
-      list.innerHTML = users.length ? `${users.map((u, i) => `<div class="action" style="margin-bottom:10px"><div><b>${esc(u.name)}</b><span>${esc(u.email)}<br>С ${day(u.createdAt)} · ${u.xp} XP</span><button class="btn small" style="margin-top:8px" data-i="${i}">Создать ссылку</button></div></div>`).join('')}
+      list.innerHTML = users.length ? `${users.map((u, i) => `<div class="action" style="margin-bottom:10px"><div><b>${esc(u.name)}</b><span>${esc(u.email)}<br>С ${day(u.createdAt)} · ${u.xp} XP</span><br><button class="btn small" style="margin-top:8px" data-i="${i}">Создать ссылку</button></div></div>`).join('')}
         ${more ? '<p class="muted">Показаны первые 20. Уточните имя или введите e-mail.</p>' : ''}` : '<p class="muted">Никого не нашлось. Попробуйте часть имени или e-mail.</p>';
       $$('[data-i]', list).forEach(b => b.onclick = async () => {
         const u = users[b.dataset.i];
