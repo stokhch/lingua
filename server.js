@@ -2,6 +2,7 @@
 // Раздаёт статику из ./public и предоставляет JSON API:
 //   POST /api/register {email, name, password}   -> {token, user}
 //   POST /api/login    {email, password}         -> {token, user}
+//   POST /api/password/find|link                 -> ссылка для нового пароля ученика, только владельцу сайта (password-reset.js)
 //   POST /api/password/forgot|reset              -> сброс забытого пароля по ссылке из письма (password-reset.js)
 //   POST /api/logout
 //   GET|HEAD /api/ping                            -> "ok" (text/plain, для будильника cron-job.org)
@@ -399,6 +400,7 @@ async function api(req, res, url) {
   if (route === 'GET /api/me') return send(res, 200, { user: publicUser(session.user) });
   // Остальным отвечаем как на несуществующий адрес
   if (route === 'GET /api/contests' && isOwner(session.user, OWNER)) return send(res, 200, contestsReport(db.users, contestBounds(url.searchParams)));
+  if (isOwner(session.user, OWNER) && await passwordReset.handleOwner(route, req, res, session.user) !== false) return;
   if (route === 'GET /api/state') return send(res, 200, { state: session.user.state });
   if (route === 'PUT /api/state') {
     const { state } = await readJson(req);

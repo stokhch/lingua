@@ -100,3 +100,24 @@ test('сброс пароля от письма до входа', () => withServ
   await call('POST', '/api/password/forgot', { email: 'a@x.ru' });
   assert.equal((await call('POST', '/api/password/forgot', { email: 'a@x.ru' })).status, 429);
 }));
+
+test('владелец выдаёт ученику ссылку и без почты, остальные не могут', () => withServer({ LINGVA_OWNER: 'me@x.ru', LINGVA_URL: 'https://lingva.test' }, async ({ call }) => {
+  const reg = async (email, name) => (await call('POST', '/api/register', { email, name, password: 'oldpass' })).data;
+  const me = await reg('me@x.ru', 'Хозяин'), ann = await reg('ann@x.ru', 'Аня'), bob = await reg('bob@x.ru', 'Боря');
+  for (const [url, body] of [['/api/password/find', { q: 'аня' }], ['/api/password/link', { id: ann.user.id }]]) {
+    assert.equal((await call('POST', url, body)).status, 401);
+    assert.equal((await call('POST', url, body, bob.token)).status, 404);
+  }
+  const found = (await call('POST', '/api/password/find', { q: 'АНЯ' }, me.token)).data;
+  assert.deepEqual(found, { users: [{ id: ann.user.id, name: 'Аня', email: 'ann@x.ru', createdAt: ann.user.createdAt, xp: 0 }], more: false });
+  assert.equal((await call('POST', '/api/password/find', { q: ' ' }, me.token)).status, 400);
+  for (const id of ['nope', '__proto__', null]) assert.equal((await call('POST', '/api/password/link', { id }, me.token)).status, 404);
+
+  const make = async () => (await call('POST', '/api/password/link', { id: ann.user.id }, me.token)).data.url.match(/^https:\/\/lingva\.test\/#reset-([0-9a-f]{64})$/)[1];
+  const first = await make(), second = await make();
+  assert.equal((await call('GET', '/api/me', null, ann.token)).status, 200, 'до перехода по ссылке ничего не меняется');
+  assert.equal((await call('POST', '/api/password/reset', { token: first, password: 'newpass' })).status, 400, 'новая ссылка отменяет прежнюю');
+  assert.equal((await call('POST', '/api/password/reset', { token: second, password: 'newpass' })).data.user.email, 'ann@x.ru');
+  assert.equal((await call('POST', '/api/login', { email: 'ann@x.ru', password: 'newpass' })).status, 200);
+  assert.equal((await call('GET', '/api/me', null, me.token)).status, 200);
+}));
