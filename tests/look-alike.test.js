@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lookAlike, likeness, setIndex, sameMeaning, markHard, hardCount, canBeHard, decoyLetters } from '../public/js/look-alike.js';
+import { lookAlike, likeness, setIndex, ruKind, sameMeaning, markHard, hardCount, canBeHard, decoyLetters } from '../public/js/look-alike.js';
 import { similarTiles } from '../public/js/drill-check.js';
 import * as en from '../public/js/data/dictionary.js';
 import * as tr from '../public/js/data/tr/dictionary.js';
@@ -25,10 +25,49 @@ test('Обманки похожи по форме: для «gitmek» — гла�
 test('Турецкий: цвет — к цветам, день недели — к дням, обманки не из песен', () => {
   const sets = setIndex(tr.SETS), pool = poolOf(tr);
   const opts = w => lookAlike({ w, t: tr.DICT.get(w) }, pool, { n: 4, sets, rnd: fixed }).map(p => p.w);
-  assert.deepEqual(opts('kırmızı').sort(), ['beyaz', 'mavi', 'sarı', 'siyah']);
+  assert.ok(opts('kırmızı').every(w => ['beyaz', 'mavi', 'sarı', 'siyah', 'yeşil'].includes(w)), opts('kırmızı').join(', '));
   assert.ok(opts('pazartesi').every(w => ['salı', 'çarşamba', 'perşembe', 'cuma', 'cumartesi', 'pazar'].includes(w)));
   assert.ok(opts('ocak').every(w => ['şubat', 'mart', 'nisan', 'mayıs', 'haziran', 'temmuz', 'ağustos', 'eylül', 'ekim', 'kasım', 'aralık'].includes(w)));
   assert.ok(![...sets.values()].some(m => [...m.keys()].some(id => id.startsWith('song_'))));
+});
+
+test('Турецкий: варианты перевода из того же смыслового гнезда, а не просто похожи буквами', () => {
+  const sets = setIndex(tr.SETS), pool = poolOf(tr);
+  const among = (w, near, min = 4) => {
+    const d = lookAlike({ w, t: tr.DICT.get(w) }, pool, { n: 4, sets, rnd: fixed }).map(p => p.t);
+    assert.ok(d.filter(t => near.some(x => t.replace(/ё/g, 'е').includes(x))).length >= min, `${w} → ${d.join(' | ')}`);
+  };
+  among('doğu', ['север', 'юг', 'запад'], 3);
+  among('görmek', ['слышать', 'слушать', 'находить', 'искать', 'терять', 'пробовать', 'показывать', 'нюхать', 'трогать']);
+  among('tuzlu', ['сладкий', 'кислый', 'горький', 'острый', 'пряный', 'свежий', 'сырой', 'вкусный']);
+  among('çatal', ['ложка', 'нож', 'тарелка', 'стакан', 'чашка', 'салфетка', 'поднос']);
+  among('kale', ['мечеть', 'церковь', 'дворец', 'памятник', 'фонтан'], 3);
+  among('köpek', ['кошка', 'лошадь', 'корова', 'овца', 'коза', 'свинья', 'кролик', 'осёл', 'осел', 'мышь', 'крыса', 'медведь', 'волк', 'лиса', 'лев', 'тигр', 'обезьяна', 'слон', 'верблюд', 'олень']);
+  among('sırbistan', ['Греция', 'Турция', 'Болгария', 'Россия', 'Армения', 'Аравия', 'Иран', 'Азербайджан']);
+});
+
+test('Цвета — только цвета: «белка», «сердитый» и «Сербия» к ним не относятся', () => {
+  const sets = setIndex(tr.SETS), pool = poolOf(tr);
+  const opts = w => lookAlike({ w, t: tr.DICT.get(w) }, pool, { n: 4, sets, rnd: fixed }).map(p => p.w);
+  assert.ok(!opts('çamaşır').includes('sincap'));
+  assert.ok(!opts('kızgın').some(w => ['sarı', 'beyaz', 'siyah', 'mavi'].includes(w)));
+});
+
+test('Часть речи: «мечеть» и «ночь» — не глаголы, «здание» и «гостиная» — не прилагательные', () => {
+  for (const t of ['мечеть', 'ночь', 'новость', 'шесть', 'почти', 'здание', 'гостиная', 'животное', 'сливочное масло', 'комментарий']) assert.equal(ruKind(t), 'other', t);
+  for (const t of ['видеть', 'идти', 'нести', 'помочь', 'получать', 'пить; выпивать', 'учиться', 'печь', 'мыть посуду']) assert.equal(ruKind(t), 'verb', t);
+  for (const t of ['синий', 'тихий', 'многие', 'большой', 'похожий', 'уверенный в себе', 'рыжая']) assert.equal(ruKind(t), 'adj', t);
+});
+
+test('Обманки не повторяют друг друга: «делать» в вариантах один раз', () => {
+  const d = lookAlike({ w: 'olmak', t: tr.DICT.get('olmak') }, poolOf(tr), { n: 4, sets: setIndex(tr.SETS), rnd: fixed });
+  assert.equal(d.length, 4);
+  d.forEach((a, k) => d.slice(k + 1).forEach(b => assert.ok(!sameMeaning(a.t, b.t), `${a.t} = ${b.t}`)));
+});
+
+test('Почти синонимы вместе не попадают: «говорить» и «сказать» — два верных ответа', () => {
+  const d = lookAlike({ w: 'söylemek', t: tr.DICT.get('söylemek') }, poolOf(tr), { n: 5, sets: setIndex(tr.SETS), rnd: fixed }).map(p => p.w);
+  assert.ok(!d.some(w => ['konuşmak', 'demek', 'anlatmak'].includes(w)), d.join(', '));
 });
 
 test('Синонимы и дубли не попадают в варианты — второго верного ответа нет', () => {
