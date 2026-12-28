@@ -41,6 +41,7 @@ test('офлайн: список для service worker содержит обол
   assert.ok(!files.some(f => f.startsWith('img/landmarks/')));
   assert.ok(!files.some(f => f.startsWith('js/data/questions/')), 'вопросы к текстам не скачиваются заранее');
   assert.ok(!files.some(f => f.startsWith('js/data/examples/')), 'примеры к словам не скачиваются заранее');
+  assert.ok(!files.some(f => f.startsWith('js/data/facts/')), 'факты для начинающих не скачиваются заранее');
   for (const f of files.slice(1)) assert.ok(fs.existsSync(new URL(f, pub)), f);
   // Каждый импорт в JS ведёт на файл из списка — иначе без сети модуль не загрузится
   const re = /(?:import|from)\s*['"](\.{1,2}\/[^'"]+)['"]/g;

@@ -8,7 +8,7 @@ import { speak, autoSpeak, canSpeak } from '../speech.js';
 import { daysLabel, intervalLabel } from '../srs.js';
 import { learnedReviewCard, nextLearnedReview } from '../learned-word-review.js';
 import { L, lower, lettersOnly, keysBar, translitHtml, dirAttr } from '../lang.js';
-import { EXTRA, EXTRA_INFO, extraPlan, EXTRA_QUESTIONS, crosswordWords, trainingAnswerExamples, trainingGap, wordGame } from './train-extra.js';
+import { EXTRA, EXTRA_INFO, extraPlan, EXTRA_QUESTIONS, crosswordWords, trainingAnswerExamples, trainingFact, trainingGap, wordGame } from './train-extra.js';
 import { focusBar, bindFocusBar } from './mysets.js';
 import { pleaBlock, resultBlock, say } from '../pimfx.js';
 import { grammarCardEntries } from './grammar-train.js';
@@ -386,18 +386,25 @@ function renderTrainingRound(main, kind, replay) {
     }
     stage.classList.add(ok ? 'right' : 'wrong');
     pim.react(ok);
-    const examples = showExample ? trainingAnswerExamples(word) : [];
-    const fb = document.createElement('div');
-    fb.className = `feedback ${ok ? 'ok' : 'bad'}${showExample ? ' with-example' : ''}`;
-    fb.innerHTML = `${icon(ok ? 'check' : 'x')}<div><b>${esc(word.w)}</b>${translitHtml(word.w)} — ${esc(word.t)}${extra}
-      ${examples.length ? `<div class="feedback-examples"><small>${examples.length > 1 ? 'Примеры употребления' : 'Пример употребления'}</small>
-        <ul>${examples.map(({ sentence }, i) => `<li class="feedback-example">
+    const fact = showExample ? trainingFact(word) : null;
+    const examples = showExample ? trainingAnswerExamples(word, fact ? 1 : 3).filter(({ sentence }) => sentence !== fact?.sentence) : [];
+    const shownExamples = fact ? [fact, ...examples] : examples;
+    const exampleItem = ({ sentence }) => {
+      const i = shownExamples.findIndex(example => example.sentence === sentence);
+      return `<li class="feedback-example">
           <p id="example-sentence-${i}" lang="${L().id}"${dirAttr()}>${esc(sentence)}</p>
           <button class="link example-translate" type="button" aria-expanded="false" aria-describedby="example-sentence-${i}" aria-controls="example-translation-${i}">Показать перевод</button>
           <p id="example-translation-${i}" role="status" hidden></p>
-        </li>`).join('')}</ul></div>` : showExample ? '<p class="feedback-examples muted small">Для этого слова пока нет примера.</p>' : ''}
+        </li>`;
+    };
+    const fb = document.createElement('div');
+    fb.className = `feedback ${ok ? 'ok' : 'bad'}${showExample ? ' with-example' : ''}`;
+    fb.innerHTML = `${icon(ok ? 'check' : 'x')}<div><b>${esc(word.w)}</b>${translitHtml(word.w)} — ${esc(word.t)}${extra}
+      ${fact ? `<div class="feedback-examples feedback-fact"><small>${icon('bulb')} Интересный факт</small><ul>${exampleItem(fact)}</ul></div>` : ''}
+      ${examples.length ? `<div class="feedback-examples"><small>${examples.length > 1 ? 'Примеры употребления' : 'Пример употребления'}</small>
+        <ul>${examples.map(exampleItem).join('')}</ul></div>` : showExample && !fact ? '<p class="feedback-examples muted small">Для этого слова пока нет примера.</p>' : ''}
       </div><button class="btn" id="next">Дальше</button>`;
-    $$('.feedback-example', fb).forEach((item, i) => bindExampleTranslation(item, examples[i]));
+    $$('.feedback-example', fb).forEach((item, i) => bindExampleTranslation(item, shownExamples[i]));
     const options = !ok && $('.opts', stage);
     if (options) options.before(fb);
     else stage.append(fb);

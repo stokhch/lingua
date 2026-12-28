@@ -36,6 +36,7 @@ const P = {
   ear: '<path d="M7 10a5 5 0 0 1 10 0c0 3-3 4-3 7a3 3 0 0 1-6 0"/><path d="M10 10a2 2 0 0 1 4 0"/>',
   swap: '<path d="M4 8h14l-3-3M20 16H6l3 3"/>',
   trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6"/>',
+  bulb: '<path d="M9 18h6M10 21h4"/><path d="M8.5 15a6.5 6.5 0 1 1 7 0c-.4.3-.5.7-.5 1.2V18H9v-1.8c0-.5-.1-.9-.5-1.2z"/>',
   brain: '<path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a2 2 0 0 0-3-1z"/><path d="M15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/>',
   quote: '<path d="M4 6h16M4 12h5M15 12h5M4 18h16"/><path d="M10 12h4" stroke-dasharray="1 2"/>',
   pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/>',
