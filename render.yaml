@@ -20,6 +20,11 @@ services:
       # E-mail модераторов жалоб на личные сообщения (через запятую), см. README.
       - key: LINGVA_ADMINS
         sync: false
+      # Письма для сброса забытого пароля: ключ API Brevo и подтверждённый там адрес отправителя, см. README.
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
       # E-mail владельца сайта: только он видит страницу «Конкурсы» (#contests), см. README.
       - key: LINGVA_OWNER
         sync: false

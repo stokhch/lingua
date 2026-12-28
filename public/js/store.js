@@ -51,6 +51,7 @@ function normalize(s) {
 export const store = {
   mode: 'local',      // 'server' | 'local'
   serverAvailable: false,
+  canResetPassword: false, // сервер умеет слать письма для сброса пароля
   user: null,
   state: null,
   syncState: 'saved', // 'saved' | 'saving' | 'offline' | 'error'
@@ -65,7 +66,9 @@ export const store = {
     try {
       if (hasCopy && navigator.onLine === false) throw new Error('offline');
       const r = await fetch('api/health', { cache: 'no-store', signal: hasCopy ? AbortSignal.timeout?.(8000) : undefined });
-      this.serverAvailable = r.ok && (await r.json()).ok === true;
+      const health = await r.json();
+      this.serverAvailable = r.ok && health.ok === true;
+      this.canResetPassword = health.passwordReset === true;
     } catch { this.serverAvailable = false; }
 
     if (this.serverAvailable && token) {
@@ -162,7 +165,7 @@ export const store = {
   },
 
   async auth(kind, payload) {
-    const res = await this.api('POST', kind === 'login' ? 'api/login' : 'api/register', payload);
+    const res = await this.api('POST', { login: 'api/login', register: 'api/register', reset: 'api/password/reset' }[kind], payload);
     ls.set(LS_TOKEN, res.token);
     this.mode = 'server'; this.user = res.user;
     const st = await this.api('GET', 'api/state'), acc = readAccount();

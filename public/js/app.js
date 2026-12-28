@@ -516,6 +516,7 @@ function renderAuth() {
       <label>Пароль<input name="password" type="password" autocomplete="current-password" minlength="6" required></label>
       <p class="err" id="auth-err" role="alert"></p>
       <button class="btn big" type="submit" id="auth-submit">Войти</button>
+      ${store.canResetPassword ? '<button class="link" type="button" id="forgot">Забыли пароль?</button>' : ''}
       <button class="btn ghost" type="button" id="guest">Попробовать без регистрации</button>
     </form>
   </div>`;
@@ -523,6 +524,7 @@ function renderAuth() {
   $$('.tabs button').forEach(b => b.onclick = () => {
     kind = b.dataset.k; $$('.tabs button').forEach(x => x.classList.toggle('on', x === b));
     $('.reg-only').hidden = kind !== 'register';
+    if ($('#forgot')) $('#forgot').hidden = kind !== 'login';
     $('#auth-submit').textContent = kind === 'login' ? 'Войти' : 'Создать аккаунт';
   });
   // Открыли ссылку-приглашение: показываем, кто зовёт, и сразу предлагаем регистрацию
@@ -540,6 +542,22 @@ function renderAuth() {
     catch (err) { $('#auth-err').textContent = err.message; }
   };
   $('#guest').onclick = () => { store.startLocal(); start(); };
+  if ($('#forgot')) $('#forgot').onclick = () => openForgot($('#auth-form').elements.email.value);
+}
+
+// Забытый пароль (views/password.js): экран занимает место формы входа
+const passwordView = show => import('./views/password.js').then(show, () => toast('Нет связи с сервером. Проверьте интернет.'));
+const openForgot = (email = '') => passwordView(v => v.renderForgot($('#auth-form'), email, renderAuth));
+
+// Ссылка из письма: https://сайт/#reset-КОД. Код сразу убираем из адреса, чтобы он не остался в истории
+function takeResetToken() {
+  const token = location.hash.match(/^#reset-([0-9a-f]{64})$/)?.[1];
+  if (token) history.replaceState(null, '', location.pathname + location.search);
+  return token;
+}
+function openNewPassword(token, back) {
+  renderAuth();
+  passwordView(v => v.renderNewPassword($('#auth-form'), token, { done: start, back, forgot: () => openForgot() }));
 }
 
 // Я сам: имя и аватарка из прогресса (фото — сразу data-URL, без запроса к серверу)
@@ -714,9 +732,11 @@ function start() {
 
 async function boot() {
   captureInvite();
+  const resetToken = takeResetToken();
   app.innerHTML = `<div class="loading">${mascot('calm', 120)}<p>Загрузка…</p></div>`;
   const ok = await store.init();
-  if (ok) start(); else renderAuth();
+  const enter = ok ? start : renderAuth;
+  if (resetToken) openNewPassword(resetToken, enter); else enter();
 }
 
 initInstall();
