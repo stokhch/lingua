@@ -265,6 +265,7 @@ button.big-word{cursor:pointer}.big-word .ic{width:28px;height:28px;color:var(--
   background-image:radial-gradient(circle at 20% 110%,rgba(255,201,60,.4),transparent 45%)}
 .auth-pic h1{font-size:52px;margin:10px 0 6px;color:#fff}.auth-pic p{max-width:36ch;color:#dcdbff;font-size:18px;margin:0}
 .auth-form{display:grid;align-content:center;gap:14px;padding:40px max(6vw,20px);max-width:520px;width:100%;margin:auto}
+.auth-form [hidden]{display:none}.auth-form>h2,.auth-form>p{margin:0}
 .tabs{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:14px;background:var(--bg2)}
 .tabs button{min-height:44px;border:0;border-radius:10px;background:none;color:var(--muted);font:800 16px Nunito,sans-serif;cursor:pointer}.tabs button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
 .err{color:var(--bad);margin:0;min-height:1.2em;font-weight:700}

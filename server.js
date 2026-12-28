@@ -2,6 +2,7 @@
 // Раздаёт статику из ./public и предоставляет JSON API:
 //   POST /api/register {email, name, password}   -> {token, user}
 //   POST /api/login    {email, password}         -> {token, user}
+//   POST /api/password/forgot|reset              -> сброс забытого пароля по ссылке из письма (password-reset.js)
 //   POST /api/logout
 //   GET|HEAD /api/ping                            -> "ok" (text/plain, для будильника cron-job.org)
 //   GET  /api/me                                  -> {user}
@@ -43,6 +44,7 @@ import { fixKrcState } from './public/js/krc-renames.js';
 import { fixArState } from './public/js/ar-renames.js';
 import { buildPrecache, fileEtag, pickEncoding } from './precache.js';
 import { avatarView, avatarPhoto, sanitizeStateAvatar } from './avatar.js';
+import { createMailer, createPasswordReset, siteUrl } from './password-reset.js';
 import { clientIp, RateLimit, securityHeaders, hashToken, migrateSessions, cleanName, sanitizeState } from './security.js';
 import { phraseProgressChanges } from './public/js/phrase-builds.js';
 import { wordPracticeChanges } from './public/js/word-practice-sync.js';
@@ -121,6 +123,8 @@ function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
   const hash = crypto.scryptSync(password, salt, 64).toString('hex');
   return `${salt}:${hash}`;
 }
+const passwordError = password => String(password).length < 6 ? 'Пароль должен быть не короче 6 символов'
+  : String(password).length > 200 ? 'Пароль должен быть не длиннее 200 символов' : '';
 function checkPassword(password, stored) {
   const [salt, hash] = stored.split(':');
   const probe = crypto.scryptSync(password, salt, 64);
@@ -276,6 +280,9 @@ const messages = createMessages({ getDb: () => db, persist, send, readJson, code
   notify: (user, message) => push.notifyUser(user, message) });
 const teacher = createTeacher({ getDb: () => db, persist, send, readJson });
 const ext = createExtensionApi({ root: ROOT, send, readJson, translate, persist });
+const passwordReset = createPasswordReset({ getDb: () => db, persist, send, readJson, mailer: createMailer(), site: siteUrl(), authLimit: LIMITS.auth, passwordError,
+  setPassword: (user, password) => { user.password = hashPassword(password); LIMITS.loginFail.reset(user.email); },
+  signIn: user => ({ token: newSession(user.id), user: publicUser(user) }) });
 const push = createPush({ getDb: () => db, persist, send, readJson });
 
 // ---------- маршруты API ----------
@@ -283,7 +290,7 @@ async function api(req, res, url) {
   const route = `${req.method} ${url.pathname}`;
   const ip = clientIp(req);
 
-  if (route === 'GET /api/health') return sendJson(res, saveFailed ? 503 : 200, { ok: !saveFailed, mode: 'server', storage: store.kind });
+  if (route === 'GET /api/health') return sendJson(res, saveFailed ? 503 : 200, { ok: !saveFailed, mode: 'server', storage: store.kind, passwordReset: passwordReset.enabled });
   if (storageConflict) return sendJson(res, 503, { error: 'Хранилище недоступно. Повторите попытку позже.' });
 
   if (route === 'POST /api/register') {
@@ -292,8 +299,7 @@ async function api(req, res, url) {
     const em = String(email).trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return send(res, 400, { error: 'Введите корректный e-mail' });
     if (em.length > 254) return send(res, 400, { error: 'Слишком длинный e-mail' });
-    if (String(password).length < 6) return send(res, 400, { error: 'Пароль должен быть не короче 6 символов' });
-    if (String(password).length > 200) return send(res, 400, { error: 'Пароль должен быть не длиннее 200 символов' });
+    if (passwordError(password)) return send(res, 400, { error: passwordError(password) });
     if (Object.values(db.users).some(u => u.email === em)) return send(res, 409, { error: 'Такой e-mail уже зарегистрирован' });
     if (LIMITS.register.hit(ip) || LIMITS.registerAll.hit('all')) return send(res, 429, { error: 'Сейчас слишком много регистраций — попробуйте через час' });
     const id = crypto.randomUUID();
@@ -315,6 +321,8 @@ async function api(req, res, url) {
     LIMITS.loginFail.reset(em);
     return send(res, 200, { token: newSession(user.id), user: publicUser(user) });
   }
+
+  if (await passwordReset.handle(route, req, res, ip) !== false) return;
 
   if (route === 'GET /api/leaderboard') {
     const meUser = auth(req)?.user, me = meUser?.id;
