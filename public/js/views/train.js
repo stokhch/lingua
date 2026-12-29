@@ -12,6 +12,7 @@ import { EXTRA, EXTRA_INFO, extraPlan, EXTRA_QUESTIONS, crosswordWords, training
 import { focusBar, bindFocusBar } from './mysets.js';
 import { pleaBlock, resultBlock, say } from '../pimfx.js';
 import { grammarCardEntries } from './grammar-train.js';
+import { krcGameCard } from '../krc-game.js';
 import { blip, fanfare, kirpiSay } from '../sfx.js';
 import { rightAnswer, floatText } from '../fx.js';
 import { cheer } from '../cheer.js';
@@ -166,7 +167,7 @@ export function renderTrainings(main) {
     ${c.total ? focusBar() : ''}
     ${smallSetNote()}
     ${quiet ? quietNote() : ''}
-    <div class="trainings">${cards.map(([, card]) => card).join('')}</div>
+    <div class="trainings">${krcGameCard(L().id)}${cards.map(([, card]) => card).join('')}</div>
     <p><a class="link" href="#grammar">Все уроки грамматики</a></p>
   </section>`;
   if (c.total) bindFocusBar(() => renderTrainings(main));

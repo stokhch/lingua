@@ -709,6 +709,9 @@ a.pill{text-decoration:none;color:inherit}.top a.pill:hover{background:rgba(255,
 .irr-form label{display:grid;gap:4px;font-weight:700;font-size:14px;color:var(--muted)}
 .irr-form input.ok{border-color:#18a564;background:var(--ok-soft)}.irr-form input.bad{border-color:var(--coral);background:var(--bad-soft)}
 .train-card.irr{border-style:dashed}
+.train-card.krc-game{grid-column:1/-1;grid-template-columns:72px minmax(0,1fr);column-gap:16px;align-items:center}
+.krc-game .krc-game-art{grid-row:1/4;width:72px;height:72px}
+.train-card.krc-game em{display:flex;align-items:center;gap:6px;color:var(--brand-ink)}.train-card.krc-game .ic{width:20px;height:20px;padding:0;background:none}
 @media (max-width:640px){.irr-form{grid-template-columns:1fr 1fr}.irr-form .btn{grid-column:1/-1}.irr td,.irr th{padding-inline:8px}.irr td.tr{font-size:14px}}
 
 /* звания */
