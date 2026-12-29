@@ -237,6 +237,15 @@ function renderContestsLazy(main) {
   return () => { left = true; stop?.(); };
 }
 
+// Тренировка окончаний нужна только в карачаево-балкарском — загружаем, когда её открывают
+function renderEndingsLazy(main) {
+  let stop = null, left = false;
+  main.innerHTML = '<section class="band narrow"><p class="muted">Загрузка…</p></section>';
+  import('./views/krc-endings.js').then(m => { if (!left) stop = m.renderKrcEndings(main); })
+    .catch(() => { if (!left) main.innerHTML = '<section class="band narrow"><h1>Собери окончание</h1><p>Не удалось загрузить тренировку. Проверьте интернет и откройте её ещё раз.</p><a class="btn" href="#train">Тренировки</a></section>'; });
+  return () => { left = true; stop?.(); };
+}
+
 function route() {
   const raw = location.hash.slice(1) || 'home';
   const [view, ...rest] = raw.split('-');
@@ -272,7 +281,7 @@ function route() {
     extension: () => renderExtension(main),
     exam: () => renderExam(main, param),
     // #train-cards — из старых ссылок и сохранённых планов дня: повторение теперь в «Напиши слово»
-    train: () => (param === 'cards' ? location.replace('#train-tw') : param ? renderTraining(main, param) : renderTrainings(main)),
+    train: () => (param === 'cards' ? location.replace('#train-tw') : param === 'endings' && L().id === 'krc' ? renderEndingsLazy(main) : param ? renderTraining(main, param) : renderTrainings(main)),
     texts: () => renderTexts(main),
     shelf: () => renderShelf(main, param),
     read: () => renderReader(main, param),

@@ -43,6 +43,10 @@ export const TRAIN_INFO = {
   ...MIX_INFO
 };
 
+// Своя тренировка карачаево-балкарского: views/krc-endings.js
+export const KRC_ENDINGS_INFO = { title: 'Собери окончание', desc: 'Учкуланчыла, хурзукчула, джегетейчиле: жители аулов и люди разных дел', ic: 'puzzle' };
+const krcEndingsCard = lang => lang !== 'krc' ? '' : trainingCard('krc-ends', KRC_ENDINGS_INFO, '<em class="ready">12 заданий · в любое время</em>', '#train-endings');
+
 const fitsKind = kind => word => kind !== 'co' || lettersOnly(word.w).length <= 14;
 const wordPool = kind => G.wordsFor(kind, questionFor(kind), fitsKind(kind));
 
@@ -167,7 +171,7 @@ export function renderTrainings(main) {
     ${c.total ? focusBar() : ''}
     ${smallSetNote()}
     ${quiet ? quietNote() : ''}
-    <div class="trainings">${krcGameCard(L().id)}${cards.map(([, card]) => card).join('')}</div>
+    <div class="trainings">${krcGameCard(L().id)}${krcEndingsCard(L().id)}${cards.map(([, card]) => card).join('')}</div>
     <p><a class="link" href="#grammar">Все уроки грамматики</a></p>
   </section>`;
   if (c.total) bindFocusBar(() => renderTrainings(main));
