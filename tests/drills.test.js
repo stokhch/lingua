@@ -77,6 +77,8 @@ test('Фразы Кирпи: на изучаемом языке, впереме�
       }
     }
   }
+  // «Халал болсун» — «на здоровье» (ответ на «спасибо» после еды), а не похвала
+  assert.doesNotMatch(JSON.stringify(KIRPI_SAYS.krc), /халал болсун/i);
   assert.equal(pickSay('perfect', 'tr', () => 0), 'Aferin!');
   assert.equal(saysFor('perfect', 'xx'), KIRPI_SAYS.en.perfect, 'незнакомый язык — английский');
   let prev = '';
