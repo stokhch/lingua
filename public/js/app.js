@@ -43,6 +43,7 @@ import { initSfx, fanfare, sing, soundOn } from './sfx.js';
 import { L, LANGS, switchLang, wordCount, toggleAccent } from './lang.js';
 import { repairWords } from './translate.js';
 import { flagsFor } from './flags.js';
+import { lingvabitCard } from './lingvabit.js';
 import { dayPlanHtml } from './views/dayplan.js';
 import { renderHolidayCard } from './holiday-card.js';
 import { renderPlacement, placementBanner, myLevel, hasPlacement, levelUpBanner, bindLevelUp } from './views/placement.js';
@@ -109,8 +110,9 @@ function pickLang() {
     <div class="lang-pick">${Object.values(LANGS).map(l => {
       const n = wordCount(l.id);
       return `<button class="lang-opt ${l.id === L().id ? 'on' : ''}" data-l="${l.id}"><span class="lang-top">${flagsFor(l.id)}<span class="code">${l.code}</span></span><b>${l.name}</b><span class="muted">${n ? `${n} ${plural(n, 'слово', 'слова', 'слов')}` : 'словарь пуст'}</span>${l.beta ? `<span class="beta" title="${l.beta}">бета</span>` : ''}</button>`;
-    }).join('')}</div>${Object.values(LANGS).some(l => l.beta) ? `<p class="muted lang-note">Бета — материалы требуют проверки носителем языка.</p>` : ''}`,
+    }).join('')}${lingvabitCard()}</div>${Object.values(LANGS).some(l => l.beta) ? `<p class="muted lang-note">Бета — материалы требуют проверки носителем языка.</p>` : ''}`,
   (el, close) => { el.querySelector('.lang-pick').onclick = e => {
+    if (e.target.closest('a')) return close(); // Лингвабит открывается в новой вкладке
     const b = e.target.closest('[data-l]'); if (!b) return;
     close();
     if (switchLang(b.dataset.l)) { updateHud(); toast(`Учим: ${L().acc}`); route(); repairWords(); }

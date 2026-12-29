@@ -497,6 +497,7 @@ body{background-color:var(--bg);
 .lang-note{font-size:12px}
 .lang-opt{display:grid;gap:0;align-content:start;justify-items:start;text-align:left;padding:10px 12px;border-radius:var(--r);border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
 .lang-opt:hover{border-color:var(--gold)}
+a.lang-opt{text-decoration:none}
 .lang-opt.on{border-color:var(--brand);background:var(--brand-soft)}
 .lang-opt .code{font-weight:900;font-size:11px;letter-spacing:.08em;padding:1px 6px;border-radius:99px;background:var(--bg2);color:var(--gold-ink)}
 .lang-opt b{font-size:16px;line-height:1.2;hyphens:auto;overflow-wrap:anywhere}
