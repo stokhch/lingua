@@ -1,20 +1,24 @@
-// Переход на игру «Дорога на Минги-Тау»: только в карачаево-балкарском, в новой вкладке
+// Переход на игры «Дорога на Минги-Тау» и «Собери карту»: только в карачаево-балкарском, в новой вкладке
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { KRC_GAME_URL, krcGameCard } from '../public/js/krc-game.js';
+import { KRC_GAME_URL, KRC_MAP_URL, krcGameCards } from '../public/js/krc-game.js';
 
-test('карточка игры открывает её в новой вкладке', () => {
-  const html = krcGameCard('krc');
+test('карточки игр открывают их в новой вкладке', () => {
   assert.equal(KRC_GAME_URL, 'https://stokhch.github.io/kchr/game.html');
-  assert.ok(html.includes(`href="${KRC_GAME_URL}"`));
-  assert.match(html, /target="_blank" rel="noopener"/);
+  assert.equal(KRC_MAP_URL, 'https://stokhch.github.io/kchr/map-game.html');
+  const links = krcGameCards('krc').match(/<a [^>]*>/g);
+  assert.equal(links.length, 2);
+  [KRC_GAME_URL, KRC_MAP_URL].forEach((url, i) => {
+    assert.ok(links[i].includes(`href="${url}"`));
+    assert.match(links[i], /target="_blank" rel="noopener"/);
+  });
 });
 
-test('в других языках карточки игры нет', () => {
-  for (const id of ['en', 'tr', 'el', 'de', 'ar']) assert.equal(krcGameCard(id), '', id);
+test('в других языках карточек игр нет', () => {
+  for (const id of ['en', 'tr', 'el', 'de', 'ar']) assert.equal(krcGameCards(id), '', id);
 });
 
-test('карточка стоит первой среди тренировок', () => {
-  assert.match(readFileSync(new URL('../public/js/views/train.js', import.meta.url), 'utf8'), /<div class="trainings">\$\{krcGameCard\(L\(\)\.id\)\}/);
+test('карточки стоят первыми среди тренировок', () => {
+  assert.match(readFileSync(new URL('../public/js/views/train.js', import.meta.url), 'utf8'), /<div class="trainings">\$\{krcGameCards\(L\(\)\.id\)\}/);
 });
