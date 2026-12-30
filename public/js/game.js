@@ -206,10 +206,16 @@ export function bringReviewForward(word, now = Date.now()) {
   store.save();
 }
 
+// Слова, выученные в текущей тренировке: о них говорим на итоговом экране.
+let learnedInRound = [];
+export const startLearnedRound = () => { learnedInRound = []; };
+export const learnedThisRound = () => learnedInRound;
+
 export function markTrained(word, training, question = training, now = Date.now()) {
   const entry = getWord(word);
   if (!entry || knownForTraining()(word) || !countPracticeAnswer(entry, training, question, now)) return false;
   if (entry.knownByTraining) {
+    learnedInRound.push(entry.w);
     toast(`«${entry.w}» — изучено!`, 'learned');
     checkBadges();
   }
