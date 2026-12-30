@@ -13,10 +13,11 @@ globalThis.document ||= stub;
 
 const { store, emptyState } = await import('../public/js/store.js');
 const { renderTraining, renderTrainings } = await import('../public/js/views/train.js');
+const { learnedBlock } = await import('../public/js/pimfx.js');
 const { setTrainingFooter } = await import('../public/js/views/mysets.js');
 const { extraPlan, trainingAnswerExamples, wordGame } = await import('../public/js/views/train-extra.js');
 const { mixPlan } = await import('../public/js/views/train-mix.js');
-const { markKnown, markTrained, bringReviewForward, dueWords, gradeCard, wordStatus, addSetWords, setWordsToAdd, setFocus, includeInFocus, trainWords, wordsFor, dictPairs, resetTrainingProgress, unmarkKnown } = await import('../public/js/game.js');
+const { markKnown, markTrained, bringReviewForward, startLearnedRound, dueWords, gradeCard, wordStatus, addSetWords, setWordsToAdd, setFocus, includeInFocus, trainWords, wordsFor, dictPairs, resetTrainingProgress, unmarkKnown } = await import('../public/js/game.js');
 const { LANGS } = await import('../public/js/lang.js');
 const { answerExample, answerExampleTranslation, basicWords, bilingualExamples, buildCorpus, exampleWindow, indexCorpus } = await import('../public/js/ctx-pick.js');
 const { buildTrail, chunkWords, isTrailPracticed, pickTrack, trackContent } = await import('../public/js/trail.js');
@@ -377,6 +378,23 @@ test('Пять разных тренировок с написанием сло�
   assert.equal(unmarkKnown(word.w), true);
   assert.equal(wordStatus(store.state.words.cat), 'new');
   assert.equal(store.state.words.cat.learnedAt, undefined);
+});
+
+test('Итог тренировки сообщает, сколько слов выучено и что они вернутся для повторения', () => {
+  const words = ['cat', 'dog', 'bird'].map(w => ({ w, t: LANGS.en.DICT.get(w) }));
+  setWords(words);
+  for (const word of words) passModes(word, fourModes);
+  startLearnedRound();
+  assert.equal(learnedBlock(), '');
+  markTrained('cat', 'co');
+  assert.equal(learnedBlock(), '');
+  markTrained('cat', 'tw', 'recall');
+  assert.match(learnedBlock(), /Вы выучили 1 слово![^]*Оно вернётся для повторения/);
+  markTrained('dog', 'tw', 'recall');
+  markTrained('dog', 'tw', 'recall');
+  assert.match(learnedBlock(), /Вы выучили 2 слова![^]*Они вернутся для повторения[^]*cat, dog/);
+  startLearnedRound();
+  assert.equal(learnedBlock(), '');
 });
 
 const DAY = 86_400_000;

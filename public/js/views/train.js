@@ -10,7 +10,7 @@ import { learnedReviewCard, nextLearnedReview } from '../learned-word-review.js'
 import { L, lower, lettersOnly, keysBar, translitHtml, dirAttr } from '../lang.js';
 import { EXTRA, EXTRA_INFO, extraPlan, EXTRA_QUESTIONS, crosswordWords, trainingAnswerExamples, trainingFact, trainingGap, wordGame } from './train-extra.js';
 import { focusBar, bindFocusBar } from './mysets.js';
-import { pleaBlock, resultBlock, say } from '../pimfx.js';
+import { learnedBlock, pleaBlock, resultBlock, say, showLearned } from '../pimfx.js';
 import { grammarCardEntries } from './grammar-train.js';
 import { krcGameCards } from '../krc-game.js';
 import { blip, fanfare, kirpiSay } from '../sfx.js';
@@ -251,6 +251,7 @@ export function renderTraining(main, kind) {
 }
 
 function renderTrainingRound(main, kind, replay) {
+  G.startLearnedRound();
   const trail = kind === 'trail', back = trail ? '#path' : '#train';
   const info = TRAIN_INFO[kind];
   if (!info) { location.hash = 'train'; return; }
@@ -466,11 +467,12 @@ function renderTrainingRound(main, kind, replay) {
       <h1>${timedOut ? 'Время вышло' : timeLimit ? 'Все пары найдены!' : progress?.done ? 'Шаг пройден!' : plan.lives && !lives ? 'Сердечки закончились' : correct === results.length ? 'Без единой ошибки!' : 'Тренировка завершена'}</h1>
       <p class="lead">${timeLimit ? `Собрано ${matchedPairs} из ${pairCount} пар` : `${correct} из ${results.length} верно`}${bonus ? ` · +${bonus} XP бонус` : ''}</p>
       ${progress && !progress.done ? `<p class="muted">Засчитано ${progress.credited} из ${progress.need} слов.</p>` : ''}
-      ${resultBlock()}
+      ${learnedBlock()}${resultBlock()}
       <ul class="results">${results.map(r => `<li class="${r.ok ? 'ok' : 'bad'}">${icon(r.ok ? 'check' : 'x')}<b>${esc(r.word.w)}</b><span>${esc(r.word.t)}</span></li>`).join('')}</ul>
       <div class="row gap">${trail ? '<a class="btn" href="#path">На Тропу</a>' : `${replay.button()}<a class="btn ghost" href="#train">Другие тренировки</a>`}</div>
     </section>`;
     if (!trail) replay.bind();
+    showLearned();
   };
 
   const updateClock = () => {
@@ -770,8 +772,9 @@ function sprint(main, replay, practice) {
     if (!xp) blip('timeup'); // с опытом играют фанфары addXp
     else if (total >= 5 && correct === total) fanfare('bravo');
     G.addXp(xp, 'спринт'); G.countTraining('sprint', correct > 0);
-    main.innerHTML = `<section class="band narrow"><h1>${time > 0 ? 'Слова закончились' : 'Время вышло'}</h1><p class="lead">${correct} из ${total} верно · +${xp} XP</p>${resultBlock()}<div class="row gap">${replay.button()}<a class="btn ghost" href="#train">Другие тренировки</a></div></section>`;
+    main.innerHTML = `<section class="band narrow"><h1>${time > 0 ? 'Слова закончились' : 'Время вышло'}</h1><p class="lead">${correct} из ${total} верно · +${xp} XP</p>${learnedBlock()}${resultBlock()}<div class="row gap">${replay.button()}<a class="btn ghost" href="#train">Другие тренировки</a></div></section>`;
     replay.bind();
+    showLearned();
   };
   blip('go');
   tick = setInterval(() => {

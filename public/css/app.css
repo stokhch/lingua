@@ -822,6 +822,10 @@ a.pill{text-decoration:none;color:inherit}.top a.pill:hover{background:rgba(255,
 .pim-say.st-starving .bubble,.pim-say.st-hungry .bubble{border-color:var(--coral)}.pim-say.st-starving .bubble::before,.pim-say.st-hungry .bubble::before{border-color:var(--coral)}
 .pim-say.result{margin:14px 0 20px}.pim-say.result.full .bubble{background:linear-gradient(160deg,#fff3c4,#ffe08a);color:#3a2a00}
 .clues .row .pim-say{flex-basis:100%;margin:0 0 8px}
+.learned-now{display:flex;align-items:flex-start;gap:12px;margin:14px 0;padding:12px 16px;border-radius:14px;background:var(--bg2);border:2px solid var(--ok)}
+.learned-now .ic{flex:none;width:26px;height:26px;color:var(--ok)}.learned-now b{font-size:18px}.learned-now span,.learned-now small{display:block}
+.learned-now small{margin-top:4px;color:var(--muted);overflow-wrap:anywhere}
+.clues .row .learned-now{flex-basis:100%;margin:0}
 
 .hero-bubble{position:relative;margin:4px 0 16px;padding:14px 18px;border-radius:20px;background:#fffdf3;color:#1c2a1a;max-width:560px;font-weight:700;font-size:17px;box-shadow:0 4px 0 var(--gold),0 10px 24px rgba(0,0,0,.25)}
 .hero-bubble p{margin:0}.hero-bubble .row{margin-top:12px}.hero-bubble .row span{color:#566450;font-size:14px}.hero-bubble .row b{color:#8a5d00}

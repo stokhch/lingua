@@ -4,7 +4,8 @@
 //  • радуется он коротко (2–3 секунды) и только когда действительно съел яблоко;
 //  • в течение дня реплики не меняются от перезагрузки страницы.
 import { store } from './store.js';
-import { mascot, esc } from './ui.js';
+import { mascot, esc, icon, plural } from './ui.js';
+import { L, dirAttr } from './lang.js';
 import * as G from './game.js';
 import { satiety, pimLog, plea, reaction, appleRow, apple, APPLES } from './pim.js';
 
@@ -45,6 +46,18 @@ export function resultBlock() {
   const s = sat();
   return say(`${esc(r.text)}<span class="apples">${appleRow(s)}</span>`, { mood: r.mood, cls: 'result' + (r.full ? ' full' : '') });
 }
+
+// Сколько слов выучено за эту тренировку. Пусто, если ни одного.
+export function learnedBlock() {
+  const words = G.learnedThisRound(), n = words.length;
+  if (!n) return '';
+  return `<div class="learned-now" role="status">${icon('check')}<div><b>Вы выучили ${n} ${plural(n, 'слово', 'слова', 'слов')}!</b>
+    <span>${plural(n, 'Оно вернётся', 'Они вернутся', 'Они вернутся')} для повторения.</span>
+    <small lang="${L().id}"${dirAttr()}>${words.map(esc).join(', ')}</small></div></div>`;
+}
+
+// Итоги открываются с прежней прокруткой: на телефоне сообщение могло остаться выше экрана.
+export const showLearned = () => document.querySelector('.learned-now')?.scrollIntoView({ block: 'center' });
 
 // ---------- кормление: всплывающий Кирпи ----------
 let lastApples = null, lastDay = null, popTimer;
