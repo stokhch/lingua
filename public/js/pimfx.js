@@ -56,6 +56,9 @@ export function learnedBlock() {
     <small lang="${L().id}"${dirAttr()}>${words.map(esc).join(', ')}</small></div></div>`;
 }
 
+// Итоги открываются с прежней прокруткой: на телефоне сообщение могло остаться выше экрана.
+export const showLearned = () => document.querySelector('.learned-now')?.scrollIntoView({ block: 'center' });
+
 // ---------- кормление: всплывающий Кирпи ----------
 let lastApples = null, lastDay = null, popTimer;
 function watchFeeding() {

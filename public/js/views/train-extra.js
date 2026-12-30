@@ -6,7 +6,7 @@ import { speak, autoSpeak, canSpeak } from '../speech.js';
 import { L, lower, fold, lettersOnly, keysBar, cellForm, translitHtml, dirAttr } from '../lang.js';
 import { distractors, themeSets } from './train.js';
 import { buildCrossword } from '../crossword.js';
-import { learnedBlock, resultBlock } from '../pimfx.js';
+import { learnedBlock, resultBlock, showLearned } from '../pimfx.js';
 import { fanfare } from '../sfx.js';
 import { practiceQuestions, practicedKinds, TRAINING_WORD_TARGET } from '../word-practice.js';
 import { myLevel } from './placement.js';
@@ -355,6 +355,7 @@ function fall(main, replay, practice) {
     G.addXp(score, 'водопад'); G.countTraining('fall', score > 0);
     main.innerHTML = `<section class="band narrow"><h1>${lives > 0 ? 'Все слова пойманы!' : 'Жизни закончились'}</h1><p class="lead">Поймано ${score} из ${n} ${plural(n, 'слова', 'слов', 'слов')} · +${score} XP</p>${learnedBlock()}${resultBlock()}<div class="row gap">${replay.button()}<a class="btn ghost" href="#train">Другие тренировки</a></div></section>`;
     replay.bind();
+    showLearned();
   };
   hearts(); nextWord();
   return () => { cancelAnimationFrame(raf); clearTimeout(timer); document.removeEventListener('keydown', onKey); };
@@ -464,6 +465,7 @@ function cross(main, replay, cands) {
     $$('.cell input').forEach(x => { x.disabled = true; });
     $('.clues .row').innerHTML = `${learnedBlock()}${resultBlock()}<p class="lead">${gaveUp ? `Разгадано ${solved.size} из ${cw.words.length}` : 'Кроссворд разгадан!'}</p><button class="btn" id="again">Новый кроссворд</button><a class="btn ghost" href="#train">Другие тренировки</a>`;
     $('#again').onclick = replay.restart;
+    showLearned();
   };
   $('#check').onclick = () => check();
   $('#hint').onclick = () => {

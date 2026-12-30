@@ -10,7 +10,7 @@ import { learnedReviewCard, nextLearnedReview } from '../learned-word-review.js'
 import { L, lower, lettersOnly, keysBar, translitHtml, dirAttr } from '../lang.js';
 import { EXTRA, EXTRA_INFO, extraPlan, EXTRA_QUESTIONS, crosswordWords, trainingAnswerExamples, trainingFact, trainingGap, wordGame } from './train-extra.js';
 import { focusBar, bindFocusBar } from './mysets.js';
-import { learnedBlock, pleaBlock, resultBlock, say } from '../pimfx.js';
+import { learnedBlock, pleaBlock, resultBlock, say, showLearned } from '../pimfx.js';
 import { grammarCardEntries } from './grammar-train.js';
 import { krcGameCards } from '../krc-game.js';
 import { blip, fanfare, kirpiSay } from '../sfx.js';
@@ -472,6 +472,7 @@ function renderTrainingRound(main, kind, replay) {
       <div class="row gap">${trail ? '<a class="btn" href="#path">На Тропу</a>' : `${replay.button()}<a class="btn ghost" href="#train">Другие тренировки</a>`}</div>
     </section>`;
     if (!trail) replay.bind();
+    showLearned();
   };
 
   const updateClock = () => {
@@ -773,6 +774,7 @@ function sprint(main, replay, practice) {
     G.addXp(xp, 'спринт'); G.countTraining('sprint', correct > 0);
     main.innerHTML = `<section class="band narrow"><h1>${time > 0 ? 'Слова закончились' : 'Время вышло'}</h1><p class="lead">${correct} из ${total} верно · +${xp} XP</p>${learnedBlock()}${resultBlock()}<div class="row gap">${replay.button()}<a class="btn ghost" href="#train">Другие тренировки</a></div></section>`;
     replay.bind();
+    showLearned();
   };
   blip('go');
   tick = setInterval(() => {
