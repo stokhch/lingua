@@ -7,6 +7,7 @@
 //  • hashToken — сессии хранятся в базе как хеш: утечка копии базы не даёт войти в чужой аккаунт;
 //  • safePushEndpoint — уведомления уходят только на внешние https-адреса, не во внутреннюю сеть сервера.
 import { mergeShows } from './public/js/daily-shows.js';
+import { mergeTower } from './public/js/tower.js';
 import crypto from 'node:crypto';
 import net from 'node:net';
 import { mergeWordProgress, restoreCompletedWords } from './public/js/word-practice.js';
@@ -159,6 +160,11 @@ export function sanitizeState(next, prev = null, now = Date.now()) {
   if (prev?.shown || 'shown' in next) {
     next.shown = mergeShows(prev?.shown, next.shown, latest);
     if (!next.shown) delete next.shown;
+  }
+
+  if (prev?.tower || 'tower' in next) {
+    next.tower = mergeTower(prev?.tower, next.tower, latest);
+    if (!next.tower) delete next.tower;
   }
 
   // дневник опыта

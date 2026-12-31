@@ -45,6 +45,7 @@ export const TRAIN_INFO = {
 
 // Своя тренировка карачаево-балкарского: views/krc-endings.js
 export const KRC_ENDINGS_INFO = { title: 'Собери окончание', desc: 'Учкуланчыла, хурзукчула, джегетейчиле: жители аулов и люди разных дел', ic: 'puzzle' };
+export const TOWER_INFO = { title: 'Башня слов', desc: 'Каждый день новая: верный ответ поднимает выше, ошибка сбрасывает вниз', ic: 'flag' };
 const krcEndingsCard = lang => lang !== 'krc' ? '' : trainingCard('krc-ends', KRC_ENDINGS_INFO, '<em class="ready">12 заданий · в любое время</em>', '#train-endings');
 
 const fitsKind = kind => word => kind !== 'co' || lettersOnly(word.w).length <= 14;
@@ -171,7 +172,7 @@ export function renderTrainings(main) {
     ${c.total ? focusBar() : ''}
     ${smallSetNote()}
     ${quiet ? quietNote() : ''}
-    <div class="trainings">${krcGameCards(L().id)}${krcEndingsCard(L().id)}${cards.map(([, card]) => card).join('')}</div>
+    <div class="trainings">${krcGameCards(L().id)}${krcEndingsCard(L().id)}${trainingCard('tower', TOWER_INFO, '<em class="ready">в любое время</em>', '#tower')}${cards.map(([, card]) => card).join('')}</div>
     <p><a class="link" href="#grammar">Все уроки грамматики</a></p>
   </section>`;
   if (c.total) bindFocusBar(() => renderTrainings(main));

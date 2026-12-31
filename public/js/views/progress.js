@@ -4,11 +4,11 @@ import { esc, $, icon, plural, toast, mascot } from '../ui.js';
 import * as G from '../game.js';
 import * as St from '../stats.js';
 import { L, LANGS, switchLang } from '../lang.js';
-import { TRAIN_INFO as WORD_TRAIN_INFO, KRC_ENDINGS_INFO } from './train.js';
+import { TRAIN_INFO as WORD_TRAIN_INFO, KRC_ENDINGS_INFO, TOWER_INFO } from './train.js';
 import { GRAMMAR_STATS_INFO, grammarState } from './grammar-train.js';
 import * as D from '../grammar-drill.js';
 
-const TRAIN_INFO = { ...WORD_TRAIN_INFO, ...GRAMMAR_STATS_INFO, 'krc-ends': KRC_ENDINGS_INFO };
+const TRAIN_INFO = { ...WORD_TRAIN_INFO, ...GRAMMAR_STATS_INFO, 'krc-ends': KRC_ENDINGS_INFO, tower: TOWER_INFO };
 import * as Pim from '../pim.js';
 import { viewToggle } from './path.js';
 

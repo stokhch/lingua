@@ -1,5 +1,6 @@
 // Друзья и дуэли (серверная часть). Подключается в server.js: social.handle(route, req, res, session).
 //   GET  /api/social                          -> { code, friends, duels }
+//   GET  /api/friends/tower?day=&lang=        -> { friends: [{ name, h }] } — на какой этаж башни слов поднялись друзья (без фото: ответ маленький)
 //   POST /api/friends         { code }        -> добавить друга по коду (дружба взаимная)
 //   POST /api/friends/remove  { code }        -> удалить из друзей
 //   POST /api/duels           { to, lang, words, answers, ms }  -> вызвать друга: вы уже сыграли, он отвечает на те же слова
@@ -15,6 +16,7 @@
 // Счёт считает сервер по выбранным вариантам, а не по словам клиента.
 import crypto from 'node:crypto';
 import { avatarView } from './avatar.js';
+import { climbOf, climbToday } from './public/js/tower.js';
 
 const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const MAX_FRIENDS = 100;
@@ -187,6 +189,15 @@ export function createSocial({ getDb, persist, send, readJson, weekXp }) {
       const reqsIn = incoming(me).sort((a, b) => b.at - a.at).map(r => reqCard(users[r.from], r, me));
       const reqsOut = db().friendReqs.filter(r => r.from === me.id && !r.gone).sort((a, b) => b.at - a.at).map(r => reqCard(users[r.to], r, me));
       return send(res, 200, { code: codeOf(me), me: card(me), friends, duels, requests: { in: reqsIn, out: reqsOut }, reqFrom: me.friendReqFrom || 'all' });
+    }
+
+    if (route === 'GET /api/friends/tower') {
+      const q = new URL(req.url, 'http://localhost').searchParams, day = q.get('day'), lang = q.get('lang');
+      if (!LANGS.includes(lang)) return send(res, 400, { error: 'Неизвестный язык' });
+      const friends = me.friends.map(id => db().users[id]).filter(Boolean)
+        .map(u => ({ name: u.name, c: climbOf(climbToday(u.state, day, lang)) })).filter(x => x.c.i)
+        .map(({ name, c }) => ({ name, h: c.height })).sort((a, b) => b.h - a.h);
+      return send(res, 200, { friends });
     }
 
     if (route === 'POST /api/friends/request') {
