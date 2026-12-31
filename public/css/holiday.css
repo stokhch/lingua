@@ -74,3 +74,13 @@
   .hc-fx{display:none}
 }
 .hc-body [dir=rtl]{text-align:left}
+
+/* Падающие снежинки (js/snow.js): под шапкой и окнами, клики проходят насквозь */
+#snow{position:fixed;inset:0;z-index:14;overflow:hidden;pointer-events:none;color:light-dark(#86bbe6,#e6f3ff);opacity:.8}
+#snow i{position:absolute;top:-30px;animation:snow-fall var(--fall) linear var(--delay) infinite}
+#snow svg{display:block;width:100%;animation:snow-sway calc(var(--fall) / 3) ease-in-out var(--delay) infinite alternate}
+@keyframes snow-fall{to{transform:translateY(calc(100vh + 60px))}}
+@keyframes snow-sway{from{transform:translateX(calc(var(--sway) * -1))}to{transform:translateX(var(--sway)) rotate(var(--turn))}}
+@media (max-width:640px){#snow i:nth-child(n+15){display:none}}
+@media (prefers-reduced-motion:reduce){#snow{display:none}}
+@media print{#snow{display:none}}

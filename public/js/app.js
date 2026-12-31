@@ -46,6 +46,7 @@ import { flagsFor } from './flags.js';
 import { lingvabitCard } from './lingvabit.js';
 import { dayPlanHtml } from './views/dayplan.js';
 import { renderHolidayCard } from './holiday-card.js';
+import { updateSnow } from './snow.js';
 import { renderPlacement, placementBanner, myLevel, hasPlacement, levelUpBanner, bindLevelUp } from './views/placement.js';
 import { renderTrailLevelCheck } from './views/trail-level-check.js';
 import { TRACKS, LEVEL_GUIDE, trackOf } from './trail.js';
@@ -279,6 +280,7 @@ function route() {
   $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === view || (['set', 'myset', 'verbs'].includes(view) && a.dataset.nav === 'sets') || (['read', 'shelf'].includes(view) && a.dataset.nav === 'texts') || (['lesson', 'exam', 'gtrain'].includes(view) && a.dataset.nav === learnNav) || (view === 'tower' && a.dataset.nav === 'train') || (['path', 'garden', 'contests'].includes(view) && a.dataset.nav === 'progress')));
   offlineShown = isOffline() && (ONLINE_ONLY.has(view) || raw === 'profile-leaders');
   curView = view;
+  updateSnow(view, store.state);
   if (offlineShown) { renderOffline(main); main.focus({ preventScroll: true }); return; }
   if (STUDY_VIEWS.has(view) && onBreak(readRest())) { cleanup = renderBreak(main); main.focus({ preventScroll: true }); window.scrollTo(0, 0); return; }
   const views = {
@@ -562,6 +564,7 @@ function levelGuideHtml(level) {
 
 // ---------- Вход и регистрация ----------
 function renderAuth() {
+  updateSnow('auth', store.state);
   app.innerHTML = `
   <div class="auth">
     <div class="auth-pic festive-home"><img class="auth-icon" src="icons/icon.svg" width="164" height="164" alt=""><h1>Лингва</h1><p>Новый язык за 15 минут в день. Шесть языков, от английского до карачаево-балкарского: личный словарь, тренировки, тексты и грамматика.</p></div>
@@ -665,6 +668,7 @@ function renderProfile(main, param = '') {
       <label>Изучаемый язык<select name="lang">${Object.values(LANGS).map(l => `<option value="${l.id}" ${l.id === L().id ? 'selected' : ''}>${l.name}</option>`).join('')}</select></label>
       <label>Скорость озвучки<select name="rate">${[[0.7, 'медленно'], [0.9, 'обычно'], [1.1, 'быстро']].map(([v, t]) => `<option value="${v}" ${v === s.rate ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       <label class="check"><input type="checkbox" name="sound" ${s.mute ? '' : 'checked'}> Звук: фанфары, песенка и возгласы Кирпи, музыка и автоматическая озвучка слов</label>
+      <label class="check"><input type="checkbox" name="snow" ${s.noSnow ? '' : 'checked'}> Падающие снежинки зимой (на уроках и тренировках их нет)</label>
       ${store.mode === 'server' ? `<label class="check"><input type="checkbox" name="shown" ${s.hideFromAll ? '' : 'checked'}> Показывать мой прогресс в списке «Все ученики» и рейтинге недели (видны только имя и учебные цифры)</label>` : ''}
       <button class="btn" type="submit">Сохранить</button>
     </form>
@@ -689,6 +693,8 @@ function renderProfile(main, param = '') {
     s.name = String(f.get('name')).trim() || s.name; s.goal = normalizeDailyGoal(f.get('goal')); s.rate = Number(f.get('rate'));
     const wasMuted = !!s.mute; if (f.get('sound')) delete s.mute; else s.mute = true;
     if (wasMuted && !s.mute) fanfare('done');
+    if (f.get('snow')) delete s.noSnow; else s.noSnow = true;
+    updateSnow(curView, s);
     if (store.mode === 'server') { if (f.get('shown')) delete s.hideFromAll; else s.hideFromAll = true; }
     switchLang(String(f.get('lang')));
     store.save(); updateHud(); toast('Настройки сохранены'); renderProfile(main);
