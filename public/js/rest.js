@@ -15,7 +15,7 @@ export const TICK_MS = 15000;          // шаг учёта времени
 export const SNOOZE_MS = 10 * 60000;   // перерыв можно отложить на 10 минут занятий,
 export const SNOOZE_EVERY = 2 * 3600000; // но не чаще раза в два часа
 // Разделы, которые считаются занятиями и закрываются на время перерыва
-export const STUDY_VIEWS = new Set(['train', 'gtrain', 'lesson', 'read', 'exam', 'test']);
+export const STUDY_VIEWS = new Set(['train', 'gtrain', 'lesson', 'read', 'exam', 'test', 'tower']);
 
 export const emptyRest = () => ({ study: 0, last: 0, until: 0, snoozed: 0 });
 

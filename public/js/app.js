@@ -53,6 +53,7 @@ import { BOARDS, standing, nudgeText, reminderFor, podium } from './rating.js';
 import { avatarHtml, ownAvatar } from './avatar.js';
 import { openAvatarEditor } from './avatar-editor.js';
 import { reqButton, bindReqButtons } from './friendreq.js';
+import { TOP, climbOf, climbToday } from './tower.js';
 import { tick as restTick, onBreak, breakLeft, normRest, mmss, canSnooze, snoozeAgainAt, snooze as restSnooze, STUDY_VIEWS, IDLE_MS, TICK_MS, BREAK_MS, SNOOZE_MS } from './rest.js';
 import { loadRareExamples } from './rare-examples.js';
 import { loadFacts } from './kid-facts.js';
@@ -255,6 +256,15 @@ function renderGardenLazy(main) {
   return () => { left = true; };
 }
 
+// Башня слов: сцена и вопросы нужны только на её странице
+function renderTowerLazy(main) {
+  let stop = null, left = false;
+  main.innerHTML = '<section class="band"><h1>Башня слов</h1><p class="muted">Загрузка…</p></section>';
+  import('./views/tower.js').then(m => { if (!left) stop = m.renderTower(main); })
+    .catch(() => { if (!left) main.innerHTML = '<section class="band"><h1>Башня слов</h1><p>Не удалось загрузить башню. Проверьте интернет и откройте её ещё раз.</p></section>'; });
+  return () => { left = true; stop?.(); };
+}
+
 function route() {
   const raw = location.hash.slice(1) || 'home';
   const [view, ...rest] = raw.split('-');
@@ -266,7 +276,7 @@ function route() {
   // урок или итоговый тест курса из раздела «Гражданство» подсвечивает этот раздел, а не грамматику
   const czCourse = view === 'lesson' ? L().ALL_LESSONS.find(l => l.id === param)?.course : view === 'exam' ? param.replace(/-cert$/, '') : '';
   const learnNav = czCourse && isCitizenshipCourse(L().id, czCourse) ? 'citizenship' : 'grammar';
-  $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === view || (['set', 'myset', 'verbs'].includes(view) && a.dataset.nav === 'sets') || (['read', 'shelf'].includes(view) && a.dataset.nav === 'texts') || (['lesson', 'exam', 'gtrain'].includes(view) && a.dataset.nav === learnNav) || (['path', 'garden', 'contests'].includes(view) && a.dataset.nav === 'progress')));
+  $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === view || (['set', 'myset', 'verbs'].includes(view) && a.dataset.nav === 'sets') || (['read', 'shelf'].includes(view) && a.dataset.nav === 'texts') || (['lesson', 'exam', 'gtrain'].includes(view) && a.dataset.nav === learnNav) || (view === 'tower' && a.dataset.nav === 'train') || (['path', 'garden', 'contests'].includes(view) && a.dataset.nav === 'progress')));
   offlineShown = isOffline() && (ONLINE_ONLY.has(view) || raw === 'profile-leaders');
   curView = view;
   if (offlineShown) { renderOffline(main); main.focus({ preventScroll: true }); return; }
@@ -302,6 +312,7 @@ function route() {
     progress: () => renderProgress(main),
     path: () => renderPath(main),
     garden: () => renderGardenLazy(main),
+    tower: () => renderTowerLazy(main),
     test: () => param === 'trail' ? renderTrailLevelCheck(main) : renderPlacement(main)
   };
   cleanup = (views[view] || views.home)() || null;
@@ -465,6 +476,7 @@ function renderHome(main) {
   <div id="home-holiday"></div>
   ${giftOfferCard()}
   ${plan}
+  ${homeTower()}
   ${homeGarden(c, due)}
   <section class="band" id="home-rating" hidden></section>
   ${placementBanner()}
@@ -502,6 +514,17 @@ function renderHome(main) {
   fillHomeRating();
   fillReminderCard();
   return fillInstallCard();
+}
+
+// Вход в башню слов: каждый день новая (views/tower.js)
+function homeTower() {
+  const c = climbOf(climbToday(store.state, G.today(), L().id));
+  const text = c.done ? `Сегодня вы поднялись на ${c.height}-й этаж. Завтра будет новая башня.` : c.i ? `Вы на ${c.floor}-м этаже, осталось жизней: ${c.lives}.` : `Сегодня новая: ${TOP} этажей и три жизни.`;
+  return `<section class="band gift-offer quiet home-tower">
+    <svg width="44" height="52" viewBox="0 0 44 52" aria-hidden="true"><g stroke-width="2" stroke-linejoin="round"><g fill="#f08a4b" stroke="#b5531c"><rect x="4" y="42" width="24" height="7" rx="3"/><rect x="17" y="30" width="23" height="7" rx="3"/><rect x="6" y="18" width="20" height="7" rx="3"/></g><path d="M20 17V3" stroke="#6b3f22"/><path d="M21 3h15l-4 5 4 5H21z" fill="#ff5a46" stroke="#a32b1c"/></g></svg>
+    <div class="go-text"><b>Башня слов</b><span>${text}</span></div>
+    <div class="row-btns"><a class="btn ghost" href="#tower">${c.done ? 'Кто выше?' : c.i ? 'Продолжить' : 'Подняться'}</a></div>
+  </section>`;
 }
 
 // Вход в сад слов: выученные слова растут там растениями (views/garden.js)
