@@ -246,6 +246,15 @@ function renderEndingsLazy(main) {
   return () => { left = true; stop?.(); };
 }
 
+// Сад слов: рисунки растений нужны только на его странице, поэтому загружаем их, когда её открывают
+function renderGardenLazy(main) {
+  let left = false;
+  main.innerHTML = '<section class="band"><h1>Сад слов</h1><p class="muted">Загрузка…</p></section>';
+  import('./views/garden.js').then(m => { if (!left) m.renderGarden(main); })
+    .catch(() => { if (!left) main.innerHTML = '<section class="band"><h1>Сад слов</h1><p>Не удалось загрузить сад. Проверьте интернет и откройте его ещё раз.</p></section>'; });
+  return () => { left = true; };
+}
+
 function route() {
   const raw = location.hash.slice(1) || 'home';
   const [view, ...rest] = raw.split('-');
@@ -257,7 +266,7 @@ function route() {
   // урок или итоговый тест курса из раздела «Гражданство» подсвечивает этот раздел, а не грамматику
   const czCourse = view === 'lesson' ? L().ALL_LESSONS.find(l => l.id === param)?.course : view === 'exam' ? param.replace(/-cert$/, '') : '';
   const learnNav = czCourse && isCitizenshipCourse(L().id, czCourse) ? 'citizenship' : 'grammar';
-  $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === view || (['set', 'myset', 'verbs'].includes(view) && a.dataset.nav === 'sets') || (['read', 'shelf'].includes(view) && a.dataset.nav === 'texts') || (['lesson', 'exam', 'gtrain'].includes(view) && a.dataset.nav === learnNav) || (['path', 'contests'].includes(view) && a.dataset.nav === 'progress')));
+  $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === view || (['set', 'myset', 'verbs'].includes(view) && a.dataset.nav === 'sets') || (['read', 'shelf'].includes(view) && a.dataset.nav === 'texts') || (['lesson', 'exam', 'gtrain'].includes(view) && a.dataset.nav === learnNav) || (['path', 'garden', 'contests'].includes(view) && a.dataset.nav === 'progress')));
   offlineShown = isOffline() && (ONLINE_ONLY.has(view) || raw === 'profile-leaders');
   curView = view;
   if (offlineShown) { renderOffline(main); main.focus({ preventScroll: true }); return; }
@@ -292,6 +301,7 @@ function route() {
     profile: () => renderProfile(main, param),
     progress: () => renderProgress(main),
     path: () => renderPath(main),
+    garden: () => renderGardenLazy(main),
     test: () => param === 'trail' ? renderTrailLevelCheck(main) : renderPlacement(main)
   };
   cleanup = (views[view] || views.home)() || null;
@@ -455,6 +465,7 @@ function renderHome(main) {
   <div id="home-holiday"></div>
   ${giftOfferCard()}
   ${plan}
+  ${homeGarden(c, due)}
   <section class="band" id="home-rating" hidden></section>
   ${placementBanner()}
   ${levelGuideHtml(myLevel())}
@@ -491,6 +502,16 @@ function renderHome(main) {
   fillHomeRating();
   fillReminderCard();
   return fillInstallCard();
+}
+
+// Вход в сад слов: выученные слова растут там растениями (views/garden.js)
+function homeGarden(c, due) {
+  const grown = c.learned + c.due;
+  return `<section class="band gift-offer quiet home-garden">
+    <svg width="44" height="52" viewBox="0 0 44 52" aria-hidden="true"><ellipse cx="22" cy="47" rx="16" ry="4" fill="#7b4e2b"/><path d="M22 46V22M22 40q10-1 12-9-10 0-12 9zm0-4Q12 35 10 27q10 0 12 9z" fill="#4fa64a" stroke="#2c7137" stroke-width="2"/><g fill="#f07fb6">${[0, 72, 144, 216, 288].map(a => `<ellipse cx="22" cy="7" rx="5" ry="6" transform="rotate(${a} 22 14)"/>`).join('')}</g><circle cx="22" cy="14" r="4" fill="#ffd34d"/></svg>
+    <div class="go-text"><b>Сад слов</b><span>${!grown ? 'Каждое выученное слово станет растением.' : due ? `${due} ${plural(due, 'растение просит', 'растения просят', 'растений просят')} воды` : 'Все растения политы и растут.'}</span></div>
+    <div class="row-btns"><a class="btn ghost" href="#garden">Открыть сад</a></div>
+  </section>`;
 }
 
 // Кратко о достижениях на главной: полученные значки в один ряд (новые сначала), каждый ведёт в профиль

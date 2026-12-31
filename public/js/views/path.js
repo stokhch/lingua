@@ -23,7 +23,8 @@ const TYPE_NAME = { words: 'Слова', text: 'Текст', lesson: 'Грамм
 export function viewToggle(active) {
   return `<div class="seg view-seg" role="tablist" aria-label="Вид прогресса">
     <a role="tab" href="#progress" aria-selected="${active === 'stats'}">${icon('chart')} Статистика</a>
-    <a role="tab" href="#path" aria-selected="${active === 'path'}">${icon('star')} Тропа</a>${store.user?.owner ? `
+    <a role="tab" href="#path" aria-selected="${active === 'path'}">${icon('star')} Тропа</a>
+    <a role="tab" href="#garden" aria-selected="${active === 'garden'}">${icon('heart')} Сад</a>${store.user?.owner ? `
     <a role="tab" href="#contests" aria-selected="${active === 'contests'}">${icon('trophy')} Конкурсы</a>` : ''}</div>`;
 }
 
