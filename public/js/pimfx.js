@@ -47,13 +47,19 @@ export function resultBlock() {
   return say(`${esc(r.text)}<span class="apples">${appleRow(s)}</span>`, { mood: r.mood, cls: 'result' + (r.full ? ' full' : '') });
 }
 
-// Сколько слов выучено за эту тренировку. Пусто, если ни одного.
+// Что изменилось за тренировку: сколько слов выучено и каким остался один зачёт. Пусто, если таких нет.
+const wordList = words => `<span lang="${L().id}"${dirAttr()}>${words.map(esc).join(', ')}</span>`;
 export function learnedBlock() {
   const words = G.learnedThisRound(), n = words.length;
-  if (!n) return '';
-  return `<div class="learned-now" role="status">${icon('check')}<div><b>Вы выучили ${n} ${plural(n, 'слово', 'слова', 'слов')}!</b>
-    <span>${plural(n, 'Оно вернётся', 'Они вернутся', 'Они вернутся')} для повторения.</span>
-    <small lang="${L().id}"${dirAttr()}>${words.map(esc).join(', ')}</small></div></div>`;
+  const learned = n ? `<div class="learned-now" role="status">${icon('check')}<div><b>Вы выучили ${n} ${plural(n, 'слово', 'слова', 'слов')}!</b>
+    <p>${plural(n, 'Оно вернётся', 'Они вернутся', 'Они вернутся')} для повторения.</p>
+    <small>${wordList(words)}</small></div></div>` : '';
+  const { writing, other } = G.almostLearnedThisRound(), m = writing.length + other.length;
+  if (!m) return learned;
+  const step = (list, text) => list.length ? `<p>${wordList(list)}</p><small>Остался один шаг: ${text}.</small>` : '';
+  return `${learned}<div class="learned-now almost" role="status">${icon('star')}<div><b>${m === 1 ? 'Почти выучено' : 'Почти выучены'}</b>
+    ${step(writing, 'верный ответ в <a class="link" href="#train-tw">«Напиши слово»</a>')}
+    ${step(other, `верный ответ в тренировке, где ${other.length === 1 ? 'этого слова' : 'этих слов'} ещё не было`)}</div></div>`;
 }
 
 // Итоги открываются с прежней прокруткой: на телефоне сообщение могло остаться выше экрана.
