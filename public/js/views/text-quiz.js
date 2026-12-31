@@ -1,9 +1,10 @@
-// Читалка: режим «Сначала послушать» (текст скрыт, пока ученик не откроет его сам) и вопросы на понимание.
+// Читалка: режим «Сначала послушать» (текст с озвучкой изначально свёрнут, пока ученик не откроет его сам) и вопросы на понимание.
 import { store } from '../store.js';
 import { esc, $, $$, icon, shuffle } from '../ui.js';
-import { speak, hush, canSpeak, hasVoice } from '../speech.js';
+import { speak, hush, canSpeak, hasVoice, muted } from '../speech.js';
 import { isQuiet } from '../quiet.js';
-import { canListenFirst, createQuiz, TEXT_XP, PERFECT_TEXT_XP } from '../text-quiz.js';
+import { L } from '../lang.js';
+import { canListenFirst, startsFolded, createQuiz, TEXT_XP, PERFECT_TEXT_XP } from '../text-quiz.js';
 
 export const listenFirstHtml = t => !canListenFirst(t, { speech: canSpeak(), systemVoice: hasVoice(), quiet: isQuiet() }) ? '' : `
       <button type="button" class="btn ghost" id="listen-first">${icon('sound')} Сначала послушать</button>
@@ -12,12 +13,14 @@ export const listenFirstHtml = t => !canListenFirst(t, { speech: canSpeak(), sys
         <div class="row gap"><button type="button" class="btn" id="lp-play">${icon('sound')} Прослушать</button><button type="button" class="btn ghost" id="lp-slow">Медленнее</button><button type="button" class="btn ghost" id="lp-stop">Стоп</button><button type="button" class="btn ghost" id="lp-open">${icon('read')} Открыть текст</button></div>
       </div>`;
 
+const openedNow = new Set(); // тексты, которые уже разворачивали, пока открыт сайт
 // Возвращает { on, used, open, onChange }: идёт ли прослушивание, включали ли его и как открыть текст
 export function bindListenFirst(main, t, onStart) {
   const start = $('#listen-first', main), panel = $('#listen-panel', main);
   const mode = { on: false, used: false, open: () => set(false), onChange: null };
   function set(on) {
     mode.on = on;
+    if (on) mode.used = true;
     start.hidden = on; panel.hidden = !on;
     $('#text-open', main).hidden = on;
     $('.done-row', main).hidden = on;
@@ -25,12 +28,15 @@ export function bindListenFirst(main, t, onStart) {
     mode.onChange?.();
   }
   if (!start) return mode;
+  const key = `${L().id}:${t.id}`;
+  // Сам звук не включается: его загружаем, только когда ученик нажал «Прослушать»
   const play = k => speak(t.body, store.state.rate * k);
-  start.onclick = () => { onStart(); mode.used = true; set(true); play(1); };
+  start.onclick = () => { onStart(); set(true); play(1); };
   $('#lp-play', panel).onclick = () => play(1);
   $('#lp-slow', panel).onclick = () => play(0.75);
   $('#lp-stop', panel).onclick = hush;
-  $('#lp-open', panel).onclick = () => { set(false); $('#text-open', main).scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  $('#lp-open', panel).onclick = () => { openedNow.add(key); set(false); $('#text-open', main).scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  if (startsFolded(key, { read: store.state.readTexts[t.id], opened: openedNow, muted: muted() })) set(true);
   return mode;
 }
 

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { QUIZ_LEVELS, quizFile, loadQuiz, createQuiz, canListenFirst, ONLINE_LISTEN_MAX } from '../public/js/text-quiz.js';
+import { QUIZ_LEVELS, quizFile, loadQuiz, createQuiz, canListenFirst, startsFolded, ONLINE_LISTEN_MAX } from '../public/js/text-quiz.js';
 import { shelfOf } from '../public/js/materials.js';
 
 const dir = new URL('../public/js/data/questions/', import.meta.url);
@@ -78,4 +78,12 @@ test('«Сначала послушать»: не для песен и виде�
   assert.equal(canListenFirst({ body: 'x' }, { ...env, quiet: true }), false);
   assert.equal(canListenFirst({ body: 'x', kind: 'song' }, env), false);
   assert.equal(canListenFirst({ body: 'x', yt: 'id' }, env), false);
+});
+
+test('текст с озвучкой изначально свёрнут, кроме прочитанных, уже открытых и при выключенном звуке', () => {
+  const env = { read: undefined, opened: new Set(), muted: false };
+  assert.equal(startsFolded('en:a', env), true);
+  assert.equal(startsFolded('en:a', { ...env, read: 1 }), false);
+  assert.equal(startsFolded('en:a', { ...env, opened: new Set(['en:a']) }), false);
+  assert.equal(startsFolded('en:a', { ...env, muted: true }), false);
 });
