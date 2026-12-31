@@ -49,3 +49,7 @@ export function createQuiz(items, missed = new Set()) {
 export const ONLINE_LISTEN_MAX = 1500;
 export const canListenFirst = (t, { speech, systemVoice, quiet }) =>
   !!speech && !quiet && !['song', 'poem'].includes(t.kind) && !t.yt && !t.video && (systemVoice || t.body.length <= ONLINE_LISTEN_MAX);
+
+// Такой текст сразу показываем свёрнутым, чтобы был шанс сначала послушать. Не сворачиваем, если он уже прочитан,
+// если его только что открывали (opened — тексты, открытые, пока открыт сайт) или если звук выключен.
+export const startsFolded = (id, { read, opened, muted }) => !read && !opened.has(id) && !muted;
