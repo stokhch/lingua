@@ -11,7 +11,7 @@ import { isRetiredMedicalEntry } from './data/krc/retired-medical.js';
 import { TRAININGS, wordStatus, wordCounts, phraseMastered, asKnown, unKnown, dayKey, emptyDay, pruneDays, badgeTime } from './stats.js';
 import { chunkWords } from './trail.js';
 import { DAILY_SHOWS, recordShow, showsToday } from './daily-shows.js';
-import { activeWordBatch, canPracticeWord, countPracticeAnswer, knownWordMatcher, resetPractice, TRAINING_WORD_TARGET, wordReviewAt } from './word-practice.js';
+import { activeWordBatch, canPracticeWord, completedPracticeModes, countPracticeAnswer, hasWritingPractice, knownWordMatcher, MODES_TO_MASTER, resetPractice, TRAINING_WORD_TARGET, wordReviewAt } from './word-practice.js';
 import { textMastered } from './text-known.js';
 import { bump } from './dayplan.js';
 import { fanfare, kirpiSay } from './sfx.js';
@@ -207,13 +207,21 @@ export function bringReviewForward(word, now = Date.now()) {
 }
 
 // Слова, выученные в текущей тренировке: о них говорим на итоговом экране.
-let learnedInRound = [];
-export const startLearnedRound = () => { learnedInRound = []; };
+let learnedInRound = [], creditedInRound = new Set();
+export const startLearnedRound = () => { learnedInRound = []; creditedInRound = new Set(); };
 export const learnedThisRound = () => learnedInRound;
+// Слова с зачётом в этой тренировке, которым до «Изучено» остался один. writing — не хватает «Напиши слово»
+export function almostLearnedThisRound() {
+  const almost = [...creditedInRound].map(getWord)
+    .filter(word => word && !word.known && !word.srs && completedPracticeModes(word) === MODES_TO_MASTER - 1);
+  const names = writing => almost.filter(word => hasWritingPractice(word) !== writing).map(word => word.w);
+  return { writing: names(true), other: names(false) };
+}
 
 export function markTrained(word, training, question = training, now = Date.now()) {
   const entry = getWord(word);
   if (!entry || knownForTraining()(word) || !countPracticeAnswer(entry, training, question, now)) return false;
+  creditedInRound.add(entry.w);
   if (entry.knownByTraining) {
     learnedInRound.push(entry.w);
     toast(`«${entry.w}» — изучено!`, 'learned');

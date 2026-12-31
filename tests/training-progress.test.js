@@ -387,7 +387,7 @@ test('Итог тренировки сообщает, сколько слов в
   startLearnedRound();
   assert.equal(learnedBlock(), '');
   markTrained('cat', 'co');
-  assert.equal(learnedBlock(), '');
+  assert.doesNotMatch(learnedBlock(), /Вы выучили/);
   markTrained('cat', 'tw', 'recall');
   assert.match(learnedBlock(), /Вы выучили 1 слово![^]*Оно вернётся для повторения/);
   markTrained('dog', 'tw', 'recall');
@@ -395,6 +395,26 @@ test('Итог тренировки сообщает, сколько слов в
   assert.match(learnedBlock(), /Вы выучили 2 слова![^]*Они вернутся для повторения[^]*cat, dog/);
   startLearnedRound();
   assert.equal(learnedBlock(), '');
+});
+
+test('После тренировки видны слова, которым остался один зачёт, и чего им не хватает', () => {
+  setWords(['cat', 'dog', 'bird', 'book'].map(w => ({ w, t: LANGS.en.DICT.get(w) })));
+  const { cat, dog, bird, book } = store.state.words;
+  passModes(cat, fourModes.slice(0, 3));
+  passModes(dog, ['tw', 'wt', 'au']);
+  passModes(bird, ['wt']);
+  passModes(book, fourModes);
+  startLearnedRound();
+  assert.equal(learnedBlock(), '', 'book без зачёта в этой тренировке не показываем');
+  markTrained('cat', 'co');
+  assert.match(learnedBlock(), /Почти выучено<[^]*cat[^]*Остался один шаг: верный ответ в <a[^>]*href="#train-tw">«Напиши слово»/);
+  for (const w of ['dog', 'bird']) markTrained(w, 'co');
+  assert.match(learnedBlock(), /Почти выучены<[^]*cat[^]*dog[^]*в тренировке, где этого слова ещё не было/);
+  assert.doesNotMatch(learnedBlock(), /bird|Вы выучили/);
+  markTrained('dog', 'lsel');
+  assert.match(learnedBlock(), /Вы выучили 1 слово![^]*dog[^]*Почти выучено<[^]*cat/);
+  resetTrainingProgress('cat');
+  assert.doesNotMatch(learnedBlock(), /Почти/);
 });
 
 const DAY = 86_400_000;
