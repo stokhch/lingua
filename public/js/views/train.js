@@ -25,6 +25,7 @@ import { gapParts, letterHint } from '../ctx-pick.js';
 import { translateSentence } from '../translate.js';
 import { ACTIVE_WORD_LIMIT, canPracticeWord, MODES_TO_MASTER, remainingInMode, TRAINING_WORD_TARGET } from '../word-practice.js';
 import { withTrainingReplay } from './training-replay.js';
+import { MAX_LETTERS, MIN_LETTERS } from '../brick-build.js';
 import { phraseBuildComplete, recordPhraseAttempt, recordPhraseBuild } from '../phrase-builds.js';
 
 const SESSION = TRAINING_WORD_TARGET;
@@ -32,6 +33,7 @@ const PHRASE_TRAININGS = ['phrase', 'dict', 'trans'];
 const questionFor = kind => kind === 'tw' ? 'recall' : kind;
 export const TRAIN_INFO = {
   mix: MIX_INFO.mix,
+  bricks: { title: 'Кирпичики', desc: 'Собирайте слова из кубиков-слогов и стройте ёлочку, замок, ракету', ic: 'bricks' },
   wt: { title: 'Слово — перевод', desc: 'Выберите правильный перевод слова', ic: 'swap' },
   'tw-choice': { title: 'Перевод — слово', desc: 'Выберите правильное слово по переводу', ic: 'swap' },
   tw: { title: 'Напиши слово', desc: 'Вспомните и напишите слово по переводу. Здесь же повторяются изученные слова', ic: 'pen' },
@@ -47,7 +49,11 @@ export const TRAIN_INFO = {
 export const KRC_ENDINGS_INFO = { title: 'Собери окончание', desc: 'Учкуланчыла, хурзукчула, джегетейчиле: жители аулов и люди разных дел', ic: 'puzzle' };
 const krcEndingsCard = lang => lang !== 'krc' ? '' : trainingCard('krc-ends', KRC_ENDINGS_INFO, '<em class="ready">12 заданий · в любое время</em>', '#train-endings');
 
-const fitsKind = kind => word => kind !== 'co' || lettersOnly(word.w).length <= 14;
+const fitsKind = kind => word => {
+  if (kind !== 'co' && kind !== 'bricks') return true;
+  const { length } = lettersOnly(word.w);
+  return kind === 'co' ? length <= 14 : length >= MIN_LETTERS && length <= MAX_LETTERS;
+};
 const wordPool = kind => G.wordsFor(kind, questionFor(kind), fitsKind(kind));
 
 // План тренировки: список шагов { word, q }, где q — тип вопроса
@@ -250,6 +256,15 @@ export function renderTraining(main, kind) {
   return withTrainingReplay(main, replay => renderTrainingRound(main, kind, replay));
 }
 
+// «Кирпичики» загружаем, только когда их открывают
+function bricksLazy(main, replay, plan) {
+  let stop = null, left = false;
+  main.innerHTML = '<section class="band narrow"><p class="muted">Загрузка…</p></section>';
+  import('./bricks.js').then(m => { if (!left) stop = m.renderBricks(main, replay, plan); })
+    .catch(() => { if (!left) main.innerHTML = '<section class="band narrow"><h1>Кирпичики</h1><p>Не удалось загрузить тренировку. Проверьте интернет и откройте её ещё раз.</p><a class="btn" href="#train">Тренировки</a></section>'; });
+  return () => { left = true; stop?.(); };
+}
+
 function renderTrainingRound(main, kind, replay) {
   G.startLearnedRound();
   const trail = kind === 'trail', back = trail ? '#path' : '#train';
@@ -267,6 +282,7 @@ function renderTrainingRound(main, kind, replay) {
   if (kind === 'sprint') return sprint(main, replay, entry.game);
   if (kind === 'fall') return EXTRA.fall(main, replay, entry.game);
   if (kind === 'cross') return EXTRA.cross(main, replay, entry.candidates);
+  if (kind === 'bricks') return bricksLazy(main, replay, entry.plan);
   if (SOUND_KINDS.includes(kind) && isQuiet()) {
     main.innerHTML = `<section class="band narrow"><a class="back" href="#train">${icon('back')} Тренировки</a><h1>${info.title}</h1>${quietNote()}<div class="row gap"><a class="btn" href="#train-mix">Урок-микс без звука</a><a class="btn ghost" href="#train">Другие тренировки</a></div></section>`;
     bindQuietNote(main, replay.restart);

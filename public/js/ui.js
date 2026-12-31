@@ -32,6 +32,7 @@ const P = {
   back: '<path d="M15 5 8 12l7 7"/>',
   cards: '<rect x="3" y="6" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/>',
   bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  bricks: '<path d="M3 13h9v7H3zM12 13h9v7h-9zM7.5 6h9v7h-9zM10 6V4h4v2M5.5 13v-2h2M18.5 13v-2h-2"/>',
   puzzle: '<path d="M4 8h4a2 2 0 1 1 4 0h4v4a2 2 0 1 1 0 4v4H4z"/>',
   ear: '<path d="M7 10a5 5 0 0 1 10 0c0 3-3 4-3 7a3 3 0 0 1-6 0"/><path d="M10 10a2 2 0 0 1 4 0"/>',
   swap: '<path d="M4 8h14l-3-3M20 16H6l3 3"/>',
