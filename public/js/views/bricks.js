@@ -1,27 +1,50 @@
 // Тренировка «Кирпичики»: слово собирают из кубиков-слогов, каждое верное слово добавляет детали к модели.
 // Модуль загружается, только когда тренировку открывают (train.js).
 import { store } from '../store.js';
-import { esc, $, $$, icon, shuffle } from '../ui.js';
+import { esc, $, $$, icon, shuffle, plural } from '../ui.js';
 import * as G from '../game.js';
 import { speak, autoSpeak } from '../speech.js';
 import { L, translitHtml, dirAttr } from '../lang.js';
 import { blip } from '../sfx.js';
 import { rightAnswer, sparkles } from '../fx.js';
 import { learnedBlock, markStart, resultBlock, showLearned } from '../pimfx.js';
-import { MODELS, brickSvg, decoyBricks, modelBricks, modelFor, stepRange, wordBricks } from '../brick-build.js';
+import { MODELS, brickSvg, decoyBricks, builtModels, modelBricks, modelKey, stepRange, wordBricks } from '../brick-build.js';
 
 const KIND = 'bricks', PALETTE = ['#d93a2d', '#1f73c4', '#b26a00', '#23853f', '#7d52b8', '#c2410c', '#0f7f86'];
 const JOINER = '\u200D'; // арабские буквы на соседних кубиках сохраняют соединённую форму
 
-const doneCount = () => Number(store.state.stats.byType?.[KIND]) || 0;
+const built = () => builtModels(store.state.stats.byType);
+const shelfTitle = have => `<span class="muted small-h">· собрано ${have.size} из ${MODELS.length}</span>`;
 
+// Сначала ученик выбирает модель, потом собирает её
 export function renderBricks(main, replay, plan) {
+  let stop = null;
+  const have = built();
+  main.innerHTML = `
+  <section class="band narrow bricks-game">
+    <a class="back" href="#train">${icon('back')} Тренировки</a>
+    <h1>Что построим?</h1>
+    <p class="lead">Выберите модель. Каждое верное слово добавит к ней детали.${have.size ? ` Собрано ${have.size} из ${MODELS.length}.` : ''}</p>
+    <div class="bm-shelf choose">${MODELS.map(m => {
+      const n = modelBricks(m).length;
+      return `<button data-id="${m.id}">${brickSvg(m, { plate: false })}<b>${m.name}</b><small>${have.has(m.id) ? `${icon('check')} Собрано` : `${n} ${plural(n, 'деталь', 'детали', 'деталей')}`}</small></button>`;
+    }).join('')}</div>
+  </section>`;
+  $('.bm-shelf', main).onclick = e => {
+    const id = e.target.closest('button')?.dataset.id;
+    if (!id) return;
+    stop = play(main, replay, plan, MODELS.find(m => m.id === id));
+    window.scrollTo(0, 0);
+  };
+  return () => stop?.();
+}
+
+function play(main, replay, plan, model) {
   markStart();
-  const model = modelFor(doneCount()), total = modelBricks(model).length, repeats = plan.repeats || new Set();
+  const total = modelBricks(model).length, repeats = plan.repeats || new Set();
   const queue = plan.steps.map(({ word }) => ({ word })), words = queue.length, results = [];
   const lang = L().id, target = word => (L().coForm || (x => x))(word.w);
   let i = 0, placed = 0, streak = 0, timer, stopped = false, cleanDrag = () => {};
-  const built = () => placed ? stepRange(total, words, placed - 1)[1] : 0;
 
   main.innerHTML = `
   <section class="band narrow trainer bricks-game">
@@ -134,18 +157,20 @@ export function renderBricks(main, replay, plan) {
     cleanDrag();
     document.removeEventListener('keydown', onKey);
     const ok = results.filter(r => r.ok).length;
+    const byType = store.state.stats.byType ||= {}, key = modelKey(model.id);
+    byType[key] = (Number(byType[key]) || 0) + 1; // сохранится вместе с итогом тренировки
     G.finishTraining(ok, results.length, KIND);
-    const done = doneCount(), have = Math.min(done, MODELS.length);
+    const have = built();
     main.innerHTML = `
     <section class="band narrow bricks-game">
       <h1>Модель собрана: ${model.name}!</h1>
       <p class="lead">${ok} из ${results.length} верно</p>
       <div class="bm-box big" id="model">${brickSvg(model)}</div>
       ${learnedBlock()}${resultBlock()}
-      <h2>Полка моделей <span class="muted small-h">· ${have} из ${MODELS.length}</span></h2>
-      <ul class="bm-shelf">${MODELS.map((m, k) => `<li class="${k < have ? '' : 'locked'}">${brickSvg(m, { plate: false })}<span>${k < have ? m.name : k === have ? 'Скоро' : '?'}</span></li>`).join('')}</ul>
+      <h2>Полка моделей ${shelfTitle(have)}</h2>
+      <ul class="bm-shelf">${MODELS.map(m => `<li class="${have.has(m.id) ? '' : 'locked'}">${brickSvg(m, { plate: false })}<span>${m.name}</span></li>`).join('')}</ul>
       <ul class="results">${results.map(r => `<li class="${r.ok ? 'ok' : 'bad'}">${icon(r.ok ? 'check' : 'x')}<b>${esc(r.word.w)}</b><span>${esc(r.word.t)}</span></li>`).join('')}</ul>
-      <div class="row gap">${replay.button()}<a class="btn ghost" href="#train">Другие тренировки</a></div>
+      <div class="row gap">${replay.button().replace('Ещё раз', 'Построить ещё')}<a class="btn ghost" href="#train">Другие тренировки</a></div>
     </section>`;
     replay.bind();
     sparkles($('#model', main), 12);

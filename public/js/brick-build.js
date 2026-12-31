@@ -149,8 +149,15 @@ export function modelBricks(model) {
 /** Какие детали ставить на шаге step из steps: [от, до). Последний шаг всегда заканчивает модель. */
 export const stepRange = (total, steps, step) => [Math.round(total * step / steps), Math.round(total * (step + 1) / steps)];
 
-/** Какую модель строим, если пройдено done тренировок: по очереди, потом снова с первой. */
-export const modelFor = done => MODELS[(Math.max(0, Number(done) || 0)) % MODELS.length];
+/** Счётчик сборок модели лежит рядом со счётчиками тренировок (stats.byType) и так же сливается на сервере. */
+export const modelKey = id => `bricks:${id}`;
+
+/** Какие модели собраны. Пока выбора не было, модели шли по очереди: такие сборки — остаток общего счётчика. */
+export function builtModels(byType = {}) {
+  const count = key => Number(byType?.[key]) || 0;
+  const inTurn = count('bricks') - MODELS.reduce((n, m) => n + count(modelKey(m.id)), 0);
+  return new Set(MODELS.filter((m, i) => i < inTurn || count(modelKey(m.id))).map(m => m.id));
+}
 
 // ---------- рисунок ----------
 const U = 16, H = 16;

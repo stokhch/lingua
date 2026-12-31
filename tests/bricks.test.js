@@ -1,7 +1,7 @@
 // Тренировка «Кирпичики»: слоги-кубики, лишние кубики и модели
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MODELS, MAX_LETTERS, MIN_LETTERS, brickSvg, decoyBricks, modelBricks, modelFor, stepRange, wordBricks } from '../public/js/brick-build.js';
+import { MODELS, MAX_LETTERS, MIN_LETTERS, brickSvg, decoyBricks, builtModels, modelBricks, stepRange, wordBricks } from '../public/js/brick-build.js';
 import { canPracticeWord, countPracticeAnswer, mergeWordProgress } from '../public/js/word-practice.js';
 
 const stub = new Proxy(function () {}, { get: (_, k) => k === Symbol.toPrimitive ? () => '' : stub, apply: () => stub, set: () => true });
@@ -55,8 +55,13 @@ test('модели: детали не висят в воздухе, шаги с�
     assert.equal(svg.match(/class="bk next"/g).length, 3);
     assert.ok(!/NaN|undefined/.test(svg), model.id);
   }
-  assert.equal(modelFor(0), MODELS[0]);
-  assert.equal(modelFor(MODELS.length + 1), MODELS[1]);
+});
+
+test('полка: выбранные модели и собранные раньше по очереди', () => {
+  assert.deepEqual([...builtModels({})], []);
+  assert.deepEqual([...builtModels({ bricks: 2 })], ['tree', 'house']);
+  assert.deepEqual([...builtModels({ bricks: 2, 'bricks:castle': 2 })], ['castle']);
+  assert.deepEqual([...builtModels({ bricks: 3, 'bricks:castle': 1, 'bricks:tree': 1 })], ['tree', 'castle']);
 });
 
 test('«Кирпичики» дают зачёт слову и переживают слияние с сервером', () => {
