@@ -118,3 +118,9 @@ test('План на день пересобирается, если сменил
   assert.notEqual(b, a); assert.equal(b.track, 'B1'); assert.deepEqual(b.log, { grammar: 1 }); assert.deepEqual(b.done, { grammar: true });
   assert.match(b.tasks.find(t => t.id === 'grammar').sub, /A2/);
 });
+
+test('Подсказка плана требует «Напиши слово» везде, кроме греческого и арабского', () => {
+  const hint = lang => buildPlan({ date, goal: 20, lang, words: Object.fromEntries(['a', 'b', 'c'].map(w => [w, { w, t: w }])), now }).tasks[0].sub;
+  assert.match(hint('en'), /включая «Напиши слово»/);
+  for (const lang of ['el', 'ar']) assert.match(hint(lang), /в любых пяти разных тренировках$/);
+});

@@ -23,7 +23,7 @@ import { trailPracticeSteps, wordStepProgress } from '../trail.js';
 import { checkRecall, hasTwin, recallGrade, spelling } from '../recall-check.js';
 import { gapParts, letterHint } from '../ctx-pick.js';
 import { translateSentence } from '../translate.js';
-import { ACTIVE_WORD_LIMIT, canPracticeWord, MODES_TO_MASTER, remainingInMode, TRAINING_WORD_TARGET } from '../word-practice.js';
+import { ACTIVE_WORD_LIMIT, canPracticeWord, MODES_TO_MASTER, remainingInMode, TRAINING_WORD_TARGET, writingRequiredIn } from '../word-practice.js';
 import { withTrainingReplay } from './training-replay.js';
 import { MAX_LETTERS, MIN_LETTERS } from '../brick-build.js';
 import { phraseBuildComplete, recordPhraseAttempt, recordPhraseBuild } from '../phrase-builds.js';
@@ -165,7 +165,7 @@ export function renderTrainings(main) {
       <summary>Как выучить слово</summary>
       <ol>
         <li>Добавьте слово через <a href="#dictionary">«Мой словарь»</a> или нажмите «Добавить неизвестные слова в тренировку» в <a href="#sets">наборе слов</a>.</li>
-        <li>Ответьте на это слово верно по одному разу в <b>${MODES_TO_MASTER} разных тренировках</b>. Обязательная — <b>«${TRAIN_INFO.tw.title}»</b>. Для остальных подойдут «${TRAIN_INFO.wt.title}», «${TRAIN_INFO['tw-choice'].title}», «${TRAIN_INFO.au.title}» и «${TRAIN_INFO.co.title}».</li>
+        <li>Ответьте на это слово верно по одному разу в <b>${MODES_TO_MASTER} разных тренировках</b>. ${writingRequiredIn(L().id) ? `Обязательная — <b>«${TRAIN_INFO.tw.title}»</b>. Для остальных подойдут` : `Подойдут любые, «${TRAIN_INFO.tw.title}» не обязательна. Например,`} «${TRAIN_INFO.wt.title}», «${TRAIN_INFO['tw-choice'].title}», «${TRAIN_INFO.au.title}» и «${TRAIN_INFO.co.title}».</li>
         <li>После последнего зачёта слово сразу получит статус <b>«Изучено»</b>. Дальше оно вернётся в «${TRAIN_INFO.tw.title}» примерно через 1, 3, 8, 19 и 47 дней: там нужно вспомнить его по переводу и написать. Такие перерывы закрепляют память надолго. Счётчик зачётов виден рядом со словом в <a href="#dictionary">словаре</a>.</li>
       </ol>
       <p>Когда новых для тренировки слов меньше ${TRAINING_WORD_TARGET}, она сначала добирает другие слова словаря (если выбран набор), а потом уже пройденные. Пройденные идут на повторение: зачётов не прибавляют, а ошибка в них зачёты не обнуляет.</p>

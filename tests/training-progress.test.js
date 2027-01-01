@@ -768,3 +768,44 @@ test('Спринт и водопад подставляют следующее �
     assert.ok(repeated.src.every(word => repeated.repeats.has(word.w)));
   }
 });
+
+test('В греческом и арабском слово выучено после любых пяти разных тренировок, «Напиши слово» не обязательна', () => {
+  const answers = [['wt', 'wt'], ['tw-choice', 'tw-choice'], ['au', 'au'], ['co', 'co'], ['lsel', 'lsel']];
+  const study = (w, list) => {
+    const word = { w, t: 'перевод' };
+    list.forEach(([mode, question], i) => countPracticeAnswer(word, mode, question, 1000 + i));
+    return word;
+  };
+  for (const w of ['ταξίδι', 'رِحْلَة']) {
+    const four = study(w, answers.slice(0, 4));
+    assert.equal(completedPracticeModes(four), 4);
+    assert.equal(!!four.known, false);
+    assert.equal(countPracticeAnswer(four, 'co', 'co', 2000), true);
+    assert.equal(!!four.known, false, 'повтор той же тренировки не считается пятой');
+    assert.equal(study(w, answers).knownByTraining, true);
+    assert.equal(study(w, [...answers.slice(0, 4), ['tw', 'recall']]).knownByTraining, true);
+  }
+  for (const w of ['journey', 'yolculuk', 'Reise', 'джол']) {
+    const word = study(w, answers);
+    assert.equal(completedPracticeModes(word), 4);
+    assert.equal(!!word.known, false, w);
+  }
+});
+
+test('Греческое слово с пятью прежними зачётами становится изученным при загрузке, датой последнего зачёта', () => {
+  const modes = Object.fromEntries(['wt', 'tw-choice', 'au', 'co', 'lsel'].map((m, i) => [m, [{ at: 1000 + i, question: m }]]));
+  const words = { 'ταξίδι': { w: 'ταξίδι', t: 'путешествие', trained: { wt: true }, masteryPractice: { resetAt: 0, modes } } };
+  restoreCompletedWords(words);
+  assert.equal(words['ταξίδι'].knownByTraining, true);
+  assert.equal(words['ταξίδι'].learnedAt, 1004);
+});
+
+test('Почти выученному греческому слову предлагаем любую новую тренировку', () => {
+  setWords([{ w: 'ταξίδι', t: 'путешествие' }]);
+  store.state.lang = 'el';
+  startLearnedRound();
+  for (const mode of ['wt', 'tw-choice', 'au', 'co']) markTrained('ταξίδι', mode);
+  assert.match(learnedBlock(), /Почти выучено<[^]*ταξίδι[^]*верный ответ в тренировке, где этого слова ещё не было/);
+  assert.doesNotMatch(learnedBlock(), /Напиши слово/);
+  store.state.lang = 'en';
+});
