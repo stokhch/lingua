@@ -3,7 +3,7 @@
 // План хранится в state.plans[lang] = { date, goal, tasks, log, done, bonus } и строится заново каждый день.
 //   log  — счётчики дня по языку: train (тренировки по словам), grammar (уроки и тренировки правил);
 //   done — задания, за которые уже начислена награда; bonus — начислен ли бонус за весь план.
-import { wordReviewAt } from './word-practice.js';
+import { wordReviewAt, writingRequiredIn } from './word-practice.js';
 import { dueLearnedWords } from './learned-word-review.js';
 import { DEFAULT_DAILY_GOAL } from './daily-goal.js';
 
@@ -26,7 +26,7 @@ const dayNo = date => Math.round((noonOf(date) - noonOf(date.slice(0, 4) + '-01-
 const pl = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 12 || h > 14) ? b : c; };
 
 // Построить план. words — словарь текущего языка; gp — grammarPlan(); text — предложенный текст или null.
-export function buildPlan({ date, goal = DEFAULT_DAILY_GOAL, track = null, words = {}, gp = null, text = null, now = Date.now() }) {
+export function buildPlan({ date, lang = 'en', goal = DEFAULT_DAILY_GOAL, track = null, words = {}, gp = null, text = null, now = Date.now() }) {
   const size = planSize(goal);
   const list = Object.entries(words);
   const fresh = list.filter(([, w]) => !w.known && !w.srs).length;
@@ -38,7 +38,7 @@ export function buildPlan({ date, goal = DEFAULT_DAILY_GOAL, track = null, words
 
   tasks.push(fresh
     ? { id: 'learn', target: size.learn, title: `Выучить ${size.learn} ${pl(size.learn, 'новое слово', 'новых слова', 'новых слов')}`,
-      sub: fresh < size.learn ? `В словаре ${fresh} ${pl(fresh, 'новое слово', 'новых слова', 'новых слов')} — добавьте ещё из наборов или текстов` : 'Ответьте верно в пяти разных тренировках, включая «Напиши слово»',
+      sub: fresh < size.learn ? `В словаре ${fresh} ${pl(fresh, 'новое слово', 'новых слова', 'новых слов')} — добавьте ещё из наборов или текстов` : `Ответьте верно в ${writingRequiredIn(lang) ? 'пяти разных тренировках, включая «Напиши слово»' : 'любых пяти разных тренировках'}`,
       href: '#train', icon: 'cards' }
     : { id: 'learn', target: size.learn, title: `Выучить ${size.learn} ${pl(size.learn, 'новое слово', 'новых слова', 'новых слов')}`,
       sub: 'Новых слов в словаре нет — начните с набора слов, а потом потренируйте их',

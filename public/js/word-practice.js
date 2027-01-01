@@ -7,6 +7,11 @@ const WORD_EXERCISES = [...TRAININGS, 'recall', 'ctx', 'lsel', 'speak', 'pairs',
 const PRACTICE_MODES = [...TRAININGS, 'mix', 'storm', 'cards', 'trail', 'ctx', 'lsel', 'speak', 'pairs', 'sprint', 'fall', 'cross', 'bricks'];
 export const MODE_LIMIT = 2;
 export const MODES_TO_MASTER = 5;
+// В греческом и арабском «Напиши слово» не обязательна: слово выучено после любых пяти разных тренировок.
+// Языка у слова нет (правило считает и сервер), поэтому узнаём его по буквам.
+const WRITING_OPTIONAL = { el: /\p{Script=Greek}/u, ar: /\p{Script=Arabic}/u };
+export const writingRequiredIn = lang => !Object.hasOwn(WRITING_OPTIONAL, lang);
+const writingRequired = word => !Object.values(WRITING_OPTIONAL).some(letters => letters.test(word?.w || ''));
 export const TRAINING_WORD_TARGET = 10;
 export const ACTIVE_WORD_LIMIT = 20;
 export function wordReviewAt(word) {
@@ -67,10 +72,13 @@ function modeAnswerCount(word, mode) {
   return count + legacy;
 }
 
-export const hasWritingPractice = word => modeAnswerCount(word, 'tw') > 0;
+const hasWritingPractice = word => modeAnswerCount(word, 'tw') > 0;
+// Без «Напиши слово» это слово не станет изученным
+export const needsWritingPractice = word => writingRequired(word) && !hasWritingPractice(word);
 
 export function completedPracticeModes(word) {
   const others = PRACTICE_MODES.filter(mode => mode !== 'tw' && modeAnswerCount(word, mode) > 0).length;
+  if (!writingRequired(word)) return Math.min(others + Number(hasWritingPractice(word)), MODES_TO_MASTER);
   return Math.min(others, MODES_TO_MASTER - 1) + Number(hasWritingPractice(word));
 }
 

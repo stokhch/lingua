@@ -11,7 +11,7 @@ import { isRetiredMedicalEntry } from './data/krc/retired-medical.js';
 import { TRAININGS, wordStatus, wordCounts, phraseMastered, asKnown, unKnown, dayKey, emptyDay, pruneDays, badgeTime } from './stats.js';
 import { chunkWords } from './trail.js';
 import { DAILY_SHOWS, recordShow, showsToday } from './daily-shows.js';
-import { activeWordBatch, canPracticeWord, completedPracticeModes, countPracticeAnswer, hasWritingPractice, knownWordMatcher, MODES_TO_MASTER, resetPractice, TRAINING_WORD_TARGET, wordReviewAt } from './word-practice.js';
+import { activeWordBatch, canPracticeWord, completedPracticeModes, countPracticeAnswer, knownWordMatcher, MODES_TO_MASTER, needsWritingPractice, resetPractice, TRAINING_WORD_TARGET, wordReviewAt } from './word-practice.js';
 import { textMastered } from './text-known.js';
 import { bump } from './dayplan.js';
 import { fanfare, kirpiSay } from './sfx.js';
@@ -214,7 +214,7 @@ export const learnedThisRound = () => learnedInRound;
 export function almostLearnedThisRound() {
   const almost = [...creditedInRound].map(getWord)
     .filter(word => word && !word.known && !word.srs && completedPracticeModes(word) === MODES_TO_MASTER - 1);
-  const names = writing => almost.filter(word => hasWritingPractice(word) !== writing).map(word => word.w);
+  const names = writing => almost.filter(word => needsWritingPractice(word) === writing).map(word => word.w);
   return { writing: names(true), other: names(false) };
 }
 

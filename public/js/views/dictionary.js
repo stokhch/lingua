@@ -2,7 +2,7 @@
 import { store } from '../store.js';
 import { esc, $, $$, icon, toast, plural } from '../ui.js';
 import * as G from '../game.js';
-import { completedPracticeModes, hasWritingPractice, MODES_TO_MASTER } from '../word-practice.js';
+import { completedPracticeModes, MODES_TO_MASTER, needsWritingPractice } from '../word-practice.js';
 import { speak } from '../speech.js';
 import { L, lower, keysBar, translitHtml } from '../lang.js';
 import { translateWord } from '../translate.js';
@@ -48,7 +48,7 @@ export function renderDictionary(main) {
       const modes = w.srs || w.knownByTraining ? MODES_TO_MASTER : completedPracticeModes(w);
       const dots = Array.from({ length: MODES_TO_MASTER }, (_, i) => `<i class="${i < modes ? 'on' : ''}"></i>`).join('');
       const progress = st === 'learning'
-        ? `${modes} из ${MODES_TO_MASTER} тренировок${hasWritingPractice(w) ? '' : ' · нужно пройти «Напиши слово»'}`
+        ? `${modes} из ${MODES_TO_MASTER} тренировок${needsWritingPractice(w) ? ' · нужно пройти «Напиши слово»' : ''}`
         : G.reviewNote(w) || G.STATUS_LABEL[st];
       return `<li class="word ${st}" data-w="${esc(w.w)}">
         <button class="icon-btn say" title="Произнести" aria-label="Произнести ${esc(w.w)}">${icon('sound')}</button>
