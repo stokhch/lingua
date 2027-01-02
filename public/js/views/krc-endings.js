@@ -32,7 +32,7 @@ function round(main, replay) {
   </section>`;
   const stage = $('#stage', main);
 
-  const answer = ok => {
+  const answer = (ok, given) => { // given — что ответил ученик: при ошибке показываем рядом с верным
     if (done) return;
     done = true;
     const it = steps[i], full = withEnding(it.word), end = ending(it.word);
@@ -42,9 +42,9 @@ function round(main, replay) {
     if (!ok && !it.again) steps.push({ ...it, again: true }); // ошибку повторим в конце
     streak = ok ? streak + 1 : 0;
     const gap = $('.gap-fill', stage);
-    if (gap) { gap.textContent = end; gap.className = `gap-fill ${ok ? 'ok' : 'bad'}`; }
+    if (gap) { gap.textContent = end; gap.className = 'gap-fill ok'; if (!ok) gap.insertAdjacentHTML('beforebegin', `<s class="ends-miss">${esc(given)}</s>`); }
     stage.classList.add(ok ? 'right' : 'wrong');
-    stage.insertAdjacentHTML('beforeend', `<div class="feedback ${ok ? 'ok' : 'bad'}">${icon(ok ? 'check' : 'x')}<div>${ok ? cheer('correct') : 'Правильно:'} <b lang="krc">${esc(full)}</b> — ${esc(it.ru)}<br><small>Последняя гласная «${lastVowel(it.word)}», поэтому -${endingParts(it.word).join(' + -')}</small></div><button class="btn" id="next">Дальше</button></div>`);
+    stage.insertAdjacentHTML('beforeend', `<div class="feedback ${ok ? 'ok' : 'bad'}">${icon(ok ? 'check' : 'x')}<div>${ok ? cheer('correct') : `Ваш ответ: <s>${esc(given)}</s><br>Правильно:`} <b lang="krc">${esc(full)}</b> — ${esc(it.ru)}<br><small>Последняя гласная «${lastVowel(it.word)}», поэтому -${endingParts(it.word).join(' + -')}</small></div><button class="btn" id="next">Дальше</button></div>`);
     if (ok) rightAnswer($('.feedback .ic', stage), { xp: G.TRAINING_ANSWER_XP, streak });
     autoSpeak(full, store.state.rate);
     $('#next', stage).onclick = () => { i++; if (i < steps.length) show(); else finish(); };
@@ -83,7 +83,7 @@ function round(main, replay) {
         const b = e.target.closest('.opt');
         if (!b || done) return;
         mark(box, ending(it.word), b.dataset.v);
-        answer(b.dataset.v === ending(it.word));
+        answer(b.dataset.v === ending(it.word), b.dataset.v);
       };
     },
     build(it) {
@@ -102,7 +102,7 @@ function round(main, replay) {
         if (done) return;
         check.remove();
         boxes.forEach((box, n) => mark(box, endingParts(it.word)[n], chosen[n]));
-        answer(chosen.join('') === ending(it.word));
+        answer(chosen.join('') === ending(it.word), chosen.join(''));
       };
     },
     type(it) {
@@ -112,7 +112,7 @@ function round(main, replay) {
         e.preventDefault();
         if (done || !input.value.trim()) return;
         input.disabled = $('.type-form .btn', stage).disabled = true;
-        answer(endingOk(it.word, input.value));
+        answer(endingOk(it.word, input.value), input.value.trim());
       };
     }
   };
