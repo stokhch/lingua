@@ -3,6 +3,7 @@
 import { LIBRARY_WORDS, LIBRARY_FORMS, SONG_SETS } from './en/library/index.js';
 import { MORE_RAW, MORE_INFO } from './en/more-sets.js';
 import { ADV_RAW, ADV_INFO } from './en/advanced-sets.js';
+import { EXTRA_RAW, EXTRA_INFO } from './en/extra-sets.js';
 const RAW = {
 core: `the|определённый артикль
 a|неопределённый артикль
@@ -778,6 +779,9 @@ Object.assign(SET_INFO, MORE_INFO);
 // Продвинутые наборы B2–C1 (advanced-sets.js)
 Object.assign(RAW, ADV_RAW);
 Object.assign(SET_INFO, ADV_INFO);
+// Наборы A2–B2 из слов, которых нет в остальных наборах (extra-sets.js)
+Object.assign(RAW, EXTRA_RAW);
+Object.assign(SET_INFO, EXTRA_INFO);
 
 // Наборы слов из песен библиотеки — после тематических
 for (const [id, s] of Object.entries(SONG_SETS)) {
